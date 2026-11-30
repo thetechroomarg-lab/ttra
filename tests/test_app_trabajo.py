@@ -40,7 +40,7 @@ def _sembrar(c, fake, cid="c1"):
     iniciar_sesion(c, cid)
     r = _publicar(c)
     assert r.status_code == 201, r.text
-    return r.json()["tarjeta"]["id"] if "tarjeta" in r.json() else fake.table("laburantes").select("*").execute().data[0]["id"]
+    return _id(fake)
 
 
 def _id(fake):
@@ -286,3 +286,48 @@ def test_conseguido_borra_tarjeta_y_cv(monkeypatch):
     assert fake.storage.guardados == {}
     assert c.post("/api/trabajo/mi-tarjeta/conseguido").status_code == 404
     assert c.post("/api/trabajo/mi-tarjeta/visibilidad", json={"visible": True}).status_code == 404
+
+
+@pytest.mark.parametrize("perfil", ["[]", "5", '"x"', "[" * 100000])
+def test_perfil_que_no_es_objeto_da_400(monkeypatch, perfil):
+    c, fake = entorno_trabajo(monkeypatch)
+    _cliente(fake)
+    iniciar_sesion(c, "c1")
+    assert _publicar(c, _campos(perfil=perfil)).status_code == 400
+
+
+def test_cv_de_exactamente_el_tope_mas_uno_da_400(monkeypatch):
+    c, fake = entorno_trabajo(monkeypatch)
+    _cliente(fake)
+    iniciar_sesion(c, "c1")
+    cv = PDF + b"0" * (lab.CV_MAX_BYTES + 1 - len(PDF))
+    assert len(cv) == lab.CV_MAX_BYTES + 1
+    assert _publicar(c, cv=cv).status_code == 400
+    assert _publicar(c, cv=cv, metodo="put").status_code == 400
+
+
+def _estado(fake):
+    return fake.table("laburantes").select("*").execute().data[0]
+
+
+def test_tarjeta_ocultada_por_admin_no_se_republica_desde_visibilidad(monkeypatch):
+    c, fake = entorno_trabajo(monkeypatch)
+    tid = _sembrar(c, fake)
+    lab.cambiar_estado(fake, tid, "oculta", "admin")
+    assert c.post("/api/trabajo/mi-tarjeta/visibilidad", json={"visible": True}).status_code == 403
+    assert _estado(fake)["estado"] == "oculta" and _estado(fake)["ocultada_por"] == "admin"
+    # ocultarla de nuevo no le saca la marca de moderación
+    assert c.post("/api/trabajo/mi-tarjeta/visibilidad", json={"visible": False}).status_code == 200
+    assert _estado(fake)["ocultada_por"] == "admin"
+    assert c.post("/api/trabajo/mi-tarjeta/visibilidad", json={"visible": True}).status_code == 403
+    assert c.post("/api/trabajo/mi-tarjeta/conseguido").status_code == 200
+    assert fake.table("laburantes").select("*").execute().data == []
+
+
+@pytest.mark.parametrize("por", ["sistema", "usuario"])
+def test_tarjeta_ocultada_por_sistema_o_usuario_se_republica(monkeypatch, por):
+    c, fake = entorno_trabajo(monkeypatch)
+    tid = _sembrar(c, fake)
+    lab.cambiar_estado(fake, tid, "oculta", por)
+    assert c.post("/api/trabajo/mi-tarjeta/visibilidad", json={"visible": True}).status_code == 200
+    assert _estado(fake)["estado"] == "publicada"

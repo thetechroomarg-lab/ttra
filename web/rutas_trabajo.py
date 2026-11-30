@@ -147,14 +147,16 @@ async def _leer_formulario(request: Request, cv_obligatorio: bool):
     cv_bytes = None
     archivo = form.get("cv")
     if archivo is not None and getattr(archivo, "filename", None):
-        cv_bytes = await archivo.read()
+        cv_bytes = await archivo.read(laburantes.CV_MAX_BYTES + 1)
         if len(cv_bytes) > laburantes.CV_MAX_BYTES:
             return _error("El CV pesa más de 5 MB.", 400)
     if cv_bytes is None and cv_obligatorio:
         return _error("Subí tu CV en PDF.", 400)
     try:
         perfil = json.loads(str(form.get("perfil") or "{}"))
-    except ValueError:
+    except (ValueError, RecursionError):
+        return _error("Las respuestas del cuestionario no son válidas.", 400)
+    if not isinstance(perfil, dict):
         return _error("Las respuestas del cuestionario no son válidas.", 400)
     datos = {c: str(form.get(c) or "") for c in _CAMPOS_TEXTO}
     for c in _CAMPOS_OPCIONALES:
@@ -220,6 +222,10 @@ async def visibilidad(request: Request):
     fila = laburantes.obtener_de_cliente(client, request.session["cliente_id"])
     if not fila:
         return _error("No tenés una tarjeta.", 404)
+    if fila.get("estado") == "oculta" and fila.get("ocultada_por") == "admin":
+        if cuerpo["visible"]:
+            return _error("Esta tarjeta fue ocultada por moderación.", 403)
+        return {"ok": True}
     laburantes.cambiar_estado(client, fila["id"], "publicada" if cuerpo["visible"] else "oculta", "usuario")
     return {"ok": True}
 
