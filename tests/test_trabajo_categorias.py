@@ -89,3 +89,14 @@ def test_entorno_trabajo_permite_iniciar_sesion_de_un_cliente(monkeypatch):
     otro = type(cliente)(cliente.app, base_url="https://testserver")
     iniciar_sesion(otro, cliente_id)
     assert otro.get("/api/me").status_code == 200
+
+
+def test_entorno_trabajo_captura_los_mails_en_vez_de_enviarlos(monkeypatch):
+    import web.app as appmod
+    import web.email_util as email_util
+    from tests.helpers_trabajo import entorno_trabajo
+
+    _, fake = entorno_trabajo(monkeypatch)
+    appmod.enviar_email("a@x.com", "Hola", "<p>hi</p>")
+    email_util.enviar_email("b@x.com", "Chau", "<p>bye</p>")
+    assert [c["para"] for c in fake.correos] == ["a@x.com", "b@x.com"]

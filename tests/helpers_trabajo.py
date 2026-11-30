@@ -5,6 +5,7 @@ import itsdangerous
 from fastapi.testclient import TestClient
 
 import web.app as appmod
+import web.email_util as email_util
 from tests.fakes_supabase import FakeSupabaseClient
 
 
@@ -36,6 +37,14 @@ def entorno_trabajo(monkeypatch):
     fake.storage = FakeStorageTrabajo()
     monkeypatch.setattr(appmod, "get_client", lambda: fake)
     monkeypatch.setattr(appmod, "ADMIN_CLIENTES_PASSWORD", "clave-admin")
+    fake.correos = []
+
+    def _enviar(destinatario, asunto, html, adjuntos=None, reply_to=None):
+        fake.correos.append({"para": destinatario, "asunto": asunto, "html": html,
+                             "adjuntos": adjuntos or [], "reply_to": reply_to})
+
+    monkeypatch.setattr(appmod, "enviar_email", _enviar)
+    monkeypatch.setattr(email_util, "enviar_email", _enviar)
     cliente = TestClient(appmod.app, base_url="https://testserver")
     return cliente, fake
 
