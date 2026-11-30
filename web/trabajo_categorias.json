@@ -1,0 +1,623 @@
+[
+ {
+  "nombre": "Oficios y construcción",
+  "rubros": [
+   {
+    "nombre": "Albañilería",
+    "especialidades": [
+     "Obra nueva",
+     "Refacciones",
+     "Revoques y terminaciones",
+     "Pisos y revestimientos",
+     "Losas y hormigón"
+    ]
+   },
+   {
+    "nombre": "Electricidad",
+    "especialidades": [
+     "Instalaciones domiciliarias",
+     "Tableros",
+     "Iluminación",
+     "Reparaciones",
+     "Instalación industrial"
+    ]
+   },
+   {
+    "nombre": "Plomería y gas",
+    "especialidades": [
+     "Plomería",
+     "Gasista matriculado",
+     "Destapaciones",
+     "Calefacción",
+     "Termotanques"
+    ]
+   },
+   {
+    "nombre": "Carpintería",
+    "especialidades": [
+     "Muebles a medida",
+     "Placares y vestidores",
+     "Aberturas",
+     "Restauración",
+     "Deck y pérgolas"
+    ]
+   },
+   {
+    "nombre": "Pintura",
+    "especialidades": [
+     "Interiores",
+     "Exteriores",
+     "Impermeabilización",
+     "Pintura decorativa",
+     "Revestimientos"
+    ]
+   },
+   {
+    "nombre": "Herrería y soldadura",
+    "especialidades": [
+     "Rejas y portones",
+     "Estructuras",
+     "Soldadura",
+     "Escaleras y barandas",
+     "Herrería artística"
+    ]
+   },
+   {
+    "nombre": "Durlock y yesería",
+    "especialidades": [
+     "Cielorrasos",
+     "Tabiques",
+     "Molduras",
+     "Placas y aislación"
+    ]
+   }
+  ]
+ },
+ {
+  "nombre": "Hogar y servicios",
+  "rubros": [
+   {
+    "nombre": "Limpieza",
+    "especialidades": [
+     "Limpieza de hogares",
+     "Limpieza de oficinas",
+     "Limpieza post obra",
+     "Limpieza de vidrios",
+     "Tapizados y alfombras"
+    ]
+   },
+   {
+    "nombre": "Jardinería",
+    "especialidades": [
+     "Corte de césped",
+     "Poda",
+     "Diseño de jardines",
+     "Mantenimiento de piletas",
+     "Riego"
+    ]
+   },
+   {
+    "nombre": "Cuidado de personas",
+    "especialidades": [
+     "Niñera",
+     "Cuidado de adultos mayores",
+     "Acompañante terapéutico",
+     "Enfermería domiciliaria"
+    ]
+   },
+   {
+    "nombre": "Cuidado de mascotas",
+    "especialidades": [
+     "Paseador de perros",
+     "Guardería",
+     "Peluquería canina",
+     "Adiestramiento"
+    ]
+   },
+   {
+    "nombre": "Mudanzas y fletes",
+    "especialidades": [
+     "Mudanzas",
+     "Fletes",
+     "Armado de muebles",
+     "Embalaje"
+    ]
+   },
+   {
+    "nombre": "Service técnico",
+    "especialidades": [
+     "Aire acondicionado",
+     "Electrodomésticos",
+     "Heladeras",
+     "Lavarropas",
+     "Reparación de celulares"
+    ]
+   }
+  ]
+ },
+ {
+  "nombre": "Gastronomía",
+  "rubros": [
+   {
+    "nombre": "Cocina",
+    "especialidades": [
+     "Cocinero",
+     "Parrillero",
+     "Pizzero",
+     "Pastelero y repostero",
+     "Panadero",
+     "Sushiman"
+    ]
+   },
+   {
+    "nombre": "Atención de salón",
+    "especialidades": [
+     "Mozo",
+     "Encargado de salón",
+     "Runner",
+     "Anfitrión"
+    ]
+   },
+   {
+    "nombre": "Barra y bebidas",
+    "especialidades": [
+     "Bartender",
+     "Barista",
+     "Cafetería",
+     "Sommelier"
+    ]
+   },
+   {
+    "nombre": "Catering y eventos",
+    "especialidades": [
+     "Catering",
+     "Mozos para eventos",
+     "Cocina para eventos",
+     "Viandas"
+    ]
+   },
+   {
+    "nombre": "Emprendimientos de comida",
+    "especialidades": [
+     "Viandas saludables",
+     "Tortas por encargue",
+     "Comida al paso",
+     "Delivery propio"
+    ]
+   }
+  ]
+ },
+ {
+  "nombre": "Ventas y atención al cliente",
+  "rubros": [
+   {
+    "nombre": "Vendedor de mostrador",
+    "especialidades": [
+     "Indumentaria",
+     "Tecnología",
+     "Ferretería",
+     "Supermercado",
+     "Perfumería y cosmética"
+    ]
+   },
+   {
+    "nombre": "Ventas a empresas",
+    "especialidades": [
+     "Representante comercial",
+     "Cuentas clave",
+     "Preventista",
+     "Ventas por teléfono"
+    ]
+   },
+   {
+    "nombre": "Atención al cliente",
+    "especialidades": [
+     "Call center",
+     "Chat y redes",
+     "Recepcionista",
+     "Posventa",
+     "Reclamos"
+    ]
+   },
+   {
+    "nombre": "Ventas online",
+    "especialidades": [
+     "Tienda online",
+     "Marketplaces",
+     "Revendedor",
+     "Community de ventas"
+    ]
+   },
+   {
+    "nombre": "Promotoría y reposición",
+    "especialidades": [
+     "Promotor",
+     "Repositor",
+     "Merchandising",
+     "Degustaciones"
+    ]
+   }
+  ]
+ },
+ {
+  "nombre": "Administración y contabilidad",
+  "rubros": [
+   {
+    "nombre": "Administración general",
+    "especialidades": [
+     "Asistente administrativo",
+     "Secretaría",
+     "Carga de datos",
+     "Archivo y documentación"
+    ]
+   },
+   {
+    "nombre": "Contabilidad e impuestos",
+    "especialidades": [
+     "Contador",
+     "Liquidación de sueldos",
+     "Monotributo",
+     "Facturación",
+     "Auxiliar contable"
+    ]
+   },
+   {
+    "nombre": "Recursos humanos",
+    "especialidades": [
+     "Selección de personal",
+     "Administración de personal",
+     "Capacitación",
+     "Bienestar laboral"
+    ]
+   },
+   {
+    "nombre": "Compras y logística administrativa",
+    "especialidades": [
+     "Compras",
+     "Control de stock",
+     "Comercio exterior",
+     "Facturación y cobranzas"
+    ]
+   },
+   {
+    "nombre": "Asistencia virtual",
+    "especialidades": [
+     "Asistente virtual",
+     "Gestión de agenda",
+     "Trámites online",
+     "Atención de mails"
+    ]
+   }
+  ]
+ },
+ {
+  "nombre": "Tecnología y software",
+  "rubros": [
+   {
+    "nombre": "Desarrollo de software",
+    "especialidades": [
+     "Frontend",
+     "Backend",
+     "Full stack",
+     "Móvil",
+     "QA y testing",
+     "Videojuegos"
+    ]
+   },
+   {
+    "nombre": "Datos e inteligencia artificial",
+    "especialidades": [
+     "Análisis de datos",
+     "Ciencia de datos",
+     "Machine learning",
+     "Business intelligence"
+    ]
+   },
+   {
+    "nombre": "Infraestructura y seguridad",
+    "especialidades": [
+     "DevOps",
+     "Cloud",
+     "Redes",
+     "Ciberseguridad",
+     "Administración de sistemas"
+    ]
+   },
+   {
+    "nombre": "Soporte técnico",
+    "especialidades": [
+     "Mesa de ayuda",
+     "Soporte de PC",
+     "Reparación de notebooks",
+     "Instalación de redes",
+     "Reparación de celulares"
+    ]
+   },
+   {
+    "nombre": "Producto y diseño digital",
+    "especialidades": [
+     "Product manager",
+     "UX/UI",
+     "Scrum master",
+     "Analista funcional"
+    ]
+   },
+   {
+    "nombre": "Páginas web y e-commerce",
+    "especialidades": [
+     "Páginas web",
+     "Tiendas online",
+     "WordPress",
+     "Mantenimiento web"
+    ]
+   }
+  ]
+ },
+ {
+  "nombre": "Diseño y creatividad",
+  "rubros": [
+   {
+    "nombre": "Diseño gráfico",
+    "especialidades": [
+     "Identidad de marca",
+     "Piezas para redes",
+     "Packaging",
+     "Diseño editorial",
+     "Ilustración"
+    ]
+   },
+   {
+    "nombre": "Audiovisual",
+    "especialidades": [
+     "Edición de video",
+     "Fotografía",
+     "Filmmaker",
+     "Animación",
+     "Sonido y música"
+    ]
+   },
+   {
+    "nombre": "Diseño de interiores y arquitectura",
+    "especialidades": [
+     "Arquitectura",
+     "Interiorismo",
+     "Renders 3D",
+     "Planos y relevamientos"
+    ]
+   },
+   {
+    "nombre": "Moda y textil",
+    "especialidades": [
+     "Costura",
+     "Diseño de indumentaria",
+     "Tejido",
+     "Arreglos de ropa",
+     "Estampado"
+    ]
+   },
+   {
+    "nombre": "Artesanías y manualidades",
+    "especialidades": [
+     "Cerámica",
+     "Cuero",
+     "Velas y aromas",
+     "Carpintería artesanal",
+     "Bijouterie"
+    ]
+   }
+  ]
+ },
+ {
+  "nombre": "Salud y bienestar",
+  "rubros": [
+   {
+    "nombre": "Profesionales de la salud",
+    "especialidades": [
+     "Médico",
+     "Odontología",
+     "Kinesiología",
+     "Nutrición",
+     "Psicología",
+     "Fonoaudiología"
+    ]
+   },
+   {
+    "nombre": "Enfermería y cuidados",
+    "especialidades": [
+     "Enfermería",
+     "Auxiliar de farmacia",
+     "Cuidado domiciliario",
+     "Acompañante terapéutico"
+    ]
+   },
+   {
+    "nombre": "Estética y belleza",
+    "especialidades": [
+     "Peluquería",
+     "Manicuría",
+     "Maquillaje",
+     "Depilación",
+     "Barbería",
+     "Masajes"
+    ]
+   },
+   {
+    "nombre": "Deporte y entrenamiento",
+    "especialidades": [
+     "Entrenador personal",
+     "Yoga y pilates",
+     "Instructor de gimnasio",
+     "Profesor de natación",
+     "Preparador físico"
+    ]
+   },
+   {
+    "nombre": "Terapias y bienestar",
+    "especialidades": [
+     "Masoterapia",
+     "Reiki y terapias alternativas",
+     "Coaching",
+     "Meditación"
+    ]
+   }
+  ]
+ },
+ {
+  "nombre": "Educación",
+  "rubros": [
+   {
+    "nombre": "Docencia escolar",
+    "especialidades": [
+     "Maestra de primaria",
+     "Profesor de secundaria",
+     "Maestra jardinera",
+     "Maestra integradora"
+    ]
+   },
+   {
+    "nombre": "Clases particulares",
+    "especialidades": [
+     "Matemática",
+     "Física y química",
+     "Lengua",
+     "Apoyo escolar",
+     "Preparación de ingreso"
+    ]
+   },
+   {
+    "nombre": "Idiomas",
+    "especialidades": [
+     "Inglés",
+     "Portugués",
+     "Italiano",
+     "Alemán",
+     "Traducciones"
+    ]
+   },
+   {
+    "nombre": "Capacitación y oficios",
+    "especialidades": [
+     "Informática",
+     "Cursos de oficios",
+     "Capacitación laboral",
+     "Talleres"
+    ]
+   },
+   {
+    "nombre": "Arte y música",
+    "especialidades": [
+     "Guitarra",
+     "Piano",
+     "Canto",
+     "Dibujo y pintura",
+     "Teatro"
+    ]
+   }
+  ]
+ },
+ {
+  "nombre": "Logística y transporte",
+  "rubros": [
+   {
+    "nombre": "Conducción",
+    "especialidades": [
+     "Chofer de reparto",
+     "Chofer de camión",
+     "Remís y taxi",
+     "Chofer particular",
+     "Transporte escolar"
+    ]
+   },
+   {
+    "nombre": "Cadetería y mensajería",
+    "especialidades": [
+     "Cadete en moto",
+     "Cadete en bici",
+     "Mensajería",
+     "Entregas de comercios"
+    ]
+   },
+   {
+    "nombre": "Depósito y almacén",
+    "especialidades": [
+     "Operario de depósito",
+     "Autoelevadorista",
+     "Armado de pedidos",
+     "Control de stock",
+     "Recepción de mercadería"
+    ]
+   },
+   {
+    "nombre": "Fletes y mudanzas",
+    "especialidades": [
+     "Fletes",
+     "Mudanzas",
+     "Carga y descarga",
+     "Transporte de materiales"
+    ]
+   },
+   {
+    "nombre": "Mecánica y talleres",
+    "especialidades": [
+     "Mecánica general",
+     "Chapa y pintura",
+     "Gomería",
+     "Electricidad del automotor",
+     "Lavadero"
+    ]
+   }
+  ]
+ },
+ {
+  "nombre": "Marketing y comunicación",
+  "rubros": [
+   {
+    "nombre": "Redes sociales",
+    "especialidades": [
+     "Community manager",
+     "Creación de contenido",
+     "Gestión de campañas",
+     "Influencer"
+    ]
+   },
+   {
+    "nombre": "Publicidad digital",
+    "especialidades": [
+     "Google Ads",
+     "Meta Ads",
+     "SEO",
+     "Email marketing",
+     "Analítica web"
+    ]
+   },
+   {
+    "nombre": "Redacción y contenidos",
+    "especialidades": [
+     "Copywriting",
+     "Periodismo",
+     "Guiones",
+     "Corrección de textos",
+     "Traducción"
+    ]
+   },
+   {
+    "nombre": "Prensa y relaciones públicas",
+    "especialidades": [
+     "Prensa",
+     "Comunicación institucional",
+     "Eventos",
+     "Relaciones públicas"
+    ]
+   },
+   {
+    "nombre": "Estrategia de marca",
+    "especialidades": [
+     "Branding",
+     "Investigación de mercado",
+     "Estrategia comercial",
+     "Consultoría de marketing"
+    ]
+   }
+  ]
+ }
+]
