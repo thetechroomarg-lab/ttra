@@ -142,3 +142,215 @@ def test_tipos_malos_son_tarjeta_error(clave, valor):
 def test_datos_que_no_son_una_tarjeta_son_tarjeta_error(datos):
     with pytest.raises(lab.TarjetaError):
         lab.validar_datos(datos)
+
+
+# ---- persistencia, listado y lectura pública ----
+
+from tests.fakes_supabase import FakeSupabaseClient
+from tests.helpers_trabajo import FakeStorageTrabajo
+
+PDF = b"%PDF-1.4 contenido"
+
+
+def _cliente_fake():
+    fake = FakeSupabaseClient()
+    fake.storage = FakeStorageTrabajo()
+    return fake
+
+
+def _crear(fake, cliente_id="c1", **extra):
+    return lab.crear(fake, cliente_id, lab.validar_datos(_datos(**extra)), PDF)
+
+
+def _filas(fake):
+    return fake.table("laburantes").select("*").execute().data
+
+
+def test_crear_guarda_fila_publicada_y_sube_el_cv():
+    fake = _cliente_fake()
+    fila = _crear(fake)
+    assert fila["estado"] == "publicada"
+    assert fila["cliente_id"] == "c1"
+    assert fila["ocultada_por"] is None
+    assert fila["recordatorios_enviados"] == 0
+    assert fila["cv_ruta"].endswith(".pdf")
+    assert fake.storage.guardados == {fila["cv_ruta"]: PDF}
+    assert len(_filas(fake)) == 1
+
+
+def test_crear_dos_veces_misma_cuenta_levanta_ya_existe():
+    fake = _cliente_fake()
+    _crear(fake)
+    with pytest.raises(lab.TarjetaError, match="ya_existe"):
+        _crear(fake)
+    assert len(fake.storage.guardados) == 1
+    assert len(_filas(fake)) == 1
+
+
+def test_crear_rechaza_cv_invalido_sin_guardar():
+    fake = _cliente_fake()
+    with pytest.raises(lab.TarjetaError):
+        lab.crear(fake, "c1", lab.validar_datos(_datos()), b"no es pdf")
+    assert _filas(fake) == []
+    assert fake.storage.guardados == {}
+
+
+def test_listado_publico_no_incluye_telefono_ni_ruta_de_cv():
+    fake = _cliente_fake()
+    _crear(fake)
+    r = lab.listar_publicas(fake)
+    assert len(r["tarjetas"]) == 1
+    t = r["tarjetas"][0]
+    assert set(t) == {"id", "nombre", "zona", "descripcion", "grupo", "rubro",
+                      "especialidad", "otros_texto", "linkedin", "github", "perfil"}
+    assert "telefono" not in t and "cv_ruta" not in t
+
+
+def test_listado_oculta_las_tarjetas_ocultas():
+    fake = _cliente_fake()
+    a = _crear(fake, "c1")
+    _crear(fake, "c2")
+    lab.cambiar_estado(fake, a["id"], "oculta", "usuario")
+    ids = [t["id"] for t in lab.listar_publicas(fake)["tarjetas"]]
+    assert a["id"] not in ids and len(ids) == 1
+
+
+def test_listar_filtra_por_rubro_y_por_texto_sin_tildes():
+    fake = _cliente_fake()
+    _crear(fake, "c1", nombre="Ana Pérez")
+    _crear(fake, "c2", nombre="Luis Gómez", **{"grupo": "Gastronomía", "rubro": "Cocina",
+                                                 "especialidad": "Cocinero", "linkedin": None})
+    assert len(lab.listar_publicas(fake, rubro="Cocina")["tarjetas"]) == 1
+    r = lab.listar_publicas(fake, q="PEREZ")
+    assert [t["nombre"] for t in r["tarjetas"]] == ["Ana Pérez"]
+    assert [t["nombre"] for t in lab.listar_publicas(fake, q="gomez")["tarjetas"]] == ["Luis Gómez"]
+    assert lab.listar_publicas(fake, q="cordoba")["tarjetas"]  # zona con tilde
+
+
+def test_listar_filtra_por_jornada_modalidad_y_movilidad_propia():
+    fake = _cliente_fake()
+    _crear(fake, "c1")
+    _crear(fake, "c2", perfil={**PERFIL, "jornada": ["Medio tiempo"], "modalidad": "Remoto",
+                               "movilidad": ["Moto propia"]})
+    assert len(lab.listar_publicas(fake, jornada="Medio tiempo")["tarjetas"]) == 1
+    assert len(lab.listar_publicas(fake, jornada="Tiempo completo")["tarjetas"]) == 1
+    assert len(lab.listar_publicas(fake, modalidad="Remoto")["tarjetas"]) == 1
+    assert len(lab.listar_publicas(fake, movilidad_propia=True)["tarjetas"]) == 1
+    assert len(lab.listar_publicas(fake)["tarjetas"]) == 2
+
+
+def test_listar_pagina_de_a_30_y_avisa_hay_mas():
+    fake = _cliente_fake()
+    for i in range(31):
+        _crear(fake, f"c{i}")
+    p0 = lab.listar_publicas(fake)
+    assert len(p0["tarjetas"]) == 30 and p0["hay_mas"] is True
+    p1 = lab.listar_publicas(fake, pagina=1)
+    assert len(p1["tarjetas"]) == 1 and p1["hay_mas"] is False
+
+
+def test_listar_ordena_mas_nuevas_primero():
+    fake = _cliente_fake()
+    vieja = _crear(fake, "c1", nombre="Vieja")
+    nueva = _crear(fake, "c2", nombre="Nueva")
+    fake.table("laburantes").update({"creado_en": "2020-01-01T00:00:00+00:00"}).eq("id", vieja["id"]).execute()
+    nombres = [t["nombre"] for t in lab.listar_publicas(fake)["tarjetas"]]
+    assert nombres == ["Nueva", "Vieja"]
+
+
+def test_obtener_publica_de_tarjeta_oculta_es_none():
+    fake = _cliente_fake()
+    a = _crear(fake)
+    assert lab.obtener_publica(fake, a["id"])["id"] == a["id"]
+    lab.cambiar_estado(fake, a["id"], "oculta", "admin")
+    assert lab.obtener_publica(fake, a["id"]) is None
+    assert lab.obtener_de_cliente(fake, "c1")["ocultada_por"] == "admin"
+    assert lab.obtener_de_cliente(fake, "otro") is None
+
+
+def test_cambiar_estado_publicada_limpia_ocultada_por():
+    fake = _cliente_fake()
+    a = _crear(fake)
+    lab.cambiar_estado(fake, a["id"], "oculta", "sistema")
+    fila = lab.cambiar_estado(fake, a["id"], "publicada", "usuario")
+    assert fila["estado"] == "publicada" and fila["ocultada_por"] is None
+    with pytest.raises(lab.TarjetaError):
+        lab.cambiar_estado(fake, a["id"], "borrada", "usuario")
+    with pytest.raises(lab.TarjetaError):
+        lab.cambiar_estado(fake, a["id"], "oculta", "otro")
+    with pytest.raises(lab.TarjetaError, match="no_encontrada"):
+        lab.cambiar_estado(fake, "no-existe", "oculta", "admin")
+
+
+def test_actualizar_con_cv_nuevo_borra_el_viejo():
+    fake = _cliente_fake()
+    ruta_vieja = _crear(fake)["cv_ruta"]
+    nuevo = b"%PDF-1.7 nuevo"
+    fila = lab.actualizar(fake, "c1", lab.validar_datos(_datos(nombre="Ana Nueva")), nuevo)
+    assert fila["nombre"] == "Ana Nueva"
+    assert fila["cv_ruta"] != ruta_vieja
+    assert fake.storage.guardados == {fila["cv_ruta"]: nuevo}
+
+
+def test_actualizar_sin_cv_conserva_el_cv_y_sin_tarjeta_falla():
+    fake = _cliente_fake()
+    a = _crear(fake)
+    fila = lab.actualizar(fake, "c1", lab.validar_datos(_datos(zona="Centro")), None)
+    assert fila["zona"] == "Centro" and fila["cv_ruta"] == a["cv_ruta"]
+    assert list(fake.storage.guardados) == [a["cv_ruta"]]
+    with pytest.raises(lab.TarjetaError, match="no_encontrada"):
+        lab.actualizar(fake, "nadie", lab.validar_datos(_datos()), None)
+
+
+def test_borrar_elimina_cv_y_fila():
+    fake = _cliente_fake()
+    a = _crear(fake)
+    lab.borrar(fake, a["id"])
+    assert _filas(fake) == [] and fake.storage.guardados == {}
+
+
+def test_borrar_sigue_aunque_falle_el_storage():
+    fake = _cliente_fake()
+    a = _crear(fake)
+
+    def roto(rutas):
+        raise RuntimeError("storage caído")
+
+    fake.storage.from_ = lambda b: type("B", (), {"remove": staticmethod(roto)})()
+    lab.borrar(fake, a["id"])
+    assert _filas(fake) == []
+
+
+def test_borrar_de_cliente_borra_la_propia_y_sin_tarjeta_no_hace_nada():
+    fake = _cliente_fake()
+    _crear(fake, "c1")
+    _crear(fake, "c2")
+    lab.borrar_de_cliente(fake, "c1")
+    lab.borrar_de_cliente(fake, "nadie")
+    assert [f["cliente_id"] for f in _filas(fake)] == ["c2"]
+    assert len(fake.storage.guardados) == 1
+
+
+def test_whatsapp_url_arma_formato_argentino():
+    assert lab.whatsapp_url({"telefono": "3513017015"}) == "https://wa.me/5493513017015"
+
+
+def test_url_cv_firmada_devuelve_la_url_del_storage():
+    fake = _cliente_fake()
+    a = _crear(fake)
+    url = lab.url_cv_firmada(fake, a)
+    assert url == f"https://storage.test/firmada/{a['cv_ruta']}?exp=300"
+
+
+def test_reportar_solo_publicadas_y_valida_motivo():
+    fake = _cliente_fake()
+    a = _crear(fake)
+    r = lab.reportar(fake, a["id"], "  Es spam  ")
+    assert r["motivo"] == "Es spam" and r["laburante_id"] == a["id"] and r["resuelto_en"] is None
+    assert len(fake.table("laburantes_reportes").select("*").execute().data) == 1
+    for malo in ["", "   ", "x" * 301]:
+        with pytest.raises(lab.TarjetaError):
+            lab.reportar(fake, a["id"], malo)
+    lab.cambiar_estado(fake, a["id"], "oculta", "admin")
+    with pytest.raises(lab.TarjetaError, match="no_encontrada"):
+        lab.reportar(fake, a["id"], "otra vez")

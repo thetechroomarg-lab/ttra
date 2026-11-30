@@ -1,4 +1,8 @@
 """Tarjetas de la sección del laburante: validación de lo que carga cada persona."""
+import logging
+import unicodedata
+import uuid
+from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 from web.cuentas import normalizar_celular
@@ -14,6 +18,15 @@ OTROS_TEXTO_MAX = 60
 URL_MAX = 300
 CV_MAX_BYTES = 5_000_000
 PAGINA = 30
+MOTIVO_MAX = 300
+BUCKET_CV = "cvs-laburantes"
+MOVILIDAD_PROPIA = ("Auto propio", "Moto propia", "Bicicleta")
+CAMPOS_PUBLICOS = ("id", "nombre", "zona", "descripcion", "grupo", "rubro",
+                   "especialidad", "otros_texto", "linkedin", "github", "perfil")
+ESTADOS = ("publicada", "oculta")
+ORIGENES = ("usuario", "admin", "sistema")
+
+log = logging.getLogger(__name__)
 
 
 class TarjetaError(ValueError):
@@ -100,3 +113,171 @@ def validar_datos(datos: dict) -> dict:
 def cv_valido(contenido: bytes) -> bool:
     return (isinstance(contenido, bytes) and contenido.startswith(b"%PDF-")
             and len(contenido) <= CV_MAX_BYTES)
+
+
+def _ahora() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _sin_tildes(texto) -> str:
+    base = unicodedata.normalize("NFKD", str(texto or ""))
+    return "".join(c for c in base if not unicodedata.combining(c)).lower()
+
+
+def _subir_cv(client, cv: bytes) -> str:
+    if not cv_valido(cv):
+        raise TarjetaError("cv_invalido")
+    ruta = f"{uuid.uuid4()}.pdf"
+    client.storage.from_(BUCKET_CV).upload(ruta, cv, {"content-type": "application/pdf"})
+    return ruta
+
+
+def _quitar_cv(client, ruta) -> None:
+    if not ruta:
+        return
+    try:
+        client.storage.from_(BUCKET_CV).remove([ruta])
+    except Exception:
+        log.exception("No se pudo borrar el CV %s", ruta)
+
+
+def _una(resp):
+    return resp.data[0] if resp.data else None
+
+
+def crear(client, cliente_id: str, datos: dict, cv: bytes) -> dict:
+    if not cv_valido(cv):
+        raise TarjetaError("cv_invalido")
+    if obtener_de_cliente(client, cliente_id):
+        raise TarjetaError("ya_existe")
+    ruta = _subir_cv(client, cv)
+    ahora = _ahora()
+    fila = {
+        **datos, "id": str(uuid.uuid4()), "cliente_id": cliente_id, "cv_ruta": ruta,
+        "estado": "publicada", "ocultada_por": None, "creado_en": ahora,
+        "actualizado_en": ahora, "confirmada_en": None,
+        "ultimo_recordatorio_en": None, "recordatorios_enviados": 0,
+    }
+    try:
+        resp = client.table("laburantes").insert(fila).execute()
+    except Exception:
+        _quitar_cv(client, ruta)
+        raise
+    return _una(resp) or fila
+
+
+def obtener_de_cliente(client, cliente_id: str):
+    return _una(client.table("laburantes").select("*").eq("cliente_id", cliente_id).execute())
+
+
+def obtener_publica(client, tarjeta_id: str):
+    return _una(client.table("laburantes").select("*").eq("id", tarjeta_id)
+                .eq("estado", "publicada").execute())
+
+
+def actualizar(client, cliente_id: str, datos: dict, cv):
+    actual = obtener_de_cliente(client, cliente_id)
+    if not actual:
+        raise TarjetaError("no_encontrada")
+    cv_viejo = actual.get("cv_ruta")
+    cambios = {**datos, "actualizado_en": _ahora()}
+    ruta_nueva = _subir_cv(client, cv) if cv is not None else None
+    if ruta_nueva:
+        cambios["cv_ruta"] = ruta_nueva
+    try:
+        resp = client.table("laburantes").update(cambios).eq("id", actual["id"]).execute()
+    except Exception:
+        _quitar_cv(client, ruta_nueva)
+        raise
+    if ruta_nueva:
+        _quitar_cv(client, cv_viejo)
+    return _una(resp) or {**actual, **cambios}
+
+
+def cambiar_estado(client, tarjeta_id: str, estado: str, por: str) -> dict:
+    if estado not in ESTADOS or por not in ORIGENES:
+        raise TarjetaError("estado_invalido")
+    cambios = {"estado": estado, "ocultada_por": por if estado == "oculta" else None,
+               "actualizado_en": _ahora()}
+    fila = _una(client.table("laburantes").update(cambios).eq("id", tarjeta_id).execute())
+    if not fila:
+        raise TarjetaError("no_encontrada")
+    return fila
+
+
+def borrar(client, tarjeta_id: str) -> None:
+    fila = _una(client.table("laburantes").select("*").eq("id", tarjeta_id).execute())
+    if fila:
+        _quitar_cv(client, fila.get("cv_ruta"))
+    client.table("laburantes").delete().eq("id", tarjeta_id).execute()
+
+
+def borrar_de_cliente(client, cliente_id: str) -> None:
+    fila = obtener_de_cliente(client, cliente_id)
+    if fila:
+        borrar(client, fila["id"])
+
+
+def tarjeta_publica(fila: dict) -> dict:
+    return {campo: fila.get(campo) for campo in CAMPOS_PUBLICOS}
+
+
+def whatsapp_url(fila: dict) -> str:
+    return "https://wa.me/549" + fila["telefono"]
+
+
+def url_cv_firmada(client, fila: dict, segundos: int = 300) -> str:
+    resp = client.storage.from_(BUCKET_CV).create_signed_url(fila["cv_ruta"], segundos)
+    return resp["signedURL"]
+
+
+def _respuestas(fila: dict, clave: str) -> list:
+    valor = (fila.get("perfil") or {}).get(clave)
+    if isinstance(valor, list):
+        return valor
+    return [valor] if valor else []
+
+
+def _coincide_texto(fila: dict, q: str) -> bool:
+    campos = ("nombre", "descripcion", "zona", "grupo", "rubro", "especialidad", "otros_texto")
+    pajar = " ".join(_sin_tildes(fila.get(c)) for c in campos)
+    return all(palabra in pajar for palabra in _sin_tildes(q).split())
+
+
+def listar_publicas(client, q: str = "", grupo=None, rubro=None, especialidad=None,
+                    jornada=None, modalidad=None, movilidad_propia: bool = False,
+                    pagina: int = 0) -> dict:
+    filas = client.table("laburantes").select("*").eq("estado", "publicada").execute().data or []
+    filas = sorted(filas, key=lambda f: f.get("creado_en") or "", reverse=True)
+    filtradas = []
+    for f in filas:
+        if grupo and f.get("grupo") != grupo:
+            continue
+        if rubro and f.get("rubro") != rubro:
+            continue
+        if especialidad and f.get("especialidad") != especialidad:
+            continue
+        if jornada and jornada not in _respuestas(f, "jornada"):
+            continue
+        if modalidad and modalidad not in _respuestas(f, "modalidad"):
+            continue
+        if movilidad_propia and not any(m in MOVILIDAD_PROPIA for m in _respuestas(f, "movilidad")):
+            continue
+        if q and not _coincide_texto(f, q):
+            continue
+        filtradas.append(f)
+    desde = max(pagina, 0) * PAGINA
+    pagina_filas = filtradas[desde:desde + PAGINA]
+    return {"tarjetas": [tarjeta_publica(f) for f in pagina_filas],
+            "hay_mas": len(filtradas) > desde + PAGINA}
+
+
+def reportar(client, tarjeta_id: str, motivo: str) -> dict:
+    if not obtener_publica(client, tarjeta_id):
+        raise TarjetaError("no_encontrada")
+    motivo = motivo.strip() if isinstance(motivo, str) else ""
+    if not motivo or len(motivo) > MOTIVO_MAX:
+        raise TarjetaError(f"El motivo debe tener entre 1 y {MOTIVO_MAX} caracteres.")
+    fila = {"id": str(uuid.uuid4()), "laburante_id": tarjeta_id, "motivo": motivo,
+            "creado_en": _ahora(), "resuelto_en": None}
+    return _una(client.table("laburantes_reportes").insert(fila).execute()) or fila
