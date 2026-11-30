@@ -1,0 +1,237 @@
+"""Rutas de la sección del laburante: API pública y de la dueña de la tarjeta."""
+import json
+import logging
+import os
+from html import escape
+
+from fastapi import APIRouter, Request
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+
+from web import cuentas, email_util, laburantes, trabajo_categorias, trabajo_formulario
+
+log = logging.getLogger(__name__)
+router = APIRouter()
+
+_AVISO_EMAIL = os.environ.get("TRABAJO_AVISO_EMAIL", "thetechroomarg@gmail.com")
+_SIN_CACHE = {"Cache-Control": "no-store"}
+_CONTACTO = ("trabajo-contacto", 20, 600)
+_REPORTE = ("trabajo-reporte", 5, 3600)
+_CAMPOS_TEXTO = ("nombre", "telefono", "zona", "descripcion", "grupo")
+_CAMPOS_OPCIONALES = ("rubro", "especialidad", "otros_texto", "linkedin", "github")
+
+
+def _app():
+    from web import app as appmod
+    return appmod
+
+
+def _error(mensaje: str, estado: int) -> JSONResponse:
+    return JSONResponse({"error": mensaje}, status_code=estado)
+
+
+def _error_tarjeta(e: laburantes.TarjetaError) -> JSONResponse:
+    if str(e) == "ya_existe":
+        return _error("Ya tenés una tarjeta publicada.", 409)
+    if str(e) == "no_encontrada":
+        return _error("Tarjeta no encontrada.", 404)
+    return _error(str(e), 400)
+
+
+def _limitado(request: Request, regla) -> bool:
+    nombre, limite, ventana = regla
+    appmod = _app()
+    return not appmod._intentos_login_fallidos.reserve((nombre, appmod._ip_cliente(request)), limite, ventana)
+
+
+def _sin_sesion():
+    return _error("Sesión requerida", 401)
+
+
+@router.get("/trabajo")
+@router.get("/trabajo/")
+def pagina_trabajo():
+    return FileResponse(str(_app().BASE / "static" / "trabajo.html"))
+
+
+@router.get("/api/trabajo/categorias")
+def categorias():
+    return trabajo_categorias.cargar_arbol()
+
+
+@router.get("/api/trabajo/formulario")
+def formulario():
+    return {"preguntas": trabajo_formulario.preguntas()}
+
+
+def _pagina(valor) -> int:
+    try:
+        return max(int(valor), 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+@router.get("/api/trabajo/tarjetas")
+def tarjetas(request: Request):
+    p = request.query_params
+    resultado = laburantes.listar_publicas(
+        _app().get_client(), q=p.get("q", ""), grupo=p.get("grupo") or None,
+        rubro=p.get("rubro") or None, especialidad=p.get("especialidad") or None,
+        jornada=p.get("jornada") or None, modalidad=p.get("modalidad") or None,
+        movilidad_propia=p.get("movilidad_propia", "").lower() in ("true", "1"),
+        pagina=_pagina(p.get("pagina")))
+    return JSONResponse(resultado, headers=_SIN_CACHE)
+
+
+@router.post("/api/trabajo/tarjetas/{tarjeta_id}/contacto")
+def contacto(tarjeta_id: str, request: Request):
+    if _limitado(request, _CONTACTO):
+        return _error("Demasiados pedidos. Probá en unos minutos.", 429)
+    fila = laburantes.obtener_publica(_app().get_client(), tarjeta_id)
+    if not fila:
+        return _error("Tarjeta no encontrada.", 404)
+    return JSONResponse({"whatsapp": laburantes.whatsapp_url(fila)}, headers=_SIN_CACHE)
+
+
+@router.get("/api/trabajo/tarjetas/{tarjeta_id}/cv")
+def cv(tarjeta_id: str, request: Request):
+    if _limitado(request, _CONTACTO):
+        return _error("Demasiados pedidos. Probá en unos minutos.", 429)
+    client = _app().get_client()
+    fila = laburantes.obtener_publica(client, tarjeta_id)
+    if not fila:
+        return _error("Tarjeta no encontrada.", 404)
+    return RedirectResponse(laburantes.url_cv_firmada(client, fila), status_code=302,
+                            headers=_SIN_CACHE)
+
+
+@router.post("/api/trabajo/tarjetas/{tarjeta_id}/reportar", status_code=201)
+async def reportar(tarjeta_id: str, request: Request):
+    if _limitado(request, _REPORTE):
+        return _error("Demasiados reportes. Probá más tarde.", 429)
+    try:
+        cuerpo = await request.json()
+    except ValueError:
+        cuerpo = None
+    motivo = cuerpo.get("motivo") if isinstance(cuerpo, dict) else None
+    try:
+        laburantes.reportar(_app().get_client(), tarjeta_id, motivo)
+    except laburantes.TarjetaError as e:
+        return _error_tarjeta(e)
+    try:
+        email_util.enviar_email(
+            _AVISO_EMAIL, "Reporte de una tarjeta de la bolsa de trabajo",
+            f"<p>Tarjeta <b>{escape(tarjeta_id)}</b> reportada.</p><p>{escape(motivo.strip())}</p>")
+    except Exception:
+        log.exception("No se pudo avisar del reporte de la tarjeta %s", tarjeta_id)
+    return {"ok": True}
+
+
+@router.get("/api/trabajo/mi-tarjeta")
+def mi_tarjeta(request: Request):
+    appmod = _app()
+    if not appmod._sesion_activa(request):
+        return _sin_sesion()
+    client = appmod.get_client()
+    cliente_id = request.session["cliente_id"]
+    fila = laburantes.obtener_de_cliente(client, cliente_id)
+    tarjeta = {k: v for k, v in fila.items() if k not in ("cliente_id", "cv_ruta")} if fila else None
+    cuenta = cuentas.obtener_cliente(client, cliente_id) or {}
+    prefill = {"nombre": f"{cuenta.get('nombre', '')} {cuenta.get('apellido', '')}".strip(),
+               "telefono": cuenta.get("celular") or ""}
+    return JSONResponse({"tarjeta": tarjeta, "prefill": prefill}, headers=_SIN_CACHE)
+
+
+async def _leer_formulario(request: Request, cv_obligatorio: bool):
+    """Devuelve (datos, cv) o una JSONResponse de error."""
+    form = await request.form()
+    cv_bytes = None
+    archivo = form.get("cv")
+    if archivo is not None and getattr(archivo, "filename", None):
+        cv_bytes = await archivo.read()
+        if len(cv_bytes) > laburantes.CV_MAX_BYTES:
+            return _error("El CV pesa más de 5 MB.", 400)
+    if cv_bytes is None and cv_obligatorio:
+        return _error("Subí tu CV en PDF.", 400)
+    try:
+        perfil = json.loads(str(form.get("perfil") or "{}"))
+    except ValueError:
+        return _error("Las respuestas del cuestionario no son válidas.", 400)
+    datos = {c: str(form.get(c) or "") for c in _CAMPOS_TEXTO}
+    for c in _CAMPOS_OPCIONALES:
+        datos[c] = str(form.get(c) or "").strip() or None
+    datos["perfil"] = perfil
+    datos["consentimiento"] = str(form.get("consentimiento") or "").lower() in ("true", "1", "on")
+    return datos, cv_bytes
+
+
+@router.post("/api/trabajo/mi-tarjeta", status_code=201)
+async def crear_tarjeta(request: Request):
+    appmod = _app()
+    if not appmod._sesion_activa(request):
+        return _sin_sesion()
+    leido = await _leer_formulario(request, cv_obligatorio=True)
+    if isinstance(leido, JSONResponse):
+        return leido
+    datos, cv_bytes = leido
+    client = appmod.get_client()
+    cliente_id = request.session["cliente_id"]
+    try:
+        laburantes.crear(client, cliente_id, laburantes.validar_datos(datos), cv_bytes)
+    except laburantes.TarjetaError as e:
+        return _error_tarjeta(e)
+    except Exception:
+        if laburantes.obtener_de_cliente(client, cliente_id):
+            return _error("Ya tenés una tarjeta publicada.", 409)
+        raise
+    return {"ok": True}
+
+
+@router.put("/api/trabajo/mi-tarjeta")
+async def actualizar_tarjeta(request: Request):
+    appmod = _app()
+    if not appmod._sesion_activa(request):
+        return _sin_sesion()
+    leido = await _leer_formulario(request, cv_obligatorio=False)
+    if isinstance(leido, JSONResponse):
+        return leido
+    datos, cv_bytes = leido
+    if cv_bytes is not None and not laburantes.cv_valido(cv_bytes):
+        return _error("El CV tiene que ser un PDF de hasta 5 MB.", 400)
+    try:
+        laburantes.actualizar(appmod.get_client(), request.session["cliente_id"],
+                              laburantes.validar_datos(datos), cv_bytes)
+    except laburantes.TarjetaError as e:
+        return _error_tarjeta(e)
+    return {"ok": True}
+
+
+@router.post("/api/trabajo/mi-tarjeta/visibilidad")
+async def visibilidad(request: Request):
+    appmod = _app()
+    if not appmod._sesion_activa(request):
+        return _sin_sesion()
+    try:
+        cuerpo = await request.json()
+    except ValueError:
+        cuerpo = None
+    if not isinstance(cuerpo, dict) or not isinstance(cuerpo.get("visible"), bool):
+        return _error("Indicá si la tarjeta queda visible.", 400)
+    client = appmod.get_client()
+    fila = laburantes.obtener_de_cliente(client, request.session["cliente_id"])
+    if not fila:
+        return _error("No tenés una tarjeta.", 404)
+    laburantes.cambiar_estado(client, fila["id"], "publicada" if cuerpo["visible"] else "oculta", "usuario")
+    return {"ok": True}
+
+
+@router.post("/api/trabajo/mi-tarjeta/conseguido")
+def conseguido(request: Request):
+    appmod = _app()
+    if not appmod._sesion_activa(request):
+        return _sin_sesion()
+    client = appmod.get_client()
+    fila = laburantes.obtener_de_cliente(client, request.session["cliente_id"])
+    if not fila:
+        return _error("No tenés una tarjeta.", 404)
+    laburantes.borrar(client, fila["id"])
+    return {"ok": True}
