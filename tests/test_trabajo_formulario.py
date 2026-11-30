@@ -69,3 +69,15 @@ def test_varias_devuelve_en_orden_de_opciones():
 def test_preguntas_devuelve_copia():
     tf.preguntas()[0]["opciones"].append("x")
     assert "x" not in tf.preguntas()[0]["opciones"]
+
+
+@pytest.mark.parametrize("malo", [[["Mañana"]], [{"a": 1}], [1], "Mañana"])
+def test_varias_con_items_que_no_son_texto_levanta_perfil_invalido(malo):
+    with pytest.raises(tf.PerfilInvalido):
+        tf.validar_perfil(_base(turnos=malo))
+
+
+@pytest.mark.parametrize("malo", [[1, 2], "hola", 5])
+def test_respuestas_que_no_es_dict_levanta_perfil_invalido(malo):
+    with pytest.raises(tf.PerfilInvalido):
+        tf.validar_perfil(malo)

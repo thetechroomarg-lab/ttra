@@ -92,13 +92,18 @@ def _validar(p: dict, valor):
         return valor
     if not isinstance(valor, (list, tuple)):
         raise PerfilInvalido(pid)
+    if any(not isinstance(v, str) for v in valor):
+        raise PerfilInvalido(pid)
     if len(set(valor)) != len(valor) or any(v not in opciones for v in valor):
         raise PerfilInvalido(pid)
     return [o for o in opciones if o in valor]
 
 
 def validar_perfil(respuestas: dict) -> dict:
-    respuestas = respuestas or {}
+    if respuestas is None:
+        respuestas = {}
+    if not isinstance(respuestas, dict):
+        raise PerfilInvalido("respuestas")
     resultado = {}
     for p in PREGUNTAS:
         valor = respuestas.get(p["id"])
