@@ -306,3 +306,56 @@ def test_obtener_cliente_sin_columnas_de_fidelidad_arranca_en_cero():
 
     assert perfil["sellos_fidelidad"] == 0
     assert perfil["fidelidad_ultimo_codigo"] is None
+
+
+# ---- eliminar_cliente y la tarjeta de la bolsa de trabajo ----
+
+def _cliente_con_storage():
+    from tests.helpers_trabajo import FakeStorageTrabajo
+    client = FakeSupabaseClient()
+    client.storage = FakeStorageTrabajo()
+    cliente = cuentas.registrar_cliente(
+        client, "Ana", "Gómez", "351 123-4567", "ana@x.com", "clave1234"
+    )
+    return client, cliente
+
+
+def _filas_tarjetas(client):
+    return client.table("laburantes").select("*").execute().data
+
+
+def test_eliminar_cliente_borra_su_tarjeta_y_su_cv():
+    from web import laburantes
+    client, cliente = _cliente_con_storage()
+    laburantes.crear(client, cliente["id"], {"nombre": "Ana Gómez"}, b"%PDF-1.4 cv")
+    assert len(client.storage.guardados) == 1
+
+    cuentas.eliminar_cliente(client, cliente["id"])
+
+    assert client.storage.guardados == {}
+    assert _filas_tarjetas(client) == []
+    assert client.table("clientes").select("*").eq("id", cliente["id"]).execute().data == []
+
+
+def test_eliminar_cliente_sin_tarjeta_sigue_funcionando():
+    client, cliente = _cliente_con_storage()
+
+    cuentas.eliminar_cliente(client, cliente["id"])
+
+    assert client.table("clientes").select("*").eq("id", cliente["id"]).execute().data == []
+
+
+def test_eliminar_cliente_sigue_aunque_falle_el_borrado_del_cv(monkeypatch, caplog):
+    from web import laburantes
+    client, cliente = _cliente_con_storage()
+
+    def _falla(*_args, **_kwargs):
+        raise RuntimeError("storage caído")
+
+    monkeypatch.setattr(laburantes, "borrar_de_cliente", _falla)
+
+    with caplog.at_level("ERROR"):
+        cuentas.eliminar_cliente(client, cliente["id"])
+
+    assert client.table("clientes").select("*").eq("id", cliente["id"]).execute().data == []
+    assert cliente["id"] in caplog.text
