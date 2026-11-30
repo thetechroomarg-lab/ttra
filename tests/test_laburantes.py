@@ -38,7 +38,17 @@ def _gastronomia(**extra):
     "http://www.linkedin.com/in/x",
     "https://linkedin.com.evil.com/in/x",
     "https://evil.com/linkedin.com",
+    "https://evil.com@linkedin.com/in/x",
+    "https://user:pass@linkedin.com/in/x",
+    "https://evil.com\\@linkedin.com/in/x",
+    "https://linkedin.com/in/a b",
+    "https://linkedin.com/in/a\tb",
+    "https://linkedin.com/in/a\nb",
+    "https://linkedin.com:8443/in/x",
+    "https://linkedin.com:abc/in/x",
     "",
+    None,
+    5,
 ])
 def test_url_de_perfil_rechaza_javascript_y_hosts_ajenos(url):
     with pytest.raises(lab.TarjetaError):
@@ -111,3 +121,24 @@ def test_cv_valido_exige_cabecera_pdf_y_tope():
     assert not lab.cv_valido(b"GIF89a")
     assert not lab.cv_valido(b"")
     assert not lab.cv_valido(b"%PDF-" + b"0" * lab.CV_MAX_BYTES)
+
+
+@pytest.mark.parametrize("clave,valor", [
+    ("perfil", "x"), ("perfil", [1]), ("perfil", 3),
+    ("perfil", {"jornada": [[1]], "turnos": {}, "inicio": [1], "modalidad": {}, "movilidad": 5}),
+    ("grupo", ["a"]), ("grupo", {}), ("grupo", 5),
+    ("rubro", ["a"]), ("rubro", 5), ("especialidad", {}), ("especialidad", 5),
+    ("otros_texto", 5), ("otros_texto", ["a"]),
+    ("nombre", 5), ("nombre", ["a"]), ("zona", 5), ("descripcion", {}),
+    ("telefono", 5), ("telefono", ["3"]),
+    ("linkedin", 5), ("linkedin", ["x"]), ("github", 5),
+])
+def test_tipos_malos_son_tarjeta_error(clave, valor):
+    with pytest.raises(lab.TarjetaError):
+        lab.validar_datos(_datos(**{clave: valor}))
+
+
+@pytest.mark.parametrize("datos", [{}, None, [], "x"])
+def test_datos_que_no_son_una_tarjeta_son_tarjeta_error(datos):
+    with pytest.raises(lab.TarjetaError):
+        lab.validar_datos(datos)

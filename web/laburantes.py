@@ -21,13 +21,20 @@ class TarjetaError(ValueError):
 
 
 def validar_url_perfil(url: str, host: str) -> str:
-    url = (url or "").strip()
+    url = url.strip() if isinstance(url, str) else ""
     if not url or len(url) > URL_MAX:
+        raise TarjetaError("El link no es válido.")
+    # Los navegadores leen "\" como "/" y ven espacios o controles de otra
+    # forma que urlsplit: ante cualquiera de esos, el host podría ser otro.
+    if "\\" in url or any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in url):
         raise TarjetaError("El link no es válido.")
     try:
         partes = urlsplit(url)
         nombre = (partes.hostname or "").lower()
+        puerto = partes.port
     except ValueError:
+        raise TarjetaError("El link no es válido.")
+    if "@" in partes.netloc or puerto is not None:
         raise TarjetaError("El link no es válido.")
     if partes.scheme != "https" or not (nombre == host or nombre.endswith("." + host)):
         raise TarjetaError(f"El link tiene que ser https y de {host}.")
@@ -46,7 +53,7 @@ def _texto(datos: dict, clave: str, etiqueta: str, maximo: int) -> str:
 
 def _link_opcional(datos: dict, clave: str, host: str):
     valor = datos.get(clave)
-    if not isinstance(valor, str) or not valor.strip():
+    if valor is None or (isinstance(valor, str) and not valor.strip()):
         return None
     return validar_url_perfil(valor, host)
 
@@ -62,13 +69,16 @@ def validar_datos(datos: dict) -> dict:
     telefono = normalizar_celular(str(datos.get("telefono") or ""))
     if len(telefono) != 10:
         raise TarjetaError("El celular tiene que tener 10 dígitos, con código de área.")
+    for clave in ("grupo", "rubro", "especialidad", "otros_texto"):
+        if datos.get(clave) is not None and not isinstance(datos[clave], str):
+            raise TarjetaError("Datos inválidos.")
     otros = datos.get("otros_texto")
     if isinstance(otros, str) and len(otros.strip()) > OTROS_TEXTO_MAX:
         raise TarjetaError(f"Lo que hacés: máximo {OTROS_TEXTO_MAX} caracteres.")
     try:
         grupo, rubro, especialidad, otros_texto = validar_ruta(
             datos.get("grupo"), datos.get("rubro"), datos.get("especialidad"),
-            otros if isinstance(otros, str) else None)
+            otros)
     except CategoriaInvalida as e:
         raise TarjetaError(str(e))
     linkedin = _link_opcional(datos, "linkedin", "linkedin.com")
@@ -77,7 +87,7 @@ def validar_datos(datos: dict) -> dict:
     github = _link_opcional(datos, "github", "github.com") if es_tecnologia(grupo) else None
     try:
         perfil = validar_perfil(datos.get("perfil", {}))
-    except PerfilInvalido as e:
+    except (PerfilInvalido, TypeError, AttributeError) as e:
         raise TarjetaError(f"Falta completar o revisar la pregunta: {e}.")
     return {
         "nombre": nombre, "telefono": telefono, "zona": zona,
