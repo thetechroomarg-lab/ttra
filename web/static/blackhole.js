@@ -46,6 +46,7 @@ uniform float u_time;
 uniform float u_zoom;
 uniform float u_fundido;
 uniform float u_movil;
+uniform float u_temblor;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
 
@@ -169,6 +170,38 @@ vec3 band(vec2 p, float time, float halfLen, float roll, float thickness, float 
   return col * mask * ends;
 }
 
+// Una capa de estrellas: una por celda con cierta probabilidad, en posición y brillo al azar, con leve titileo.
+vec3 estrellas(vec2 p, float escala, float umbral, float radio, float time) {
+  vec2 g = p * escala;
+  vec2 celda = floor(g);
+  vec2 f = fract(g);
+  float h = hash(celda);
+  if (h < umbral) return vec3(0.0);
+  vec2 pos = vec2(hash(celda + 17.3), hash(celda + 91.7)) * 0.7 + 0.15;
+  float d = length(f - pos) / (radio * escala);
+  float brillo = exp(-d * d * 2.5) * (0.5 + 0.5 * hash(celda + 5.1));
+  brillo *= 0.75 + 0.25 * sin(time * (1.0 + 2.0 * h) + h * 60.0);
+  float t = hash(celda + 33.3);
+  vec3 tinte = mix(vec3(0.7, 0.8, 1.0), vec3(1.0, 0.85, 0.65), t);
+  return tinte * brillo;
+}
+
+// Fondo de universo: dos capas de estrellas y una nebulosa muy tenue.
+vec3 fondo(vec2 p, float time) {
+  vec3 c = estrellas(p + 3.7, 70.0, 0.93, 0.0022, time) * 1.1;
+  c += estrellas(p * 1.0 - 11.1, 30.0, 0.9, 0.0035, time) * 1.3;
+  // Nebulosas fucsia, magenta y violeta: nubes grandes y suaves, con zonas más densas y núcleos brillantes.
+  float n1 = fbm(p * 1.1 + vec2(5.0, 2.0) + vec2(time * 0.004, 0.0));
+  float n2 = fbm(p * 1.8 - vec2(3.0, 8.0));
+  float n3 = fbm(p * 3.2 + vec2(9.0, -4.0));
+  c += vec3(0.85, 0.08, 0.55) * smoothstep(0.42, 0.78, n1) * 0.34;
+  c += vec3(0.6, 0.1, 0.9) * smoothstep(0.45, 0.82, n2) * 0.3;
+  c += vec3(1.0, 0.25, 0.7) * smoothstep(0.55, 0.85, n1 * n3 * 1.9) * 0.28;
+  c += vec3(0.15, 0.1, 0.5) * smoothstep(0.35, 0.8, n3) * 0.12;
+
+  return c;
+}
+
 void main() {
   vec2 uv = gl_FragCoord.xy / u_resolution;
   vec2 res = u_resolution;
@@ -179,8 +212,19 @@ void main() {
   // La banda (con su brillo) mide ~1.6 de ancho en estas unidades: si la pantalla es más angosta, se aleja
   // la cámara para que entre completa al inicio (después el zoom del viaje la acerca).
   p *= max(1.0, 1.6 / aspect);
-  p /= u_zoom;
   float time = u_time;
+  // Turbulencia de inmersión: la cámara tiembla (sacudidas rápidas en x/y y un leve giro) y se agita más cuanto
+  // más cerca del horizonte. La amplitud se mide en pantalla, antes del zoom.
+  if (u_temblor > 0.0) {
+    float k = u_temblor;
+    vec2 sac = vec2(noise(vec2(time * 24.0, 1.7)) - 0.5, noise(vec2(time * 24.0, 8.3)) - 0.5)
+             + 0.5 * vec2(noise(vec2(time * 61.0, 3.1)) - 0.5, noise(vec2(time * 61.0, 5.9)) - 0.5);
+    float giro = (noise(vec2(time * 17.0, 12.4)) - 0.5) * 0.05 * k;
+    float cg = cos(giro);
+    float sg = sin(giro);
+    p = mat2(cg, -sg, sg, cg) * p + sac * 0.05 * k;
+  }
+  p /= u_zoom;
 
   // Domain warp suave: líquido, no mecánico.
   float warp = fbm(p * 1.2 + vec2(time * 0.1, -time * 0.07));
@@ -194,11 +238,20 @@ void main() {
   vec3 disk = band(p, time, 0.66, 0.1, 0.036, 0.5);
   vec4 lensed = ribbon(p, time, vec2(R * 1.14), 0.0, 2.0, 0.014, 0.5);
 
-  vec3 col = disk + lensed.rgb;
+  // Lente gravitacional: el fondo se muestrea con la posición desviada alrededor del horizonte (lente puntual,
+  // fuente = p * (1 - Rl²/r²)), así estrellas y nebulosas se estiran en arcos y se comprimen contra el borde.
+  float rl2 = 0.24 * 0.24;
+  // La desviación se apaga con la distancia: lejos del agujero el fondo queda quieto, sin deformar.
+  float cerca = 1.0 - smoothstep(0.28, 0.5, r);
+  vec2 pFondo = p * (1.0 - cerca * rl2 / max(r * r, rl2 * 1.05));
+  vec3 col = disk + lensed.rgb + fondo(pFondo, time);
 
   // El horizonte es negro y opaco: el disco pasa por detrás de la esfera, arriba y abajo.
   float inside = 1.0 - smoothstep(R * 0.97, R * 1.01, r);
   col = mix(col, vec3(0.0), inside);
+
+  // Línea fina que cruza el agujero por el medio, por delante del horizonte, con la inclinación de la banda.
+  col += band(p, time, 0.36, 0.1, 0.01296, 0.9);
 
   float vignette = smoothstep(1.3, 0.3, length((uv - 0.5) * vec2(aspect, 1.0)));
   col *= mix(0.6, 1.0, vignette);
@@ -240,6 +293,7 @@ void main() {
   const uZoom = gl.getUniformLocation(program, 'u_zoom');
   const uFundido = gl.getUniformLocation(program, 'u_fundido');
   const uMovil = gl.getUniformLocation(program, 'u_movil');
+  const uTemblor = gl.getUniformLocation(program, 'u_temblor');
   // Viaje: la cámara cae lento hacia el horizonte de sucesos (45 s) y la pantalla queda negra en el
   // punto de no retorno. Adentro aparece el spiral slider con la pregunta y a los 10 s vuelve al inicio.
   const viaje = window.blackholeViaje && window.blackholeViaje.activo ? window.blackholeViaje : null;
@@ -258,7 +312,7 @@ void main() {
     humanidad = document.getElementById('humanidad');
     // Las fotos se precargan antes de montar: así el fondo y el spiral aparecen juntos, sin que uno llegue antes.
     fetch('/humanidad/creditos.json').then((r) => r.json()).then((fotos) => {
-      const items = fotos.map((f) => ({ src: '/humanidad/' + f.archivo, alt: f.titulo }));
+      const items = fotos.map((f) => ({ src: '/humanidad/' + f.archivo, alt: f.titulo, corte: f.corte ? '/humanidad/' + f.corte : null }));
       return Promise.all(items.map((item) => new Promise((resolver) => {
         const img = new Image();
         img.onload = img.onerror = resolver;
@@ -272,6 +326,12 @@ void main() {
     montado = true;
     const slider = window.TTRABlackholeSlider;
     if (!slider) { listo = true; return; }
+    // Por defecto adentro va el tesseract (cámara que se lanza de foto en foto); /blackhole?modo=carrusel vuelve al spiral.
+    if (new URLSearchParams(location.search).get('modo') !== 'carrusel' && window.TTRATesseract && window.TTRATesseract.montar(document.getElementById('spiral'), fotosListas)) {
+      document.body.classList.add('modo-tesseract');
+      requestAnimationFrame(() => requestAnimationFrame(() => { listo = true; }));
+      return;
+    }
     // El fondo (túnel del agujero de gusano) es propio; al slider no se le pasa fondo para que no dibuje el suyo.
     if (window.TTRAAgujeroDeGusano) window.TTRAAgujeroDeGusano.montar(document.getElementById('fondo'));
     slider.montar(document.getElementById('spiral'), fotosListas, null);
@@ -314,6 +374,9 @@ void main() {
     resize();
     const avance = viaje ? Math.min(recorrido / viaje.duracion, 1) : 0;
     const fundido = Math.min(Math.max((avance - 0.9) / 0.08, 0), 1);
+    // Las últimas sacudidas antes del punto de no retorno: empieza suave al ~60 % del viaje y crece hasta el fundido.
+    const temblor = Math.pow(Math.min(Math.max((avance - 0.6) / 0.32, 0), 1), 2);
+    gl.uniform1f(uTemblor, temblor);
     gl.uniform1f(uZoom, Math.exp(Math.log(10) * Math.pow(avance, 1.4)));
     gl.uniform1f(uFundido, fundido * fundido * (3 - 2 * fundido));
     gl.uniform2f(uResolution, canvas.width, canvas.height);
