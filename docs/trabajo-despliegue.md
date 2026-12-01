@@ -51,7 +51,7 @@ Hasta que se programe, correrlo a mano cada tanto. No se rompe nada si se atrasa
 - **Reportes sin resolver**: arriba, con el motivo y la tarjeta. "Resolver" lo marca como visto. Cada reporte también te llega por mail.
 - **Tarjetas**: lista completa con su estado y cuántos reportes abiertos tiene.
   - **Ocultar** la saca de la sección pero no borra nada. La persona no puede volver a mostrarla sola (solo la puede reactivar si la ocultó ella o el sistema).
-  - **Mostrar** la vuelve a publicar.
+  - **Mostrar** la vuelve a publicar y reinicia su ciclo de recordatorios (lo mismo pasa si la persona la reactiva desde "Mi tarjeta" o desde el enlace del mail): no se vuelve a ocultar por la inactividad anterior.
   - **Borrar** elimina tarjeta y CV, sin vuelta atrás.
 - **Otros**: las tarjetas que eligieron "Otros" como rubro y escribieron su oficio a mano; mirá esa lista de vez en cuando por si conviene sumar un rubro nuevo en `web/trabajo_categorias.json`.
 
@@ -80,18 +80,18 @@ Probar con una cuenta de prueba, en celular y en compu:
 2. En `/trabajo`: se ven el título, el buscador, "Filtrá por categorías", las tarjetas y el botón "Cargar datos".
 3. Buscar por nombre y filtrar por una categoría: la lista cambia.
 4. Publicar una tarjeta de prueba (pasos 1 a 5) con un PDF chico.
-5. En el celular, tocar el campo Teléfono: tiene que abrirse el **teclado numérico** y no aceptar letras. Es la primera vez que se prueba en un celular real: no se verificó nunca en un dispositivo. Ojo: si el autocompletado o el pegado trae `0351 301-7015` (11 dígitos), da el error "Poné el código de área y el número, sin 0 ni 15" a propósito; hay que tipearlo sin el 0.
+5. En el celular, tocar el campo Teléfono: tiene que abrirse el **teclado numérico** y no aceptar letras. Nunca se verificó en un dispositivo real. Si el autocompletado o el pegado trae `0351 301-7015` (11 dígitos con 0 adelante), se acepta: se descarta ese 0 (en el navegador y en el servidor). Con prefijo `15` (`0351 15 301-7015`) sigue dando el error "Poné el código de área y el número, sin 0 ni 15". En el celular, además, al pasar de paso el teclado NO tiene que abrirse solo: el foco va al título del paso.
 6. Dejar LinkedIn vacío en una prueba y probar `www.linkedin.com/in/tu-nombre` sin "https://" en otra: ambos valen.
 7. Desde otra sesión, tocar WhatsApp en la tarjeta: abre `wa.me` con el teléfono.
 8. Tocar "CV": abre el PDF; el enlace deja de andar pasados 5 minutos.
 9. Reportar la tarjeta: confirmar que llega el mail y que aparece en `/admin/trabajo`.
-10. Desde el admin: ocultar (desaparece de `/trabajo`), mostrar, resolver el reporte.
-11. Desde "Mi tarjeta": editar, ocultar, mostrar y "¡Conseguí trabajo!" (borra la tarjeta).
-12. Con otra cuenta de prueba: borrarla y confirmar en Supabase (Storage › `cvs-laburantes`) que el CV desapareció.
-13. Activar "reducir movimiento" en el sistema y recargar el home y `/trabajo`: no tiene que haber animaciones.
-14. En compu: se ve el fondo de fotos; en el celular (pestaña Red de las herramientas del navegador) no se descarga ninguna foto de `trabajo-fondos/`.
-15. Con el dedo, deslizar en vertical sobre el tarjetero y confirmar que se puede volver a hacer scroll en la página tocando fuera del tarjetero (ver la limitación 2: el tarjetero captura ese gesto).
-16. Correr `python -m web.trabajo_recordatorios` y revisar que no falle (solo desde un ambiente: ver la advertencia de los recordatorios).
+9. Desde el admin: ocultar (desaparece de `/trabajo`), mostrar, resolver el reporte.
+10. Desde "Mi tarjeta": editar, ocultar, mostrar y "¡Conseguí trabajo!" (borra la tarjeta).
+11. Con otra cuenta de prueba: borrarla y confirmar en Supabase (Storage › `cvs-laburantes`) que el CV desapareció.
+12. Activar "reducir movimiento" en el sistema y recargar el home y `/trabajo`: no tiene que haber animaciones.
+13. En compu: se ve el fondo de fotos; en el celular (pestaña Red de las herramientas del navegador) no se descarga ninguna foto de `trabajo-fondos/`.
+14. Con el dedo sobre el tarjetero: deslizar en **vertical** tiene que hacer scroll de la página (las tarjetas no se mueven) y deslizar en **horizontal** (hacia la izquierda para avanzar) tiene que girar las tarjetas sin mover la página. Los botones ↑/↓ y el teclado siguen andando. Con mouse el comportamiento no cambia: arrastrar en vertical gira las tarjetas.
+15. Correr `python -m web.trabajo_recordatorios` y revisar que no falle (solo desde un ambiente: ver la advertencia de los recordatorios).
 
 Para ensayar sin tocar datos reales: `.venv/bin/python scripts/dev_trabajo_fake.py` (base falsa en memoria; instrucciones en el encabezado del script).
 
@@ -100,19 +100,20 @@ Para ensayar sin tocar datos reales: `.venv/bin/python scripts/dev_trabajo_fake.
 Por orden de importancia:
 
 1. **Programar la corrida diaria** de `python -m web.trabajo_recordatorios` (ver arriba).
-2. **Probado solo con mouse emulado, nunca con dedo real.** El escenario del tarjetero (unos 500 px en celulares) captura el deslizamiento vertical: con el dedo encima, gira las tarjetas en vez de hacer scroll de la página. Probar en un celular real; el teclado numérico del teléfono tampoco se verificó en dispositivo, y el autocompletado de Chrome con prefijo `0351` da 11 dígitos y error.
+2. **Nunca probado con un dedo real.** En celulares el tarjetero deja pasar el scroll vertical (`touch-action: pan-y` con puntero grueso) y gira las tarjetas solo con el deslizamiento horizontal (el eje se decide a los 5 px). Se verificó con toques sintéticos de Chromium (emulación móvil, CDP), no en un dispositivo; tampoco se verificó el teclado numérico del teléfono ni la física a 120 Hz en una pantalla real (el paso se escala por el tiempo del cuadro, con tope de 50 ms).
 3. **No verificado contra la base real** ni el envío real de mails: todo se probó con base y mails falsos.
 4. El panel `/admin/trabajo` (`laburantes.listar_admin` y los reportes sin resolver) y la lista pública leen con `select("*")` sin paginar, y PostgREST corta en 1000 filas: sin problema con cientos de tarjetas. El cron solo lee las tarjetas `publicada`, también con `select("*")`: el tope de 1000 filas también le aplica, y pasadas 1000 tarjetas publicadas algunas nunca recibirían recordatorio.
 5. Pendiente a futuro: exponer el recordatorio como un POST de admin (como hace el mailing) para poder programarlo con la skill `schedule` sin variables de producción.
-6. Si dos personas publican a la vez desde la misma cuenta, el segundo intento puede dar error crudo en vez de "ya tenés una tarjeta".
-7. `dialogo-confirmar.js` (diálogo compartido en todo el sitio) se puede cerrar con un segundo Escape; el diálogo de Reportar, al cerrarse, deja el foco en la página.
-8. La meta description de `/trabajo` conserva la frase del subtítulo viejo (decidir si se cambia).
-9. El tema claro de `/trabajo` no está soportado (la página es oscura/classic).
-10. Con "ahorro de datos" activado el navegador igual baja la foto 01 del fondo (17 KB, precarga estática).
-11. El mail de motivo de reporte no tiene tope de largo y el cron no tiene lock si se corren dos a la vez.
-12. `await request.form()` carga todo el multipart en memoria antes de chequear el tope de 5 MB del CV.
-13. Si falla la creación del enlace firmado del CV, la API responde 500.
-14. Las 10 capas del fondo pueden quedar decodificadas (~6,8 MB cada una, 1600×1067×4 bytes; la 07 ~5,7 MB) en máquinas modestas.
+6. **Límites de uso detrás de Railway: NO verificado.** Los límites de contacto/CV (20 cada 10 min, compartidos) y de reportes (5 por hora) se cuentan por IP con `_ip_trabajo` (`web/rutas_trabajo.py`). El `Procfile` arranca uvicorn con `--no-proxy-headers`, así que la dirección del par detrás del borde de Railway es la del proxy (igual para todos): si el límite usara esa, valdría para todo el sitio junto. Por eso, cuando existe `RAILWAY_ENVIRONMENT` o `RAILWAY_PROJECT_ID`, se usa la ÚLTIMA entrada de `X-Forwarded-For` (lo que inyecta quien llama queda a la izquierda; la que agrega el borde, a la derecha) si es una IP válida; si falta o es inválida, cae a la dirección del par. Fuera de Railway se usa el par y el header se ignora. No se comprobó contra el comportamiento real de Railway. Para verificarlo: agregar un log temporal con la clave calculada (o mirar las IPs en los logs de producción) y confirmar que distintas personas dan IPs distintas y públicas; si todas dan la misma, los límites son globales. El límite de login (`_ip_cliente`) no se tocó.
+7. El `limite de subidas por cuenta` de la especificación **no está implementado**: una persona puede volver a subir su CV sin límite (el viejo se borra, así que solo está en juego el ancho de banda).
+8. `dialogo-confirmar.js` (diálogo compartido en todo el sitio) se puede cerrar con un segundo Escape.
+9. La meta description de `/trabajo` conserva la frase del subtítulo viejo (decidir si se cambia).
+10. El tema claro de `/trabajo` no está soportado (la página es oscura/classic).
+11. Con "ahorro de datos" activado el navegador igual baja la foto 01 del fondo (17 KB, precarga estática).
+12. El cron de recordatorios no tiene lock: dos corridas superpuestas pueden mandar mails duplicados. (El motivo del reporte ya se corta a 300 caracteres antes de armar el mail.)
+13. `await request.form()` carga todo el multipart en memoria antes de chequear el tope de 5 MB del CV; el pedido ya está acotado a 16 MB por el middleware `limitar_tamano_cuerpo` de `web/app.py`.
+14. Si falla la creación del enlace firmado del CV, la API responde 500.
+15. Las 10 capas del fondo pueden quedar decodificadas (~6,8 MB cada una, 1600×1067×4 bytes; la 07 ~5,7 MB) en máquinas modestas.
 
 ## Cómo deshacer u ocultar la función
 

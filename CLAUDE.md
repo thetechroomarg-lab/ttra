@@ -9,7 +9,7 @@ Ramas: `main` = producción, `staging` = staging (Railway despliega cada una en 
 ## Reglas de trabajo
 
 - Antes de leer un archivo grande, buscá con `grep -n`. Ver "Dónde está cada cosa".
-- Todo cambio en `web/` se verifica con `.venv/bin/python -m pytest tests/ -q` (1343 tests, ~1 min).
+- Todo cambio en `web/` se verifica con `.venv/bin/python -m pytest tests/ -q` (1393 tests, ~1 min).
 - Para levantar la app o sacar screenshots, usar la skill `run-ttra-web`.
 - Para precios y presupuestos, usar la skill `Precios`. Para cargar clientes/pedidos, `pedido`.
 
@@ -63,7 +63,7 @@ Datos que lee la app: `web/productos.json`, `web/costos.json`, `web/proveedores.
 
 ## Tests
 
-`tests/` — 1343 tests, corren en ~1 min sin red (Supabase va mockeado en `tests/fakes_supabase.py`).
+`tests/` — 1393 tests, corren en ~1 min sin red (Supabase va mockeado en `tests/fakes_supabase.py`).
 Los `test_app_*.py` parchean `web.app.get_client`, así que **cualquier módulo nuevo que use Supabase
 debe resolverlo a través de `web.app`**, no importando `get_client` directo (ver `paginas_admin.py`).
 Los `test_app_landing.py` afirman sobre el **texto** de `landing.js`, no lo ejecutan.
