@@ -162,5 +162,23 @@ def test_trabajo_publicar_js_redirige_al_login_con_volver():
 
 def test_trabajo_publicar_js_linkedin_obligatorio_salvo_oficios():
     js = _static("trabajo-publicar.js")
-    for grupo in ("Oficios y construcción", "Hogar y servicios", "Gastronomía", "Tecnología y software"):
-        assert grupo in js
+    m = re.search(r"GRUPOS_SIN_LINKEDIN = \[([^\]]*)\]", js)
+    assert m
+    grupos = re.findall(r'"([^"]+)"', m.group(1))
+    assert grupos == ["Oficios y construcción", "Hogar y servicios", "Gastronomía"]
+    assert "Tecnología y software" not in grupos
+    assert re.search(r"esTecnologia\s*=\s*\(\)\s*=>\s*f\.grupo === TECNOLOGIA", js)
+    assert 'TECNOLOGIA = "Tecnología y software"' in js
+
+
+def test_trabajo_publicar_js_frena_escape_y_reabre_si_se_cierra_solo():
+    js = _static("trabajo-publicar.js")
+    assert re.search(r'addEventListener\("keydown".*"Escape".*preventDefault', js)
+    assert 'addEventListener("close"' in js and "showModal()" in js
+    assert "cerrando" in js
+
+
+def test_trabajo_publicar_js_bloquea_cerrar_mientras_envia_y_ofrece_ingresar():
+    js = _static("trabajo-publicar.js")
+    assert "bloqueado" in js and 'aria-disabled' in js
+    assert "sesion = false" in js and '"Ingresar"' in js

@@ -131,12 +131,20 @@
     dialog.append(cab, error, forma);
 
     const panel = {
-      dialog, etiqueta, titulo, error, forma, cuerpo, pie,
+      dialog, etiqueta, titulo, error, forma, cuerpo, pie, cerrarBtn: cerrar,
       sinGuardar: () => false,
+      bloqueado: () => false,
+      cerrando: false,
       alEnviar: null,
-      mostrarError(texto) { error.textContent = texto; error.hidden = !texto; },
+      mostrarError(texto, rotuloAccion, accion) {
+        error.replaceChildren();
+        if (texto) error.append(el("span", "", texto));
+        if (texto && accion) error.append(boton_(rotuloAccion, "tp-error-accion", accion));
+        error.hidden = !texto;
+      },
       cerrar() {
         if (!dialog.isConnected) return;
+        panel.cerrando = true;
         dialog.close();
         dialog.remove();
         abierto = false;
@@ -144,8 +152,17 @@
       },
     };
     // Escape no cierra y tocar afuera tampoco: solo ✕ y los botones del panel.
+    // Chrome solo respeta preventDefault en "cancel" una vez por activación: se frena
+    // también la tecla y, si el diálogo igual se cierra por afuera, se vuelve a abrir.
     dialog.addEventListener("cancel", (evento) => evento.preventDefault());
+    dialog.addEventListener("keydown", (evento) => { if (evento.key === "Escape") evento.preventDefault(); }, true);
+    dialog.addEventListener("close", () => {
+      if (panel.cerrando) return;
+      if (dialog.isConnected) dialog.showModal();
+      else abierto = false;
+    });
     cerrar.addEventListener("click", async () => {
+      if (panel.bloqueado()) return;
       if (panel.sinGuardar()) {
         const salir = await window.TTRAConfirmar({ titulo: "¿Salís sin guardar?", texto: "Lo que cargaste se pierde." });
         if (!salir) return;
@@ -188,7 +205,8 @@
     let validar = () => true;
     panel.dialog.classList.remove("tp-gestion");
     panel.dialog.classList.add("tp-fijo");
-    panel.sinGuardar = () => sucio && !enviando;
+    panel.sinGuardar = () => sucio;
+    panel.bloqueado = () => enviando;
 
     const tocar = () => { sucio = true; };
     const linkedinObligatorio = () => !GRUPOS_SIN_LINKEDIN.includes(f.grupo);
@@ -574,6 +592,7 @@
       render();
     }
     function retroceder() {
+      if (enviando) return;
       if (paso === 1) {
         tocar();
         f.otros_texto = "";
@@ -624,6 +643,7 @@
     async function enviar() {
       if (enviando) return;
       enviando = true;
+      panel.cerrarBtn.setAttribute("aria-disabled", "true");
       const sig = document.getElementById("tp-siguiente");
       sig.disabled = true;
       sig.textContent = editando ? "Guardando…" : "Publicando…";
@@ -643,6 +663,7 @@
       if (f.cv) datos.append("cv", f.cv, f.cv.name);
       const r = await pedir(`${API}/mi-tarjeta`, { method: editando ? "PUT" : "POST", body: datos });
       enviando = false;
+      panel.cerrarBtn.removeAttribute("aria-disabled");
       if (r.ok) {
         panel.cerrar();
         await cargarMiTarjeta();
@@ -657,7 +678,8 @@
       const texto = r.estado === 401 ? "Tu sesión venció. Ingresá de nuevo y volvé a intentar." : mensajeDe(r, "No pude guardar tu tarjeta. Probá de nuevo.");
       if (r.estado === 400) pasoDelError(texto);
       render();
-      panel.mostrarError(texto);
+      if (r.estado === 401) { sesion = false; panel.mostrarError(texto, "Ingresar", irAlLogin); }
+      else panel.mostrarError(texto);
     }
 
     panel.alEnviar = () => {
@@ -673,6 +695,7 @@
     panel.dialog.classList.remove("tp-fijo");
     panel.dialog.classList.add("tp-gestion");
     panel.sinGuardar = () => false;
+    panel.bloqueado = () => false;
     panel.alEnviar = null;
     panel.etiqueta.textContent = "Mi tarjeta";
     panel.titulo.textContent = tarjeta.nombre || "Tu tarjeta";

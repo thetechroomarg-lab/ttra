@@ -219,3 +219,5 @@ html[data-modo="classic"] .trabajo-isla .trj-reportar {
 .tp-panel label.tp-rotulo { font-size: 15px; font-weight: 700; }
 .tp-pie:empty { display: none; }
 .tp-cuerpo { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+.tp-error-accion { margin-left: 10px; min-height: 44px; padding: 0 14px; border: 1px solid currentColor; border-radius: 4px; background: transparent; color: inherit; font: 800 14px var(--rc-font, inherit); cursor: pointer; }
+.tp-cerrar[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
