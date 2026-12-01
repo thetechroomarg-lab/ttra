@@ -145,6 +145,7 @@
       await pedirMotivoYEnviar(t, aviso);
     } finally {
       disparador.disabled = false;
+      disparador.focus();
     }
   }
 

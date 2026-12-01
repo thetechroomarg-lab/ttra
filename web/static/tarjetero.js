@@ -23,12 +23,15 @@
 
     var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
     var sinFisica = function () { return !window.PointerEvent || !!(mq && mq.matches); };
+    // En pantallas táctiles el escenario deja pasar el scroll vertical (touch-action: pan-y):
+    // un deslizamiento horizontal gira las tarjetas y uno vertical hace scroll de la página.
+    var tactilMq = window.matchMedia ? window.matchMedia('(pointer: coarse)') : null;
 
     var datos = [];
     var els = [];
     var modoLista = sinFisica();
     var pos = 0, vel = 0, destino = null, arrastrando = false, raf = 0;
-    var ultTick = 0, avisadoEn = -1, indiceActivo = -1;
+    var ultTick = 0, avisadoEn = -1, indiceActivo = -1, ultCuadro = 0;
     var escenario, eje;
     // Un solo aviso para lectores de pantalla, fuera del contenedor, que se anuncia al asentarse.
     var aviso = document.createElement('div');
@@ -138,14 +141,19 @@
 
     function paso() {
       var max = Math.max(0, total() - 1);
+      // La física está calibrada a 60 Hz: se escala por el tiempo real del cuadro (con tope)
+      // para que en pantallas de 120 Hz la inercia y el resorte no corran al doble.
+      var tiempo = performance.now();
+      var k = ultCuadro ? Math.min(tiempo - ultCuadro, 50) / 16.7 : 1;
+      ultCuadro = tiempo;
       vel = limitar(vel, -VEL_MAX, VEL_MAX);
       if (!arrastrando) {
         if (destino !== null) {
-          vel = (vel + (destino - pos) * RESORTE) * AMORTIGUACION;
-          pos += vel;
+          vel = (vel + (destino - pos) * RESORTE * k) * Math.pow(AMORTIGUACION, k);
+          pos += vel * k;
           if (Math.abs(destino - pos) < 0.002 && Math.abs(vel) < 0.002) { pos = destino; destino = null; vel = 0; }
         } else if (Math.abs(vel) > 0.004) {
-          pos += vel; vel *= FRICCION;
+          pos += vel * k; vel *= Math.pow(FRICCION, k);
           if (Math.abs(vel) < 0.02) destino = limitar(Math.round(pos + vel * 6), 0, max);
         }
       }
@@ -153,7 +161,7 @@
       vibrar();
       pintar();
       if (arrastrando || destino !== null || Math.abs(vel) > 0.004) raf = requestAnimationFrame(paso);
-      else { raf = 0; anunciar(); }
+      else { raf = 0; ultCuadro = 0; anunciar(); }
     }
     function arrancar() { if (!raf) raf = requestAnimationFrame(paso); }
 
@@ -172,37 +180,53 @@
     }
 
     // Arrastre: se captura el puntero recién al moverse, para no robarle el clic a los botones de la tarjeta.
-    var y0 = 0, p0 = 0, ultY = 0, ultT = 0, capturado = false, hubo = false, idPuntero = null, muestras = 0;
+    // c0/ultC son la coordenada del eje que gira las tarjetas: Y con mouse, X con el dedo.
+    var c0 = 0, x0 = 0, y0 = 0, p0 = 0, ultC = 0, ultT = 0, capturado = false, hubo = false, idPuntero = null, muestras = 0;
+    var tactil = false, horizontal = false;
     function alBajar(ev) {
       if (modoLista || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
       arrastrando = true; capturado = false; hubo = false; idPuntero = ev.pointerId; muestras = 0;
+      tactil = ev.pointerType === 'touch' && !!(tactilMq && tactilMq.matches); horizontal = false;
       window.addEventListener('pointerup', alSoltar);
       window.addEventListener('pointercancel', alSoltar);
-      destino = null; vel = 0; y0 = ultY = ev.clientY; p0 = pos; ultT = performance.now();
+      destino = null; vel = 0; x0 = ev.clientX; y0 = ev.clientY; c0 = ultC = y0; p0 = pos; ultT = performance.now();
       arrancar();
     }
     function alMover(ev) {
       if (!arrastrando || ev.pointerId !== idPuntero) return;
       if (!capturado) {
-        if (Math.abs(ev.clientY - y0) < 5) return;
+        var ddx = ev.clientX - x0, ddy = ev.clientY - y0;
+        if (tactil) {
+          if (Math.max(Math.abs(ddx), Math.abs(ddy)) < 5) return;
+          // Bloqueo de eje: si el gesto es más vertical que horizontal se suelta
+          // sin mover nada y el navegador hace scroll de la página.
+          if (Math.abs(ddx) <= Math.abs(ddy)) { soltarParaScroll(); return; }
+          horizontal = true; c0 = x0; ultC = ev.clientX;
+        } else if (Math.abs(ddy) < 5) return;
         capturado = true; hubo = true;
         try { escenario.setPointerCapture(ev.pointerId); } catch (e) { /* ya soltado */ }
         escenario.classList.add('tj-arrastrando');
       }
-      var ahora = performance.now(), dy = ultY - ev.clientY;
-      pos = limitar(p0 + (y0 - ev.clientY) / PX_POR_TARJETA, 0, Math.max(0, total() - 1));
+      var coord = horizontal ? ev.clientX : ev.clientY;
+      var ahora = performance.now(), dy = ultC - coord;
+      pos = limitar(p0 + (c0 - coord) / PX_POR_TARJETA, 0, Math.max(0, total() - 1));
       muestras++;
       if (muestras >= 2) {   // la primera muestra tras el umbral da una velocidad poco confiable
         var dt = Math.max(16, ahora - ultT);
         vel = limitar(vel * 0.6 + (dy / PX_POR_TARJETA) / (dt / 16.7) * 0.4, -VEL_MAX, VEL_MAX);
       }
-      ultY = ev.clientY; ultT = ahora;
+      ultC = coord; ultT = ahora;
     }
     function cancelarArrastre() {
       arrastrando = false;
       window.removeEventListener('pointerup', alSoltar);
       window.removeEventListener('pointercancel', alSoltar);
       if (escenario) escenario.classList.remove('tj-arrastrando');
+    }
+    function soltarParaScroll() {
+      cancelarArrastre();
+      vel = 0; destino = indice();
+      arrancar();
     }
     function alSoltar(ev) {
       if (!arrastrando || (ev && ev.pointerId !== idPuntero)) return;
@@ -235,7 +259,9 @@
       escenario.addEventListener('pointermove', alMover);
       escenario.addEventListener('pointerup', alSoltar);
       escenario.addEventListener('pointercancel', alSoltar);
-      escenario.addEventListener('lostpointercapture', alSoltar);
+      // Con el dedo el puntero ya viene capturado por el elemento tocado: al pasar la captura al
+      // escenario ese elemento la pierde y el evento sube hasta acá. Solo cuenta perderla el escenario.
+      escenario.addEventListener('lostpointercapture', function (ev) { if (ev.target === escenario) alSoltar(ev); });
       escenario.addEventListener('dragstart', function (ev) { ev.preventDefault(); });
       escenario.addEventListener('click', sinClicDespuesDeArrastrar, true);
     }

@@ -107,11 +107,13 @@
 
   const soloDigitos = (valor) => String(valor || "").replace(/\D/g, "").slice(0, TELEFONO_MAX);
 
-  // Igual que normalizar_celular del servidor: saca 549 (13 dígitos) o 54 (12).
+  // Igual que validar_datos del servidor: saca 549 (13 dígitos), 54 (12) o el 0 de área (11).
   function normalizarTelefono(valor) {
     let d = String(valor || "").replace(/\D/g, "");
     if (d.startsWith("549") && d.length === 13) d = d.slice(3);
     else if (d.startsWith("54") && d.length === 12) d = d.slice(2);
+    // El autofill da "0351 301-7015": con 11 dígitos y un 0 adelante se descarta ese 0 (igual que el servidor).
+    else if (d.length === 11 && d.startsWith("0")) d = d.slice(1);
     return d;
   }
 
@@ -132,6 +134,7 @@
     const etiqueta = el("p", "ttra-oferta-cargador-etiqueta tp-etiqueta");
     const titulo = el("h2");
     titulo.id = "tp-titulo";
+    titulo.tabIndex = -1;
     textos.append(etiqueta, titulo);
     const cerrar = boton_("✕", "tp-cerrar");
     cerrar.setAttribute("aria-label", "Cerrar");
@@ -193,7 +196,9 @@
   }
 
   function enfocarPrimero(panel) {
-    const primero = panel.cuerpo.querySelector("input:not([type=hidden]), textarea, [role=radio][tabindex='0'], button");
+    // Con el dedo, enfocar un campo abre el teclado en pantalla sobre el panel en cada paso: ahí el foco va al título.
+    const tactil = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    const primero = tactil ? null : panel.cuerpo.querySelector("input:not([type=hidden]), textarea, [role=radio][tabindex='0'], button");
     (primero || panel.titulo).focus?.();
     panel.cuerpo.scrollTop = 0;
   }
@@ -369,9 +374,9 @@
       cuerpo.append(el("p", "tp-ruta tp-ruta-final", [f.grupo, f.rubro, f.especialidad].filter(Boolean).join(" › ")));
       const hayOtros = f.grupo === OTROS || f.rubro === OTROS || f.especialidad === OTROS;
       if (hayOtros) {
-        const c = campo(f, "otros_texto", { id: "tp-otros", etiqueta: "Contanos qué hacés", ayuda: "Con pocas palabras, por ejemplo: armado de stands.", max: 60, obligatorio: true });
+        const c = campo(f, "otros_texto", { id: "tp-otros", etiqueta: "Contame qué hacés", ayuda: "Con pocas palabras, por ejemplo: armado de stands.", max: 60, obligatorio: true });
         cuerpo.append(c.caja);
-        validar = () => chequear(f.otros_texto.trim() ? [] : [{ elemento: c.entrada, error: c.error, texto: "Contanos qué hacés." }]);
+        validar = () => chequear(f.otros_texto.trim() ? [] : [{ elemento: c.entrada, error: c.error, texto: "Contame qué hacés." }]);
       } else {
         cuerpo.append(el("p", "tp-ayuda", "Si querés elegir otro, tocá Atrás."));
         validar = () => true;

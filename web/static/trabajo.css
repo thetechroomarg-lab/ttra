@@ -39,6 +39,9 @@ html[data-modo="classic"] .trabajo-isla .trabajo-buscador {
 .trabajo-tarjetero { position: relative; }
 .tj-escenario { position: relative; height: calc(var(--alto-tarjeta) + 96px); overflow: hidden; touch-action: none; cursor: grab; }
 .tj-escenario.tj-arrastrando { cursor: grabbing; }
+/* En el celular el dedo sobre el tarjetero no atrapa el scroll: lo vertical lo maneja el navegador
+   y tarjetero.js gira las tarjetas solo con el deslizamiento horizontal. */
+@media (pointer: coarse) { .tj-escenario { touch-action: pan-y; } }
 .tj-eje { position: absolute; left: 0; right: 0; bottom: 14px; height: 0; perspective: 620px; perspective-origin: 50% -170px; }
 .tj-tarjeta {
   position: absolute; left: 0; right: 0; bottom: 0; height: var(--alto-tarjeta);
