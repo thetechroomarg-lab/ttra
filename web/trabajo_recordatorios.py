@@ -24,8 +24,15 @@ def _fecha(valor):
 
 
 def _referencia(fila):
-    fechas = [f for f in (_fecha(fila.get(c)) for c in
-                          ("creado_en", "confirmada_en", "ultimo_recordatorio_en")) if f]
+    """Fecha de referencia de la tarjeta, o None (con log del id) si falta o no se puede leer."""
+    try:
+        fechas = [f for f in (_fecha(fila.get(c)) for c in
+                              ("creado_en", "confirmada_en", "ultimo_recordatorio_en")) if f]
+    except (ValueError, TypeError):
+        log.warning("tarjeta %s con fecha ilegible, se saltea", fila.get("id"))
+        return None
+    if not fechas:
+        log.warning("tarjeta %s sin fecha de referencia, se saltea", fila.get("id"))
     return max(fechas) if fechas else None
 
 
@@ -51,7 +58,11 @@ def tarjetas_a_ocultar(client, ahora: datetime) -> list:
     for fila in _publicadas(client):
         if int(fila.get("recordatorios_enviados") or 0) < MAX_RECORDATORIOS:
             continue
-        ultimo = _fecha(fila.get("ultimo_recordatorio_en"))
+        try:
+            ultimo = _fecha(fila.get("ultimo_recordatorio_en"))
+        except (ValueError, TypeError):
+            log.warning("tarjeta %s con fecha ilegible, se saltea", fila.get("id"))
+            continue
         if ultimo and ahora - ultimo >= timedelta(days=ESPERA_FINAL_DIAS):
             resultado.append(fila)
     return resultado
@@ -94,6 +105,8 @@ def _email_de(client, cliente_id):
 
 def enviar_recordatorios(client, ahora=None, base_url=URL_SITIO, enviar=None) -> dict:
     ahora = ahora or datetime.now(timezone.utc)
+    if ahora.tzinfo is None:
+        ahora = ahora.replace(tzinfo=timezone.utc)
     enviar = enviar or email_util.enviar_email
     base_url = base_url.rstrip("/")
     enviados = ocultadas = 0
@@ -105,7 +118,7 @@ def enviar_recordatorios(client, ahora=None, base_url=URL_SITIO, enviar=None) ->
         try:
             enviar(email, "¿Seguís buscando trabajo? — The Tech Room Arg",
                    _html_recordatorio(fila.get("nombre") or "", fila["id"], base_url))
-        except email_util.EnvioEmailError:
+        except Exception:
             log.warning("falló el recordatorio de la tarjeta %s", fila["id"])
             continue
         client.table("laburantes").update({
@@ -122,7 +135,7 @@ def enviar_recordatorios(client, ahora=None, base_url=URL_SITIO, enviar=None) ->
         try:
             enviar(email, "Tu tarjeta quedó oculta — The Tech Room Arg",
                    _html_oculta(fila.get("nombre") or "", fila["id"], base_url))
-        except email_util.EnvioEmailError:
+        except Exception:
             log.warning("falló el aviso de ocultar la tarjeta %s", fila["id"])
     return {"enviados": enviados, "ocultadas": ocultadas}
 

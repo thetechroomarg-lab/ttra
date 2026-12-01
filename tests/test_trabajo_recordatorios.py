@@ -166,3 +166,50 @@ def test_enlace_con_token_invalido_da_400(monkeypatch):
 def test_tarjeta_inexistente_da_404(monkeypatch):
     c, _ = entorno_trabajo(monkeypatch)
     assert c.get(f"/trabajo/seguir/{tok.crear_token('nada', 'seguir')}").status_code == 404
+
+
+def test_error_de_red_en_un_envio_no_frena_a_las_demas(monkeypatch):
+    _, fake = entorno_trabajo(monkeypatch)
+    _tarjeta(fake, "t1")
+    _tarjeta(fake, "t2")
+
+    def enviar(para, asunto, html):
+        if para == "t1@mail.test":
+            raise RuntimeError("timeout")
+
+    r, _ = _correr(fake, BASE + timedelta(days=28), enviar=enviar)
+    assert r["enviados"] == 1
+    assert _fila(fake, "t1")["recordatorios_enviados"] == 0
+    assert _fila(fake, "t2")["recordatorios_enviados"] == 1
+
+
+def test_oculta_aunque_el_mail_levante_cualquier_error(monkeypatch):
+    _, fake = entorno_trabajo(monkeypatch)
+    _tarjeta(fake, "t1", recordatorios_enviados=2,
+             ultimo_recordatorio_en=(BASE + timedelta(days=56)).isoformat())
+    _tarjeta(fake, "t2", recordatorios_enviados=2,
+             ultimo_recordatorio_en=(BASE + timedelta(days=56)).isoformat())
+
+    def enviar(para, asunto, html):
+        raise RuntimeError("timeout")
+
+    r, _ = _correr(fake, BASE + timedelta(days=70), enviar=enviar)
+    assert r["ocultadas"] == 2
+    assert _fila(fake, "t1")["estado"] == "oculta" and _fila(fake, "t2")["estado"] == "oculta"
+
+
+def test_fecha_corrupta_se_saltea_y_las_demas_se_procesan(monkeypatch):
+    _, fake = entorno_trabajo(monkeypatch)
+    _tarjeta(fake, "t1", creado_en="basura")
+    _tarjeta(fake, "t2", recordatorios_enviados=2, ultimo_recordatorio_en="basura")
+    _tarjeta(fake, "t3")
+    r, enviados = _correr(fake, BASE + timedelta(days=28))
+    assert r == {"enviados": 1, "ocultadas": 0}
+    assert enviados[0][0] == "t3@mail.test"
+
+
+def test_ahora_sin_zona_horaria_se_toma_como_utc(monkeypatch):
+    _, fake = entorno_trabajo(monkeypatch)
+    _tarjeta(fake)
+    r, _ = _correr(fake, (BASE + timedelta(days=28)).replace(tzinfo=None))
+    assert r["enviados"] == 1

@@ -296,7 +296,7 @@ def admin_trabajo_borrar(tarjeta_id: str, request: Request):
 _TEXTOS_ENLACE = {
     "seguir": ("¿Sigue publicada tu tarjeta?", "Tu tarjeta va a seguir visible en la bolsa de trabajo.",
                "Sí, seguir publicada"),
-    "borrar": ("¿Borramos tu tarjeta?", "Se borra tu tarjeta y tu CV. No se puede deshacer.",
+    "borrar": ("¿Borro tu tarjeta?", "Se borra tu tarjeta y tu CV. No se puede deshacer.",
                "Sí, borrar mi tarjeta"),
 }
 
