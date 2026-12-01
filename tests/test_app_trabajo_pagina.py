@@ -6,7 +6,7 @@ import web.app as appmod
 
 HOOKS = (
     "trabajo-buscador", "trabajo-migas", "trabajo-subcategorias", "trabajo-tarjetero",
-    "trabajo-contador", "trabajo-publicar", "trabajo-vacio",
+    "trabajo-contador", "trabajo-publicar", "trabajo-vacio", "trabajo-cargando",
 )
 
 
@@ -55,3 +55,19 @@ def test_trabajo_html_no_tiene_scripts_con_datos_inline():
     # Solo se tolera el snippet de tema y el de analytics, nunca datos.
     for cuerpo in inline:
         assert "JSON" not in cuerpo and "tarjetas" not in cuerpo.lower()
+
+
+def test_tarjetero_js_usa_region_y_no_listbox():
+    js = _static("tarjetero.js")
+    assert "'region'" in js and "aria-roledescription" in js
+    assert "listbox" not in js and "'option'" not in js
+    assert "ArrowLeft" not in js and "ArrowRight" not in js
+    assert "lostpointercapture" in js and "dragstart" in js
+
+
+def test_trabajo_vacio_oculto_por_defecto_y_cargando_visible():
+    html = _static("trabajo.html")
+    assert re.search(r'id="trabajo-vacio"[^>]*\bhidden\b', html)
+    assert re.search(r'id="trabajo-cargando"[^>]*role="status"', html)
+    assert "Necesito JavaScript para mostrarte las tarjetas." in html
+    assert not re.search(r":empty[^{]*trabajo-vacio|trabajo-vacio[^{]*:empty", _static("trabajo.css"))

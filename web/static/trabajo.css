@@ -24,7 +24,8 @@ html[data-modo="classic"] .trabajo-isla .trabajo-buscador {
 .trabajo-subcategorias { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
 
 /* Tarjetero */
-.trabajo-tarjetero { margin-top: 8px; outline-offset: 2px; user-select: none; -webkit-user-select: none; }
+.trabajo-tarjetero { margin-top: 8px; outline-offset: 2px; }
+.tj-escenario.tj-arrastrando { user-select: none; -webkit-user-select: none; }
 .trabajo-tarjetero:focus-visible { outline: 2px solid var(--rojo); border-radius: 8px; }
 .trabajo-tarjetero:empty, .trabajo-tarjetero[data-vacio] { display: none; }
 .tj-aviso { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
@@ -42,9 +43,10 @@ html[data-modo="classic"] .trabajo-isla .trabajo-buscador {
 /* Modo lista (movimiento reducido o sin pointer events): pila vertical simple. */
 .trabajo-tarjetero[data-lista] { display: grid; gap: 12px; }
 .trabajo-tarjetero[data-lista] .tj-tarjeta { position: relative; height: auto; min-height: 150px; }
-.trabajo-tarjetero:not(:empty):not([data-vacio]) ~ .trabajo-vacio { display: none; }
 .trabajo-tarjetero[data-lista] ~ .trabajo-controles { display: none; }
 
+.trabajo-vacio[hidden], .trabajo-cargando[hidden] { display: none; }
+.trabajo-cargando { margin: 18px 0; text-align: center; font-size: 15px; color: #4a463c; }
 .trabajo-vacio { margin: 18px 0; padding: 24px 12px; text-align: center; font-size: 15px; color: #4a463c; border: 1px dashed #b9b19c; border-radius: 10px; }
 .trabajo-controles { display: flex; justify-content: space-between; align-items: center; margin: 8px 0 0; }
 .trabajo-tarjetero:is(:empty, [data-vacio]) ~ .trabajo-controles { display: none; }

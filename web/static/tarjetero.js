@@ -5,6 +5,7 @@
 (function () {
   'use strict';
 
+  var VEL_MAX = 0.5;      // tarjetas por cuadro: tope del envión
   var PASO = 11;          // grados por tarjeta
   var PX_POR_TARJETA = 34;
   var FRICCION = 0.955;
@@ -26,9 +27,15 @@
     var modoLista = sinFisica();
     var pos = 0, vel = 0, destino = null, arrastrando = false, raf = 0;
     var ultTick = 0, avisadoEn = -1, indiceActivo = -1;
-    var escenario, eje, aviso;
+    var escenario, eje;
+    // Un solo aviso para lectores de pantalla, fuera del contenedor, que se anuncia al asentarse.
+    var aviso = document.createElement('div');
+    aviso.className = 'tj-aviso';
+    aviso.setAttribute('aria-live', 'polite');
+    if (contenedor.parentNode) contenedor.parentNode.insertBefore(aviso, contenedor.nextSibling);
 
-    contenedor.setAttribute('role', 'listbox');
+    contenedor.setAttribute('role', 'region');
+    contenedor.setAttribute('aria-roledescription', 'tarjetero');
     contenedor.setAttribute('aria-label', 'Tarjetas de personas que buscan trabajo');
     contenedor.setAttribute('tabindex', '0');
 
@@ -37,9 +44,6 @@
 
     function armarBase() {
       contenedor.textContent = '';
-      aviso = document.createElement('div');
-      aviso.className = 'tj-aviso';
-      aviso.setAttribute('aria-live', 'polite');
       escenario = document.createElement('div');
       escenario.className = 'tj-escenario';
       escenario.setAttribute('role', 'presentation');
@@ -48,7 +52,6 @@
       eje.setAttribute('role', 'presentation');
       escenario.appendChild(eje);
       if (!modoLista) contenedor.appendChild(escenario);
-      contenedor.appendChild(aviso);
       if (modoLista) { escenario = null; }
       contenedor.toggleAttribute('data-lista', modoLista);
       contenedor.style.touchAction = '';
@@ -58,15 +61,15 @@
       armarBase();
       els = datos.map(function (t) { return preparar(render(t)); });
       var padre = modoLista ? contenedor : eje;
-      var ref = modoLista ? aviso : null;
-      els.forEach(function (e) { padre.insertBefore(e, ref); });
+      els.forEach(function (e) { padre.appendChild(e); });
       contenedor.toggleAttribute('data-vacio', !els.length);
       pintar(true);
     }
 
     function preparar(e) {
       e.classList.add('tj-tarjeta');
-      e.setAttribute('role', 'option');
+      e.setAttribute('role', 'group');
+      e.setAttribute('aria-roledescription', 'tarjeta');
       return e;
     }
 
@@ -76,7 +79,6 @@
         if (modoLista) {
           e.style.cssText = '';
           e.removeAttribute('aria-current');
-          e.removeAttribute('aria-selected');
           e.inert = false;
           return;
         }
@@ -95,19 +97,18 @@
         e.style.zIndex = Math.round(1000 - Math.abs(d) * 10);
         e.style.boxShadow = d > 0 ? '0 ' + (6 + d * 8) + 'px ' + (10 + d * 8) + 'px #0004' : '0 1px 2px #0002';
         var activa = i === act;
+        if (!activa && !e.inert && e.contains(document.activeElement)) contenedor.focus({ preventScroll: true });
         e.inert = !activa;
-        if (activa) { e.setAttribute('aria-current', 'true'); e.setAttribute('aria-selected', 'true'); }
-        else { e.removeAttribute('aria-current'); e.setAttribute('aria-selected', 'false'); }
+        if (activa) e.setAttribute('aria-current', 'true'); else e.removeAttribute('aria-current');
       });
+      if (forzar) els.forEach(function (e, i) { e.setAttribute('aria-label', (i + 1) + ' de ' + n); });
       if (n && (act !== indiceActivo || forzar)) {
         indiceActivo = act;
-        if (aviso) aviso.textContent = 'Tarjeta ' + (act + 1) + ' de ' + n;
         if (opciones.contador) opciones.contador.textContent = (act + 1) + ' de ' + n;
         if (opciones.alCambiar) opciones.alCambiar(act, n);
         revisarFinal();
       } else if (!n) {
         indiceActivo = -1;
-        if (aviso) aviso.textContent = '';
         if (opciones.contador) opciones.contador.textContent = '';
       }
     }
@@ -121,6 +122,11 @@
       }
     }
 
+    function anunciar() {
+      var n = total();
+      aviso.textContent = n ? 'Tarjeta ' + (indice() + 1) + ' de ' + n : '';
+    }
+
     function vibrar() {
       var k = Math.round(pos);
       if (k === ultTick) return;
@@ -130,6 +136,7 @@
 
     function paso() {
       var max = Math.max(0, total() - 1);
+      vel = limitar(vel, -VEL_MAX, VEL_MAX);
       if (!arrastrando) {
         if (destino !== null) {
           vel = (vel + (destino - pos) * RESORTE) * AMORTIGUACION;
@@ -144,7 +151,7 @@
       vibrar();
       pintar();
       if (arrastrando || destino !== null || Math.abs(vel) > 0.004) raf = requestAnimationFrame(paso);
-      else raf = 0;
+      else { raf = 0; anunciar(); }
     }
     function arrancar() { if (!raf) raf = requestAnimationFrame(paso); }
 
@@ -156,16 +163,19 @@
         pos = i;
         els[i].scrollIntoView({ block: 'nearest' });
         pintar();
+        anunciar();
         return;
       }
       destino = i; vel = 0; arrancar();
     }
 
     // Arrastre: se captura el puntero recién al moverse, para no robarle el clic a los botones de la tarjeta.
-    var y0 = 0, p0 = 0, ultY = 0, ultT = 0, capturado = false, hubo = false, idPuntero = null;
+    var y0 = 0, p0 = 0, ultY = 0, ultT = 0, capturado = false, hubo = false, idPuntero = null, muestras = 0;
     function alBajar(ev) {
       if (modoLista || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
-      arrastrando = true; capturado = false; hubo = false; idPuntero = ev.pointerId;
+      arrastrando = true; capturado = false; hubo = false; idPuntero = ev.pointerId; muestras = 0;
+      window.addEventListener('pointerup', alSoltar);
+      window.addEventListener('pointercancel', alSoltar);
       destino = null; vel = 0; y0 = ultY = ev.clientY; p0 = pos; ultT = performance.now();
       arrancar();
     }
@@ -179,14 +189,22 @@
       }
       var ahora = performance.now(), dy = ultY - ev.clientY;
       pos = limitar(p0 + (y0 - ev.clientY) / PX_POR_TARJETA, 0, Math.max(0, total() - 1));
-      var dt = Math.max(8, ahora - ultT);
-      vel = vel * 0.6 + (dy / PX_POR_TARJETA) / (dt / 16.7) * 0.4;
+      muestras++;
+      if (muestras >= 2) {   // la primera muestra tras el umbral da una velocidad poco confiable
+        var dt = Math.max(16, ahora - ultT);
+        vel = limitar(vel * 0.6 + (dy / PX_POR_TARJETA) / (dt / 16.7) * 0.4, -VEL_MAX, VEL_MAX);
+      }
       ultY = ev.clientY; ultT = ahora;
+    }
+    function cancelarArrastre() {
+      arrastrando = false;
+      window.removeEventListener('pointerup', alSoltar);
+      window.removeEventListener('pointercancel', alSoltar);
+      if (escenario) escenario.classList.remove('tj-arrastrando');
     }
     function alSoltar(ev) {
       if (!arrastrando || (ev && ev.pointerId !== idPuntero)) return;
-      arrastrando = false;
-      escenario.classList.remove('tj-arrastrando');
+      cancelarArrastre();
       if (!hubo || performance.now() - ultT > 90) vel = 0;
       if (Math.abs(vel) < 0.004) destino = indice();
       arrancar();
@@ -197,8 +215,8 @@
 
     function alTeclear(ev) {
       var n = total(), act = indice(), salto = null;
-      if (ev.key === 'ArrowUp' || ev.key === 'ArrowLeft') salto = act - 1;
-      else if (ev.key === 'ArrowDown' || ev.key === 'ArrowRight') salto = act + 1;
+      if (ev.key === 'ArrowUp') salto = act - 1;
+      else if (ev.key === 'ArrowDown') salto = act + 1;
       else if (ev.key === 'PageUp') salto = act - 3;
       else if (ev.key === 'PageDown') salto = act + 3;
       else if (ev.key === 'Home') salto = 0;
@@ -215,10 +233,13 @@
       escenario.addEventListener('pointermove', alMover);
       escenario.addEventListener('pointerup', alSoltar);
       escenario.addEventListener('pointercancel', alSoltar);
+      escenario.addEventListener('lostpointercapture', alSoltar);
+      escenario.addEventListener('dragstart', function (ev) { ev.preventDefault(); });
       escenario.addEventListener('click', sinClicDespuesDeArrastrar, true);
     }
 
     function armar() {
+      cancelarArrastre();
       pos = limitar(pos, 0, Math.max(0, datos.length - 1));
       armarTarjetas();
       enlazarEscenario();
@@ -234,7 +255,7 @@
       var nuevo = sinFisica();
       if (nuevo === modoLista) return;
       modoLista = nuevo;
-      destino = null; vel = 0; arrastrando = false;
+      destino = null; vel = 0;
       armar();
     };
     if (mq) {
@@ -257,7 +278,7 @@
         contenedor.removeAttribute('data-vacio');
         els = els.concat(nuevos);
         var padre = modoLista ? contenedor : eje;
-        nuevos.forEach(function (e) { padre.insertBefore(e, modoLista ? aviso : null); });
+        nuevos.forEach(function (e) { padre.appendChild(e); });
         pintar(true);
       },
       irA: irA,
