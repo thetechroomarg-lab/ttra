@@ -71,3 +71,38 @@ def test_trabajo_vacio_oculto_por_defecto_y_cargando_visible():
     assert re.search(r'id="trabajo-cargando"[^>]*role="status"', html)
     assert "Necesito JavaScript para mostrarte las tarjetas." in html
     assert not re.search(r":empty[^{]*trabajo-vacio|trabajo-vacio[^{]*:empty", _static("trabajo.css"))
+
+
+def test_trabajo_js_no_usa_innerhtml():
+    assert "innerHTML" not in _static("trabajo.js")
+
+
+def test_trabajo_js_no_usa_alert_ni_confirm_ni_prompt():
+    js = _static("trabajo.js")
+    assert not re.search(r"(?<![\w.])(alert|confirm|prompt)\s*\(", js)
+    assert not re.search(r"window\.(alert|confirm|prompt)\b", js)
+
+
+def test_trabajo_js_no_incluye_audio():
+    js = _static("trabajo.js")
+    assert "AudioContext" not in js and "new Audio" not in js
+    assert not re.search(r"\bAudio\b", js)
+
+
+def test_trabajo_html_carga_trabajo_js_y_el_dialogo():
+    html = _static("trabajo.html")
+    assert "/trabajo.js" in html and "/dialogo-confirmar.js" in html
+    assert "/carrito.css" in html
+    assert html.index("/tarjetero.js") < html.index("/trabajo.js")
+
+
+def test_trabajo_js_usa_post_para_el_contacto_y_no_guarda_numeros():
+    js = _static("trabajo.js")
+    assert "/contacto" in js and 'method: "POST"' in js
+    assert "wa.me/" not in js
+
+
+def test_trabajo_js_valida_https_en_los_enlaces():
+    js = _static("trabajo.js")
+    assert 'startsWith("https://")' in js
+    assert "noopener noreferrer" in js

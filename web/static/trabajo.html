@@ -22,6 +22,7 @@
   <link rel="stylesheet" href="/site-pages.css">
   <link rel="stylesheet" href="/pizarra.css">
   <link rel="stylesheet" href="/classic-interaction.css">
+  <link rel="stylesheet" href="/carrito.css">
   <link rel="stylesheet" href="/trabajo.css">
   <noscript><style>.trabajo-cargando { display: none; }</style></noscript>
 </head>
@@ -36,9 +37,14 @@
       <h1 class="trabajo-titulo" id="trabajo-titulo">Sección del laburante</h1>
       <p class="trabajo-intro">Gente buscando trabajo. Elegí un rubro, mirá los perfiles y escribiles directo.</p>
       <input class="trabajo-buscador" id="trabajo-buscador" type="search" placeholder="Buscá por oficio, nombre o zona" aria-label="Buscar por oficio, nombre o zona" autocomplete="off">
+      <details class="trabajo-filtros" id="trabajo-filtros">
+        <summary>Más filtros</summary>
+        <div class="trabajo-filtros-botones" id="trabajo-filtros-botones"></div>
+      </details>
       <nav class="trabajo-migas" id="trabajo-migas" aria-label="Ruta de rubros"></nav>
       <div class="trabajo-subcategorias" id="trabajo-subcategorias"></div>
       <div class="trabajo-tarjetero" id="trabajo-tarjetero"></div>
+      <div class="trabajo-estado" id="trabajo-estado" role="status" hidden></div>
       <p class="trabajo-cargando" id="trabajo-cargando" role="status">Cargando tarjetas…</p>
       <p class="trabajo-vacio" id="trabajo-vacio" hidden>Todavía no hay tarjetas. ¿Sos el primero? Publicá la tuya.</p>
       <div class="trabajo-controles">
@@ -51,6 +57,8 @@
       <noscript><p class="trabajo-noscript">Necesito JavaScript para mostrarte las tarjetas.</p></noscript>
     </section>
   </main>
+  <script src="/dialogo-confirmar.js"></script>
   <script src="/tarjetero.js"></script>
+  <script src="/trabajo.js" defer></script>
 </body>
 </html>

@@ -6,7 +6,7 @@
   'use strict';
 
   var VEL_MAX = 0.5;      // tarjetas por cuadro: tope del envión
-  var PASO = 11;          // grados por tarjeta
+  var PASO = 5;           // grados por tarjeta
   var PX_POR_TARJETA = 34;
   var FRICCION = 0.955;
   var RESORTE = 0.16;
