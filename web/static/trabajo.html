@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es" data-modo="classic">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZPQR91G145"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-ZPQR91G145');
+  </script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sección del laburante · The Tech Room Arg</title>
+  <meta name="description" content="Gente buscando trabajo. Elegí un rubro, mirá los perfiles y escribiles directo.">
+  <script>try { if (localStorage.getItem('ttra_classic_theme') === 'light') document.documentElement.dataset.classicTheme = 'light'; } catch {}</script>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="preload" href="/fonts/geist-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/classic.css">
+  <link rel="stylesheet" href="/classic-editorial.css">
+  <link rel="stylesheet" href="/site-pages.css">
+  <link rel="stylesheet" href="/pizarra.css">
+  <link rel="stylesheet" href="/classic-interaction.css">
+  <link rel="stylesheet" href="/trabajo.css">
+</head>
+<body class="ttra-page trabajo-page">
+  <header class="ttra-page-header">
+    <a class="ttra-page-brand" href="/" aria-label="The Tech Room Arg">THE<br>TECH<br>ROOM<br>ARG<span>.</span></a>
+    <div class="ttra-page-actions"><a href="/login.html" class="catalog-login">Ingresar</a></div>
+  </header>
+  <main class="trabajo-main">
+    <section class="trabajo-isla" aria-labelledby="trabajo-titulo">
+      <a class="trabajo-volver" href="/">← Volver al inicio</a>
+      <h1 class="trabajo-titulo" id="trabajo-titulo">Sección del laburante</h1>
+      <p class="trabajo-intro">Gente buscando trabajo. Elegí un rubro, mirá los perfiles y escribiles directo.</p>
+      <input class="trabajo-buscador" id="trabajo-buscador" type="search" placeholder="Buscá por oficio, nombre o zona" aria-label="Buscar por oficio, nombre o zona" autocomplete="off">
+      <nav class="trabajo-migas" id="trabajo-migas" aria-label="Ruta de rubros"></nav>
+      <div class="trabajo-subcategorias" id="trabajo-subcategorias"></div>
+      <div class="trabajo-tarjetero" id="trabajo-tarjetero"></div>
+      <p class="trabajo-vacio" id="trabajo-vacio">Todavía no hay tarjetas. ¿Sos el primero? Publicá la tuya.</p>
+      <div class="trabajo-controles">
+        <button type="button" class="trabajo-flecha" id="trabajo-anterior" aria-label="Anterior">↑</button>
+        <span class="trabajo-contador" id="trabajo-contador" aria-hidden="true"></span>
+        <button type="button" class="trabajo-flecha" id="trabajo-siguiente" aria-label="Siguiente">↓</button>
+      </div>
+      <button type="button" class="trabajo-publicar" id="trabajo-publicar">Publicar mi tarjeta</button>
+      <p class="trabajo-nota">Cada tarjeta la publica su dueña o dueño. Contactalos directo y cuidate como en cualquier trato entre particulares.</p>
+      <noscript><p class="trabajo-noscript">Para ver las tarjetas necesitás activar JavaScript en tu navegador.</p></noscript>
+    </section>
+  </main>
+  <script src="/tarjetero.js"></script>
+</body>
+</html>
