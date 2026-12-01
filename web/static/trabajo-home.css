@@ -20,8 +20,8 @@ html[data-modo="classic"] .ttra-laburante {
   text-decoration: none;
   box-shadow: 0 0 0 1px #000;
   -webkit-tap-highlight-color: transparent;
-  transition: translate .25s var(--ed-ease, ease);
 }
+html[data-modo="classic"] .ttra-laburante.ttra-laburante:not(#x)[data-reveal] { transition: opacity .7s var(--ed-ease, ease), transform .8s var(--ed-ease, ease), translate .25s var(--ed-ease, ease); }
 html[data-modo="classic"][data-classic-theme="light"] .ttra-laburante { box-shadow: 0 0 0 1px #16130e33; }
 html[data-modo="classic"] .ttra-laburante::after {
   content: "";
@@ -34,7 +34,6 @@ html[data-modo="classic"] .ttra-laburante:focus-visible { outline: 3px solid var
 html[data-modo="classic"][data-classic-theme="light"] .ttra-laburante:focus-visible { outline-color: var(--lab-tinta); }
 @media (hover: hover) {
   html[data-modo="classic"] .ttra-laburante:hover { translate: 0 -2px; }
-  html[data-modo="classic"] .ttra-laburante:hover .ttra-laburante-pala { animation-duration: 1.6s; }
 }
 
 .ttra-laburante-titulo {
@@ -157,6 +156,27 @@ html[data-modo="classic"][data-classic-theme="light"] .ttra-laburante:focus-visi
 @keyframes lab-flota { from { translate: 0 0; } to { translate: 0 -5px; } }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-modo="classic"] .ttra-laburante { transition: none; }
+  html[data-modo="classic"] .ttra-laburante.ttra-laburante:not(#x)[data-reveal] { transition: none; }
   html[data-modo="classic"] .ttra-laburante:hover { translate: none; }
+}
+
+/* Las animaciones infinitas solo corren con el módulo a la vista (clase que pone el JS). */
+.ttra-laburante-frase .pts i,
+.ttra-laburante-pala,
+.ttra-laburante-pila em { animation-play-state: paused; }
+.ttra-laburante.en-vista .ttra-laburante-frase .pts i,
+.ttra-laburante.en-vista .ttra-laburante-pala,
+.ttra-laburante.en-vista .ttra-laburante-pila em { animation-play-state: running; }
+
+/* Celulares angostos: título y frase más chicos y la pila de tarjetas achicada. */
+.ttra-laburante-pila { transform-origin: 100% 100%; }
+@media (max-width: 389px) {
+  .ttra-laburante-titulo { font-size: 32px; width: 150px; }
+  .ttra-laburante-frase { font-size: 13px; }
+  .ttra-laburante-pila { scale: .8; right: -52px; }
+}
+@media (max-width: 349px) {
+  .ttra-laburante-titulo { font-size: 28px; width: 130px; }
+  .ttra-laburante-frase { font-size: 12px; }
+  .ttra-laburante-pila { scale: .68; right: -58px; }
 }

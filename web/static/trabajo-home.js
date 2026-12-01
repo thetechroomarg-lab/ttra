@@ -27,13 +27,24 @@
     timer = setTimeout(() => { reproducir(); programar(); }, REPETIR_CADA_MS);
   }
 
+  // Las animaciones infinitas (pala, tarjetas, puntos) solo corren con el
+  // módulo a la vista y la pestaña activa.
+  let enPantalla = true;
+  function pausa() {
+    modulo.classList.toggle('en-vista', enPantalla && !document.hidden);
+  }
+  document.addEventListener('visibilitychange', pausa);
+
   frase.classList.add('lista');
+  pausa();
   if (!('IntersectionObserver' in window)) {
     frase.classList.add('play');
     return;
   }
   new IntersectionObserver(entries => {
     const visible = entries[entries.length - 1].isIntersecting;
+    enPantalla = visible;
+    pausa();
     if (!visible) { parar(); return; }
     const espera = REPETIR_CADA_MS - (Date.now() - ultima);
     if (!ultima || espera <= 0) { reproducir(); programar(); }

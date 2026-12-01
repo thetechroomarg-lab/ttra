@@ -1092,11 +1092,23 @@ def test_modulo_del_laburante_no_usa_subrayado_para_el_resaltado():
 
 
 def test_modulo_del_laburante_respeta_reduced_motion():
-    assert "prefers-reduced-motion" in _estatico("trabajo-home.css")
+    css = _estatico("trabajo-home.css")
+    bloque = css[css.index("@media (prefers-reduced-motion: no-preference)"):]
+    assert ".ttra-laburante-frase.lista .w" in bloque.split("@keyframes")[0]
     js = _estatico("trabajo-home.js")
     assert "prefers-reduced-motion" in js
     assert "IntersectionObserver" in js
 
 
 def test_modulo_del_laburante_alto_205():
-    assert "205px" in _estatico("trabajo-home.css")
+    css = _estatico("trabajo-home.css")
+    regla = css[css.index(".ttra-laburante {"):]
+    assert "height: 205px" in regla[:regla.index("}")]
+
+
+def test_modulo_del_laburante_pausa_animaciones_infinitas_fuera_de_vista():
+    css = _estatico("trabajo-home.css")
+    assert "animation-play-state: paused" in css
+    assert ".ttra-laburante.en-vista" in css and "animation-play-state: running" in css
+    js = _estatico("trabajo-home.js")
+    assert "en-vista" in js and "visibilitychange" in js
