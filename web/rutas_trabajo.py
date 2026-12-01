@@ -5,9 +5,9 @@ import os
 from html import escape
 
 from fastapi import APIRouter, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
-from web import cuentas, email_util, laburantes, trabajo_categorias, trabajo_formulario
+from web import cuentas, email_util, laburantes, trabajo_categorias, trabajo_formulario, trabajo_tokens
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -289,3 +289,92 @@ def admin_trabajo_mostrar(tarjeta_id: str, request: Request):
 @router.post("/admin/trabajo/{tarjeta_id}/borrar")
 def admin_trabajo_borrar(tarjeta_id: str, request: Request):
     return _accion_admin(request, lambda c: laburantes.borrar(c, tarjeta_id))
+
+
+# ── Enlaces de confirmación de los mails de recordatorio ───────────────────
+
+_TEXTOS_ENLACE = {
+    "seguir": ("¿Sigue publicada tu tarjeta?", "Tu tarjeta va a seguir visible en la bolsa de trabajo.",
+               "Sí, seguir publicada"),
+    "borrar": ("¿Borramos tu tarjeta?", "Se borra tu tarjeta y tu CV. No se puede deshacer.",
+               "Sí, borrar mi tarjeta"),
+}
+
+
+def _pagina_enlace(titulo: str, texto: str, boton: str = "", estado: int = 200) -> HTMLResponse:
+    form = (f'<form method="post"><button type="submit">{escape(boton)}</button></form>' if boton else "")
+    cuerpo = (
+        '<!doctype html><html lang="es"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        '<meta name="robots" content="noindex">'
+        f'<title>{escape(titulo)} — The Tech Room Arg</title>'
+        '<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0b0b;'
+        'color:#f5f5f5;font:400 17px/1.6 "Helvetica Neue",Arial,sans-serif;padding:24px;box-sizing:border-box}'
+        'main{max-width:420px;text-align:center}h1{font-size:30px;letter-spacing:-1px;margin:0 0 12px}'
+        'p{color:#b5b5b5;margin:0 0 28px}button,a.b{display:block;width:100%;box-sizing:border-box;'
+        'background:#ff6b63;color:#0b0b0b;border:0;padding:18px 24px;font:800 16px Arial,sans-serif;'
+        'cursor:pointer;text-decoration:none}</style></head><body><main>'
+        f'<h1>{escape(titulo)}</h1><p>{escape(texto)}</p>{form}'
+        '<p style="margin-top:28px"><a href="/trabajo" style="color:#b5b5b5">Ir a la bolsa de trabajo</a></p>'
+        '</main></body></html>'
+    )
+    return HTMLResponse(cuerpo, status_code=estado, headers=_SIN_CACHE)
+
+
+def _tarjeta_del_token(token: str, accion: str):
+    """Devuelve (fila, None) o (None, respuesta de error)."""
+    try:
+        tarjeta_id = trabajo_tokens.leer_token(token, accion)
+    except ValueError:
+        return None, _pagina_enlace("Este enlace no es válido",
+                                    "Venció o está incompleto. Si querés seguir publicando, entrá a tu perfil.",
+                                    estado=400)
+    filas = _app().get_client().table("laburantes").select("*").eq("id", tarjeta_id).execute().data
+    fila = filas[0] if filas else None
+    if not fila:
+        return None, _pagina_enlace("No encontré tu tarjeta", "Puede que ya la hayas borrado.", estado=404)
+    return fila, None
+
+
+def _confirmar_enlace(token: str, accion: str):
+    fila, error = _tarjeta_del_token(token, accion)
+    if error:
+        return error
+    titulo, texto, boton = _TEXTOS_ENLACE[accion]
+    return _pagina_enlace(titulo, texto, boton)
+
+
+@router.get("/trabajo/seguir/{token}")
+def trabajo_seguir_confirmar(token: str):
+    return _confirmar_enlace(token, "seguir")
+
+
+@router.get("/trabajo/borrar/{token}")
+def trabajo_borrar_confirmar(token: str):
+    return _confirmar_enlace(token, "borrar")
+
+
+@router.post("/trabajo/seguir/{token}")
+def trabajo_seguir_accion(token: str):
+    fila, error = _tarjeta_del_token(token, "seguir")
+    if error:
+        return error
+    if fila.get("estado") == "oculta" and fila.get("ocultada_por") == "admin":
+        return _pagina_enlace("No se puede reactivar acá",
+                              "Esta tarjeta fue ocultada por moderación. Escribime si querés revisarla.",
+                              estado=403)
+    client = _app().get_client()
+    laburantes.cambiar_estado(client, fila["id"], "publicada", "usuario")
+    client.table("laburantes").update({
+        "confirmada_en": laburantes._ahora(), "recordatorios_enviados": 0,
+    }).eq("id", fila["id"]).execute()
+    return _pagina_enlace("Listo, tu tarjeta sigue publicada", "Te vuelvo a preguntar en un mes.")
+
+
+@router.post("/trabajo/borrar/{token}")
+def trabajo_borrar_accion(token: str):
+    fila, error = _tarjeta_del_token(token, "borrar")
+    if error:
+        return error
+    laburantes.borrar(_app().get_client(), fila["id"])
+    return _pagina_enlace("Listo, borré tu tarjeta", "Gracias por avisarme y mucha suerte en el nuevo laburo.")
