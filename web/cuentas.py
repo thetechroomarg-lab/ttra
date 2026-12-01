@@ -324,6 +324,12 @@ def eliminar_cliente(client, cliente_id):
         laburantes.borrar_de_cliente(client, cliente_id)
     except Exception:
         log.exception("No se pudo borrar la tarjeta ni el CV del cliente %s", cliente_id)
+    # Los avisos de empleo se borran a mano: no se depende solo del cascade de la base.
+    from web import avisos
+    try:
+        avisos.borrar_de_cliente(client, cliente_id)
+    except Exception:
+        log.exception("No se pudieron borrar los avisos del cliente %s", cliente_id)
 
     auth_id = filas[0].get("auth_id")
     if auth_id:
