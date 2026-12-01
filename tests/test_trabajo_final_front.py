@@ -67,7 +67,7 @@ def test_en_el_celular_el_foco_de_cada_paso_va_al_titulo_y_no_al_primer_campo():
 
 def test_cerrar_el_dialogo_de_reportar_devuelve_el_foco_al_boton():
     js = _static("trabajo.js")
-    cuerpo = re.search(r"async function reportar\(t, aviso, disparador\) \{.*?\n  \}\n", js, re.S).group(0)
+    cuerpo = re.search(r"async function reportar\(recurso, t, aviso, disparador\) \{.*?\n  \}\n", js, re.S).group(0)
     assert re.search(r"finally \{\s*disparador\.disabled = false;\s*disparador\.focus\(\);", cuerpo)
 
 

@@ -1,4 +1,5 @@
-// Sección del laburante: filtros, búsqueda y tarjetas (con el tarjetero de tarjetero.js).
+// Sección del laburante: dos pestañas (Busco Laburo = avisos, Busco Empleado = candidatos),
+// cada una con su buscador, filtros y tarjetero (tarjetero.js), armadas por crearVista().
 // Todo el texto de las tarjetas entra con textContent; los enlaces solo si son https.
 (function () {
   "use strict";
@@ -7,31 +8,12 @@
   const OTROS = "Otros";
   const JORNADAS = ["Tiempo completo", "Medio tiempo", "Por horas", "Fines de semana", "Changas o por trabajo"];
   const MODALIDADES = ["Presencial", "Remoto", "Híbrido"];
-  const CAMPOS_URL = ["q", "grupo", "rubro", "especialidad", "jornada", "modalidad"];
   const ESPERA_BUSQUEDA = 300;
   const MAX_TAGS = 8;
+  const DIA_MS = 24 * 60 * 60 * 1000;
 
   const $ = (id) => document.getElementById(id);
-  const buscador = $("trabajo-buscador");
-  const migas = $("trabajo-migas");
-  const subcategorias = $("trabajo-subcategorias");
-  const contenedor = $("trabajo-tarjetero");
-  const cargando = $("trabajo-cargando");
-  const vacio = $("trabajo-vacio");
-  const estado = $("trabajo-estado");
-  const filtrosBotones = $("trabajo-filtros-botones");
-  if (!contenedor || !window.Tarjetero) return;
-
-  const filtros = { q: "", grupo: null, rubro: null, especialidad: null, jornada: null, modalidad: null, movil: false };
-  let categorias = [];
-  let pagina = 0;
-  let hayMas = false;
-  let enCurso = false;
-  let solicitud = 0;
-  let controlador = null;
-  let tarjetero = null;
-  let temporizador = null;
-  const vistas = new Set();
+  if (!window.Tarjetero) return;
 
   function el(etiqueta, clase, texto) {
     const nodo = document.createElement(etiqueta);
@@ -64,7 +46,7 @@
     return a;
   }
 
-  // ---------- Tarjeta ----------
+  // ---------- Tarjetas ----------
 
   function etiquetaEspecialidad(t) {
     const enOtros = [t.grupo, t.rubro, t.especialidad].some((v) => !v || v === OTROS);
@@ -100,7 +82,7 @@
   function abrirEnlace(url) {
     // Sin "noopener" a propósito: con esa opción window.open devuelve siempre null y no
     // se podría detectar un popup bloqueado. El opener se anula enseguida y el destino
-    // ya se validó como https://wa.me antes de llegar acá.
+    // ya se validó (https://wa.me o mailto:) antes de llegar acá.
     const ventana = window.open(url, "_blank");
     if (ventana) {
       try { ventana.opener = null; } catch (e) { /* sin opener */ }
@@ -109,12 +91,14 @@
     }
   }
 
-  async function contactar(t, boton, aviso) {
-    if (boton.disabled) return;
-    boton.disabled = true;
+  // canal: "whatsapp" o "mail" (este último solo en los avisos).
+  async function contactar(recurso, t, canal, disparador, aviso) {
+    if (disparador.disabled) return;
+    disparador.disabled = true;
     aviso.textContent = "";
+    const fallo = canal === "mail" ? "No pude abrir el mail. Probá de nuevo." : "No pude abrir WhatsApp. Probá de nuevo.";
     try {
-      const r = await fetch(`${API}/tarjetas/${encodeURIComponent(t.id)}/contacto`, {
+      const r = await fetch(`${API}/${recurso}/${encodeURIComponent(t.id)}/contacto`, {
         method: "POST",
         headers: { Accept: "application/json" },
       });
@@ -124,17 +108,23 @@
       }
       if (!r.ok) throw new Error("contacto");
       const datos = await r.json();
-      const destino = datos && datos.whatsapp;
-      if (!enlaceSeguro(destino) || new URL(destino).hostname !== "wa.me") throw new Error("enlace");
-      abrirEnlace(destino);
+      const destino = datos && datos[canal];
+      if (typeof destino !== "string") throw new Error("enlace");
+      if (canal === "mail") {
+        if (new URL(destino).protocol !== "mailto:") throw new Error("enlace");
+        window.location.href = destino;
+      } else {
+        if (!enlaceSeguro(destino) || new URL(destino).hostname !== "wa.me") throw new Error("enlace");
+        abrirEnlace(destino);
+      }
     } catch (e) {
-      aviso.textContent = "No pude abrir WhatsApp. Probá de nuevo.";
+      aviso.textContent = fallo;
     } finally {
-      boton.disabled = false;
+      disparador.disabled = false;
     }
   }
 
-  async function reportar(t, aviso, disparador) {
+  async function reportar(recurso, t, aviso, disparador) {
     if (disparador.disabled) return;
     if (typeof window.TTRAConfirmar !== "function") {
       aviso.textContent = "No pude abrir el formulario de reporte. Recargá la página.";
@@ -142,21 +132,23 @@
     }
     disparador.disabled = true;
     try {
-      await pedirMotivoYEnviar(t, aviso);
+      await pedirMotivoYEnviar(recurso, t, aviso);
     } finally {
       disparador.disabled = false;
       disparador.focus();
     }
   }
 
-  async function pedirMotivoYEnviar(t, aviso) {
+  async function pedirMotivoYEnviar(recurso, t, aviso) {
+    const esAviso = recurso === "avisos";
     const campo = el("textarea", "trj-motivo");
     campo.maxLength = 300;
     campo.rows = 4;
     campo.setAttribute("aria-label", "Motivo del reporte");
-    let texto = "Contame qué pasa con esta tarjeta.";
+    const titulo = esAviso ? "Reportar aviso" : "Reportar tarjeta";
+    let texto = esAviso ? "Contame qué pasa con este aviso." : "Contame qué pasa con esta tarjeta.";
     for (;;) {
-      const espera = window.TTRAConfirmar({ titulo: "Reportar tarjeta", texto, contenido: campo });
+      const espera = window.TTRAConfirmar({ titulo, texto, contenido: campo });
       campo.focus(); // el diálogo ya está abierto: el foco va al motivo, no a "Aceptar"
       const acepto = await espera;
       if (!acepto) return;
@@ -166,7 +158,7 @@
         continue;
       }
       try {
-        const r = await fetch(`${API}/tarjetas/${encodeURIComponent(t.id)}/reportar`, {
+        const r = await fetch(`${API}/${recurso}/${encodeURIComponent(t.id)}/reportar`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
           body: JSON.stringify({ motivo }),
@@ -181,6 +173,18 @@
     }
   }
 
+  function lineaZona(t) {
+    const zona = el("p", "trj-zona");
+    zona.append(pin(), document.createTextNode(" " + t.zona));
+    return zona;
+  }
+
+  function avisoEstado() {
+    const aviso = el("p", "trj-aviso-estado");
+    aviso.setAttribute("role", "status");
+    return aviso;
+  }
+
   function crearTarjeta(t) {
     const art = el("article", "trj");
     const cuerpo = el("div", "trj-cuerpo");
@@ -189,11 +193,7 @@
     const rotulo = etiquetaEspecialidad(t);
     if (rotulo) info.append(el("p", "trj-rubro", rotulo));
     info.append(el("h2", "trj-nombre", t.nombre || ""));
-    if (t.zona) {
-      const zona = el("p", "trj-zona");
-      zona.append(pin(), document.createTextNode(" " + t.zona));
-      info.append(zona);
-    }
+    if (t.zona) info.append(lineaZona(t));
     if (t.descripcion) info.append(el("p", "trj-desc", t.descripcion));
 
     const tags = etiquetasDe(t.perfil);
@@ -204,10 +204,9 @@
       info.append(ul);
     }
 
-    const aviso = el("p", "trj-aviso-estado");
-    aviso.setAttribute("role", "status");
+    const aviso = avisoEstado();
     const acciones = el("div", "trj-acciones");
-    const wa = boton("WhatsApp", "trj-wa", () => contactar(t, wa, aviso));
+    const wa = boton("WhatsApp", "trj-wa", () => contactar("tarjetas", t, "whatsapp", wa, aviso));
     acciones.append(wa);
     const cv = el("a", "trj-enlace", "CV");
     cv.href = `${API}/tarjetas/${encodeURIComponent(t.id)}/cv`;
@@ -216,290 +215,483 @@
     acciones.append(cv);
     if (enlaceSeguro(t.linkedin)) acciones.append(enlaceExterno("LinkedIn", t.linkedin, "trj-enlace"));
     if (enlaceSeguro(t.github)) acciones.append(enlaceExterno("GitHub", t.github, "trj-enlace"));
-    acciones.append(boton("Reportar", "trj-reportar", (ev) => reportar(t, aviso, ev.currentTarget)));
+    acciones.append(boton("Reportar", "trj-reportar", (ev) => reportar("tarjetas", t, aviso, ev.currentTarget)));
     cuerpo.append(info, acciones, aviso);
     return art;
   }
 
-  // ---------- Estado de la lista ----------
-
-  function mostrarEstado(texto, rotuloBoton, alTocar) {
-    estado.replaceChildren(el("span", "trabajo-estado-texto", texto));
-    if (rotuloBoton) estado.append(boton(rotuloBoton, "trabajo-estado-boton", alTocar));
-    estado.hidden = false;
+  function textoVencimiento(venceEn) {
+    const fecha = Date.parse(venceEn || "");
+    if (!Number.isFinite(fecha)) return "";
+    const dias = Math.ceil((fecha - Date.now()) / DIA_MS);
+    if (dias < 1) return "";
+    return dias === 1 ? "Vence en 1 día" : `Vence en ${dias} días`;
   }
 
-  function limpiarEstado() {
-    estado.replaceChildren();
-    estado.hidden = true;
+  function crearTarjetaAviso(t) {
+    const art = el("article", "trj trj-de-aviso");
+    const cuerpo = el("div", "trj-cuerpo");
+    const info = el("div", "trj-info");
+    art.append(cuerpo);
+    const rotulo = etiquetaEspecialidad(t);
+    if (rotulo) info.append(el("p", "trj-rubro", rotulo));
+    info.append(el("h2", "trj-nombre", t.puesto || ""));
+    if (t.empresa) info.append(el("p", "trj-empresa", t.empresa));
+    if (t.zona) info.append(lineaZona(t));
+    const datos = el("dl", "trj-datos");
+    [["Sueldo", t.sueldo], ["Horario", t.horario]].forEach(([rotuloDato, valor]) => {
+      if (!valor) return;
+      const fila = el("div", "trj-dato");
+      fila.append(el("dt", "", rotuloDato), el("dd", "", valor));
+      datos.append(fila);
+    });
+    if (datos.childElementCount) info.append(datos);
+    const vence = textoVencimiento(t.vence_en);
+    if (vence) info.append(el("p", "trj-vence", vence));
+
+    const aviso = avisoEstado();
+    const acciones = el("div", "trj-acciones");
+    const wa = boton("WhatsApp", "trj-wa", () => contactar("avisos", t, "whatsapp", wa, aviso));
+    const mail = boton("Mail", "trj-mail", () => contactar("avisos", t, "mail", mail, aviso));
+    acciones.append(wa, mail);
+    acciones.append(boton("Reportar", "trj-reportar", (ev) => reportar("avisos", t, aviso, ev.currentTarget)));
+    cuerpo.append(info, acciones, aviso);
+    return art;
   }
 
-  const botonMas = boton("Ver más tarjetas", "trabajo-mas", () => pedir(pagina + 1));
-  botonMas.hidden = true;
-  contenedor.after(botonMas);
+  // ---------- Árbol de categorías (uno solo para las dos pestañas) ----------
 
-  function actualizarMas() {
-    botonMas.hidden = !(hayMas && contenedor.hasAttribute("data-lista") && !enCurso);
+  let categorias = [];
+  let pedidoCategorias = null;
+
+  function cargarCategorias() {
+    if (!pedidoCategorias) {
+      pedidoCategorias = (async () => {
+        try {
+          const r = await fetch(`${API}/categorias`, { headers: { Accept: "application/json" } });
+          if (!r.ok) return;
+          const datos = await r.json();
+          if (Array.isArray(datos)) categorias = datos;
+        } catch (e) { /* sin árbol: la búsqueda y los filtros siguen andando */ }
+      })();
+    }
+    return pedidoCategorias;
   }
 
-  function hayFiltros() {
-    return Boolean(filtros.q || filtros.grupo || filtros.rubro || filtros.especialidad ||
-      filtros.jornada || filtros.modalidad || filtros.movil);
-  }
+  // ---------- Vista: buscador + pills + tarjetero de una pestaña ----------
 
-  function limpiarFiltros() {
-    Object.assign(filtros, { q: "", grupo: null, rubro: null, especialidad: null, jornada: null, modalidad: null, movil: false });
-    buscador.value = "";
-    cambiaronFiltros(true);
-  }
+  // config.camposUrl: filtro -> parámetro de la query string de la página.
+  // A la API siempre se le pasa el nombre del filtro (q, grupo, rubro, ...).
+  function crearVista(config) {
+    const ids = config.ids;
+    const buscador = $(ids.buscador);
+    const migas = $(ids.migas);
+    const subcategorias = $(ids.subcategorias);
+    const contenedor = $(ids.tarjetero);
+    const cargando = $(ids.cargando);
+    const vacio = $(ids.vacio);
+    const estado = $(ids.estado);
+    const filtrosBotones = config.conFiltrosExtra ? $(ids.filtrosBotones) : null;
+    const detalles = config.conFiltrosExtra ? $(ids.filtros) : null;
+    const campos = Object.keys(config.camposUrl);
+    const textos = config.textos;
+    if (!contenedor || !buscador) return null;
 
-  // ---------- Carga ----------
+    const filtros = { q: "", grupo: null, rubro: null, especialidad: null, jornada: null, modalidad: null, movil: false };
+    let pagina = 0;
+    let hayMas = false;
+    let enCurso = false;
+    let solicitud = 0;
+    let controlador = null;
+    let tarjetero = null;
+    let temporizador = null;
+    let iniciada = false;
+    const vistas = new Set();
 
-  function consulta(n) {
-    const p = new URLSearchParams();
-    CAMPOS_URL.forEach((c) => { if (filtros[c]) p.set(c, filtros[c]); });
-    if (filtros.movil) p.set("movilidad_propia", "true");
-    if (n > 0) p.set("pagina", String(n));
-    return p.toString();
-  }
+    // ---------- Estado de la lista ----------
 
-  async function pedir(n) {
-    if (controlador) controlador.abort();
-    controlador = new AbortController();
-    const mia = ++solicitud;
-    enCurso = true;
-    limpiarEstado();
+    function mostrarEstado(texto, rotuloBoton, alTocar) {
+      estado.replaceChildren(el("span", "trabajo-estado-texto", texto));
+      if (rotuloBoton) estado.append(boton(rotuloBoton, "trabajo-estado-boton", alTocar));
+      estado.hidden = false;
+    }
+
+    function limpiarEstado() {
+      estado.replaceChildren();
+      estado.hidden = true;
+    }
+
+    const botonMas = boton(textos.mas, "trabajo-mas", () => pedir(pagina + 1));
     botonMas.hidden = true;
-    if (n === 0) {
-      cargando.hidden = false;
-      vacio.hidden = true;
+    contenedor.after(botonMas);
+
+    function actualizarMas() {
+      botonMas.hidden = !(hayMas && contenedor.hasAttribute("data-lista") && !enCurso);
     }
-    try {
-      const qs = consulta(n);
-      const r = await fetch(`${API}/tarjetas${qs ? "?" + qs : ""}`, {
-        signal: controlador.signal,
-        headers: { Accept: "application/json" },
-      });
-      if (!r.ok) throw new Error("tarjetas");
-      const datos = await r.json();
-      if (mia !== solicitud) return;
-      const tarjetas = Array.isArray(datos.tarjetas) ? datos.tarjetas : [];
-      pagina = n;
-      hayMas = Boolean(datos.hay_mas);
+
+    function hayFiltros() {
+      return Boolean(filtros.q || filtros.grupo || filtros.rubro || filtros.especialidad ||
+        filtros.jornada || filtros.modalidad || filtros.movil);
+    }
+
+    function limpiarFiltros() {
+      Object.assign(filtros, { q: "", grupo: null, rubro: null, especialidad: null, jornada: null, modalidad: null, movil: false });
+      buscador.value = "";
+      cambiaronFiltros(true);
+    }
+
+    // ---------- Carga ----------
+
+    function consulta(n) {
+      const p = new URLSearchParams();
+      campos.forEach((c) => { if (filtros[c]) p.set(c, filtros[c]); });
+      if (filtros.movil) p.set("movilidad_propia", "true");
+      if (n > 0) p.set("pagina", String(n));
+      return p.toString();
+    }
+
+    async function pedir(n) {
+      if (controlador) controlador.abort();
+      controlador = new AbortController();
+      const mia = ++solicitud;
+      enCurso = true;
+      limpiarEstado();
+      botonMas.hidden = true;
       if (n === 0) {
-        vistas.clear();
-        tarjetas.forEach((t) => vistas.add(t.id));
-        tarjetero.setTarjetas(tarjetas);
-      } else {
-        // La paginación por desplazamiento puede repetir una tarjeta: se agrega una sola vez.
-        const nuevas = tarjetas.filter((t) => !vistas.has(t.id));
-        nuevas.forEach((t) => vistas.add(t.id));
-        tarjetero.agregarTarjetas(nuevas);
+        cargando.hidden = false;
+        vacio.hidden = true;
       }
-      if (n === 0 && !tarjetas.length) {
-        if (hayFiltros()) mostrarEstado("Sin resultados", "Limpiar filtros", limpiarFiltros);
-        else vacio.hidden = false;
-      }
-    } catch (e) {
-      if (mia !== solicitud || (e && e.name === "AbortError")) return;
-      if (n === 0) tarjetero.setTarjetas([]);
-      hayMas = false;
-      mostrarEstado("No pude cargar las tarjetas. Probá de nuevo.", "Reintentar", () => pedir(n));
-    } finally {
-      if (mia === solicitud) {
-        enCurso = false;
-        cargando.hidden = true;
-        actualizarMas();
+      try {
+        const qs = consulta(n);
+        const r = await fetch(`${API}/${config.endpoint}${qs ? "?" + qs : ""}`, {
+          signal: controlador.signal,
+          headers: { Accept: "application/json" },
+        });
+        if (!r.ok) throw new Error(config.endpoint);
+        const datos = await r.json();
+        if (mia !== solicitud) return;
+        const tarjetas = Array.isArray(datos[config.claveLista]) ? datos[config.claveLista] : [];
+        pagina = n;
+        hayMas = Boolean(datos.hay_mas);
+        if (n === 0) {
+          vistas.clear();
+          tarjetas.forEach((t) => vistas.add(t.id));
+          tarjetero.setTarjetas(tarjetas);
+        } else {
+          // La paginación por desplazamiento puede repetir una tarjeta: se agrega una sola vez.
+          const nuevas = tarjetas.filter((t) => !vistas.has(t.id));
+          nuevas.forEach((t) => vistas.add(t.id));
+          tarjetero.agregarTarjetas(nuevas);
+        }
+        if (n === 0 && !tarjetas.length) {
+          if (hayFiltros()) mostrarEstado("Sin resultados", "Limpiar filtros", limpiarFiltros);
+          else vacio.hidden = false;
+        }
+      } catch (e) {
+        if (mia !== solicitud || (e && e.name === "AbortError")) return;
+        if (n === 0) tarjetero.setTarjetas([]);
+        hayMas = false;
+        mostrarEstado(textos.error, "Reintentar", () => pedir(n));
+      } finally {
+        if (mia === solicitud) {
+          enCurso = false;
+          cargando.hidden = true;
+          actualizarMas();
+        }
       }
     }
-  }
 
-  function recargar() {
-    return pedir(0);
-  }
-
-  // ---------- Categorías, migas y filtros ----------
-
-  function nodoGrupo() {
-    return categorias.find((g) => g.nombre === filtros.grupo) || null;
-  }
-
-  function nodoRubro() {
-    const g = nodoGrupo();
-    return g && (g.rubros || []).find((r) => r.nombre === filtros.rubro) || null;
-  }
-
-  function opcionesDelNivel() {
-    if (filtros.especialidad) return [];
-    if (!filtros.grupo) {
-      return categorias.map((g) => ({ nombre: g.nombre, alElegir: () => { filtros.grupo = g.nombre; } }));
+    function recargar() {
+      // Si la pestaña todavía no se abrió, no hay nada que recargar: carga fresca al mostrarla.
+      return iniciada ? pedir(0) : Promise.resolve();
     }
-    if (!filtros.rubro) {
+
+    // ---------- Categorías, migas y filtros ----------
+
+    function nodoGrupo() {
+      return categorias.find((g) => g.nombre === filtros.grupo) || null;
+    }
+
+    function nodoRubro() {
       const g = nodoGrupo();
-      const opciones = ((g && g.rubros) || []).map((r) => ({ nombre: r.nombre, alElegir: () => { filtros.rubro = r.nombre; } }));
-      if (filtros.grupo !== OTROS) opciones.push({ nombre: OTROS, alElegir: () => { filtros.rubro = OTROS; } });
+      return g && (g.rubros || []).find((r) => r.nombre === filtros.rubro) || null;
+    }
+
+    function opcionesDelNivel() {
+      if (filtros.especialidad) return [];
+      if (!filtros.grupo) {
+        return categorias.map((g) => ({ nombre: g.nombre, alElegir: () => { filtros.grupo = g.nombre; } }));
+      }
+      if (!filtros.rubro) {
+        const g = nodoGrupo();
+        const opciones = ((g && g.rubros) || []).map((r) => ({ nombre: r.nombre, alElegir: () => { filtros.rubro = r.nombre; } }));
+        if (filtros.grupo !== OTROS) opciones.push({ nombre: OTROS, alElegir: () => { filtros.rubro = OTROS; } });
+        return opciones;
+      }
+      if (filtros.rubro === OTROS) return [];
+      const r = nodoRubro();
+      const opciones = ((r && r.especialidades) || []).map((e) => ({ nombre: e, alElegir: () => { filtros.especialidad = e; } }));
+      opciones.push({ nombre: OTROS, alElegir: () => { filtros.especialidad = OTROS; } });
       return opciones;
     }
-    if (filtros.rubro === OTROS) return [];
-    const r = nodoRubro();
-    const opciones = ((r && r.especialidades) || []).map((e) => ({ nombre: e, alElegir: () => { filtros.especialidad = e; } }));
-    opciones.push({ nombre: OTROS, alElegir: () => { filtros.especialidad = OTROS; } });
-    return opciones;
-  }
 
-  function pintarNavegacion() {
-    const ruta = [
-      { nombre: "Todos", alIr: () => { filtros.grupo = filtros.rubro = filtros.especialidad = null; } },
-    ];
-    if (filtros.grupo) ruta.push({ nombre: filtros.grupo, alIr: () => { filtros.rubro = filtros.especialidad = null; } });
-    if (filtros.rubro) ruta.push({ nombre: filtros.rubro, alIr: () => { filtros.especialidad = null; } });
-    if (filtros.especialidad) ruta.push({ nombre: filtros.especialidad, alIr: null });
+    function pintarNavegacion() {
+      const ruta = [
+        { nombre: "Todos", alIr: () => { filtros.grupo = filtros.rubro = filtros.especialidad = null; } },
+      ];
+      if (filtros.grupo) ruta.push({ nombre: filtros.grupo, alIr: () => { filtros.rubro = filtros.especialidad = null; } });
+      if (filtros.rubro) ruta.push({ nombre: filtros.rubro, alIr: () => { filtros.especialidad = null; } });
+      if (filtros.especialidad) ruta.push({ nombre: filtros.especialidad, alIr: null });
 
-    migas.replaceChildren();
-    if (ruta.length > 1) {
-      ruta.forEach((paso, i) => {
-        if (i > 0) migas.append(el("span", "trabajo-miga-sep", "›"));
-        if (i === ruta.length - 1) {
-          const actual = el("span", "trabajo-miga-actual", paso.nombre);
-          actual.setAttribute("aria-current", "page");
-          actual.tabIndex = -1;
-          migas.append(actual);
-        } else {
-          migas.append(boton(paso.nombre, "trabajo-miga", () => { paso.alIr(); cambiaronFiltros(true); }));
-        }
+      migas.replaceChildren();
+      if (ruta.length > 1) {
+        ruta.forEach((paso, i) => {
+          if (i > 0) migas.append(el("span", "trabajo-miga-sep", "›"));
+          if (i === ruta.length - 1) {
+            const actual = el("span", "trabajo-miga-actual", paso.nombre);
+            actual.setAttribute("aria-current", "page");
+            actual.tabIndex = -1;
+            migas.append(actual);
+          } else {
+            migas.append(boton(paso.nombre, "trabajo-miga", () => { paso.alIr(); cambiaronFiltros(true); }));
+          }
+        });
+      }
+
+      subcategorias.replaceChildren();
+      opcionesDelNivel().forEach((op) => {
+        subcategorias.append(boton(op.nombre, "trabajo-sub", () => { op.alElegir(); cambiaronFiltros(true); }));
       });
     }
 
-    subcategorias.replaceChildren();
-    opcionesDelNivel().forEach((op) => {
-      subcategorias.append(boton(op.nombre, "trabajo-sub", () => { op.alElegir(); cambiaronFiltros(true); }));
-    });
-  }
+    // Los botones de filtro se arman una sola vez; después solo cambia aria-pressed,
+    // así el foco no se pierde y el lector anuncia el nuevo estado.
+    const botonesFiltro = [];
 
-  // Los botones de filtro se arman una sola vez; después solo cambia aria-pressed,
-  // así el foco no se pierde y el lector anuncia el nuevo estado.
-  const botonesFiltro = [];
+    function botonFiltro(texto, activo, alTocar) {
+      const b = boton(texto, "trabajo-filtro", alTocar);
+      b.setAttribute("aria-pressed", "false");
+      botonesFiltro.push({ boton: b, activo });
+      return b;
+    }
 
-  function botonFiltro(texto, activo, alTocar) {
-    const b = boton(texto, "trabajo-filtro", alTocar);
-    b.setAttribute("aria-pressed", "false");
-    botonesFiltro.push({ boton: b, activo });
-    return b;
-  }
+    function actualizarFiltros() {
+      botonesFiltro.forEach(({ boton: b, activo }) => b.setAttribute("aria-pressed", activo() ? "true" : "false"));
+    }
 
-  function actualizarFiltros() {
-    botonesFiltro.forEach(({ boton: b, activo }) => b.setAttribute("aria-pressed", activo() ? "true" : "false"));
-  }
+    function pintarFiltros() {
+      if (!filtrosBotones) return;
+      filtrosBotones.replaceChildren();
+      const grupo = (rotulo, opciones, clave) => {
+        const fila = el("div", "trabajo-filtros-fila");
+        fila.setAttribute("role", "group");
+        fila.setAttribute("aria-label", rotulo);
+        fila.append(el("span", "trabajo-filtros-rotulo", rotulo));
+        opciones.forEach((o) => {
+          fila.append(botonFiltro(o, () => filtros[clave] === o, () => {
+            filtros[clave] = filtros[clave] === o ? null : o;
+            cambiaronFiltros();
+          }));
+        });
+        filtrosBotones.append(fila);
+      };
+      grupo("Jornada", JORNADAS, "jornada");
+      grupo("Modalidad", MODALIDADES, "modalidad");
+      const movil = el("div", "trabajo-filtros-fila");
+      movil.append(botonFiltro("Con movilidad propia", () => filtros.movil, () => {
+        filtros.movil = !filtros.movil;
+        cambiaronFiltros();
+      }));
+      filtrosBotones.append(movil);
+    }
 
-  function pintarFiltros() {
-    filtrosBotones.replaceChildren();
-    const grupo = (rotulo, opciones, clave) => {
-      const fila = el("div", "trabajo-filtros-fila");
-      fila.setAttribute("role", "group");
-      fila.setAttribute("aria-label", rotulo);
-      fila.append(el("span", "trabajo-filtros-rotulo", rotulo));
-      opciones.forEach((o) => {
-        fila.append(botonFiltro(o, () => filtros[clave] === o, () => {
-          filtros[clave] = filtros[clave] === o ? null : o;
-          cambiaronFiltros();
-        }));
+    // Solo toca los parámetros de esta vista: los de la otra pestaña y el hash quedan como están.
+    function sincronizarUrl() {
+      const p = new URLSearchParams(window.location.search);
+      campos.forEach((c) => {
+        if (filtros[c]) p.set(config.camposUrl[c], filtros[c]);
+        else p.delete(config.camposUrl[c]);
       });
-      filtrosBotones.append(fila);
-    };
-    grupo("Jornada", JORNADAS, "jornada");
-    grupo("Modalidad", MODALIDADES, "modalidad");
-    const movil = el("div", "trabajo-filtros-fila");
-    movil.append(botonFiltro("Con movilidad propia", () => filtros.movil, () => {
-      filtros.movil = !filtros.movil;
-      cambiaronFiltros();
-    }));
-    filtrosBotones.append(movil);
-  }
-
-  function sincronizarUrl() {
-    const p = new URLSearchParams();
-    CAMPOS_URL.forEach((c) => { if (filtros[c]) p.set(c, filtros[c]); });
-    if (filtros.movil) p.set("movilidad_propia", "1");
-    const s = p.toString();
-    try { window.history.replaceState(null, "", window.location.pathname + (s ? "?" + s : "")); } catch (e) { /* sin historial */ }
-  }
-
-  let claveNavegacion = "";
-
-  function cambiaronFiltros(enfocar) {
-    const clave = [filtros.grupo, filtros.rubro, filtros.especialidad].join("|");
-    if (clave !== claveNavegacion) {
-      claveNavegacion = clave;
-      pintarNavegacion();
+      if (config.conFiltrosExtra) {
+        if (filtros.movil) p.set("movilidad_propia", "1");
+        else p.delete("movilidad_propia");
+      }
+      const s = p.toString();
+      try {
+        window.history.replaceState(null, "", window.location.pathname + (s ? "?" + s : "") + window.location.hash);
+      } catch (e) { /* sin historial */ }
     }
-    actualizarFiltros();
-    sincronizarUrl();
-    if (enfocar) {
-      const destino = migas.querySelector(".trabajo-miga-actual") || subcategorias.querySelector("button") ||
-        document.querySelector("#trabajo-filtros summary");
-      if (destino) destino.focus({ preventScroll: true });
-    }
-    recargar();
-  }
 
-  function leerUrl() {
-    const p = new URLSearchParams(window.location.search);
-    CAMPOS_URL.forEach((c) => { filtros[c] = (p.get(c) || "").trim().slice(0, 100) || (c === "q" ? "" : null); });
-    filtros.movil = ["1", "true"].includes((p.get("movilidad_propia") || "").toLowerCase());
-    if (!filtros.grupo) filtros.rubro = filtros.especialidad = null;
-    if (!filtros.rubro) filtros.especialidad = null;
-    if (!JORNADAS.includes(filtros.jornada)) filtros.jornada = null;
-    if (!MODALIDADES.includes(filtros.modalidad)) filtros.modalidad = null;
-    buscador.value = filtros.q;
-    const extra = filtros.jornada || filtros.modalidad || filtros.movil;
-    const detalles = $("trabajo-filtros");
-    if (extra && detalles) detalles.open = true;
-  }
+    let claveNavegacion = "";
 
-  async function cargarCategorias() {
-    try {
-      const r = await fetch(`${API}/categorias`, { headers: { Accept: "application/json" } });
-      if (!r.ok) return;
-      const datos = await r.json();
-      if (Array.isArray(datos)) categorias = datos;
-    } catch (e) { /* sin árbol: la búsqueda y los filtros siguen andando */ }
-    pintarNavegacion();
-  }
-
-  // ---------- Arranque ----------
-
-  buscador.addEventListener("input", () => {
-    clearTimeout(temporizador);
-    temporizador = setTimeout(() => {
-      const q = buscador.value.trim();
-      if (q === filtros.q) return;
-      filtros.q = q;
+    function cambiaronFiltros(enfocar) {
+      const clave = [filtros.grupo, filtros.rubro, filtros.especialidad].join("|");
+      if (clave !== claveNavegacion) {
+        claveNavegacion = clave;
+        pintarNavegacion();
+      }
+      actualizarFiltros();
       sincronizarUrl();
-      recargar();
-    }, ESPERA_BUSQUEDA);
-  });
+      if (enfocar) {
+        const destino = migas.querySelector(".trabajo-miga-actual") || subcategorias.querySelector("button") ||
+          (detalles && detalles.querySelector("summary"));
+        if (destino) destino.focus({ preventScroll: true });
+      }
+      pedir(0);
+    }
 
-  tarjetero = window.Tarjetero.crear(contenedor, {
-    renderTarjeta: crearTarjeta,
-    alLlegarAlFinal: () => { if (hayMas && !enCurso) pedir(pagina + 1); },
-    contador: $("trabajo-contador"),
-    anterior: $("trabajo-anterior"),
-    siguiente: $("trabajo-siguiente"),
-  });
+    function leerUrl() {
+      const p = new URLSearchParams(window.location.search);
+      campos.forEach((c) => { filtros[c] = (p.get(config.camposUrl[c]) || "").trim().slice(0, 100) || (c === "q" ? "" : null); });
+      if (!filtros.grupo) filtros.rubro = filtros.especialidad = null;
+      if (!filtros.rubro) filtros.especialidad = null;
+      if (config.conFiltrosExtra) {
+        filtros.movil = ["1", "true"].includes((p.get("movilidad_propia") || "").toLowerCase());
+        if (!JORNADAS.includes(filtros.jornada)) filtros.jornada = null;
+        if (!MODALIDADES.includes(filtros.modalidad)) filtros.modalidad = null;
+        if ((filtros.jornada || filtros.modalidad || filtros.movil) && detalles) detalles.open = true;
+      }
+      buscador.value = filtros.q;
+    }
 
-  if (window.matchMedia) {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const alCambiarModo = () => setTimeout(actualizarMas, 0);
-    if (mq.addEventListener) mq.addEventListener("change", alCambiarModo);
+    // ---------- Arranque (la primera vez que se muestra la pestaña) ----------
+
+    function activar() {
+      if (iniciada) return;
+      iniciada = true;
+
+      buscador.addEventListener("input", () => {
+        clearTimeout(temporizador);
+        temporizador = setTimeout(() => {
+          const q = buscador.value.trim();
+          if (q === filtros.q) return;
+          filtros.q = q;
+          sincronizarUrl();
+          pedir(0);
+        }, ESPERA_BUSQUEDA);
+      });
+
+      tarjetero = window.Tarjetero.crear(contenedor, {
+        renderTarjeta: config.renderTarjeta,
+        alLlegarAlFinal: () => { if (hayMas && !enCurso) pedir(pagina + 1); },
+        contador: $(ids.contador),
+        anterior: $(ids.anterior),
+        siguiente: $(ids.siguiente),
+      });
+      contenedor.setAttribute("aria-label", textos.region);
+
+      if (window.matchMedia) {
+        const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+        const alCambiarModo = () => setTimeout(actualizarMas, 0);
+        if (mq.addEventListener) mq.addEventListener("change", alCambiarModo);
+      }
+
+      leerUrl();
+      claveNavegacion = [filtros.grupo, filtros.rubro, filtros.especialidad].join("|");
+      pintarNavegacion();
+      pintarFiltros();
+      actualizarFiltros();
+      cargarCategorias().then(pintarNavegacion);
+      pedir(0);
+    }
+
+    return { activar, recargar };
   }
 
-  leerUrl();
-  claveNavegacion = [filtros.grupo, filtros.rubro, filtros.especialidad].join("|");
-  pintarNavegacion();
-  pintarFiltros();
-  actualizarFiltros();
-  cargarCategorias();
-  recargar();
+  // ---------- Las dos vistas ----------
 
-  window.Trabajo = { recargar };
+  const vistaAvisos = crearVista({
+    tipo: "avisos",
+    endpoint: "avisos",
+    claveLista: "avisos",
+    renderTarjeta: crearTarjetaAviso,
+    camposUrl: { q: "l_q", grupo: "l_grupo", rubro: "l_rubro", especialidad: "l_especialidad" },
+    conFiltrosExtra: false,
+    ids: {
+      buscador: "trabajo-buscador-laburo", migas: "trabajo-migas-laburo", subcategorias: "trabajo-subcategorias-laburo",
+      tarjetero: "trabajo-tarjetero-laburo", cargando: "trabajo-cargando-laburo", vacio: "trabajo-vacio-laburo",
+      estado: "trabajo-estado-laburo", contador: "trabajo-contador-laburo", anterior: "trabajo-anterior-laburo",
+      siguiente: "trabajo-siguiente-laburo",
+    },
+    textos: {
+      mas: "Ver más avisos",
+      error: "No pude cargar los avisos. Probá de nuevo.",
+      region: "Avisos de empleo",
+    },
+  });
+
+  const vistaCandidatos = crearVista({
+    tipo: "candidatos",
+    endpoint: "tarjetas",
+    claveLista: "tarjetas",
+    renderTarjeta: crearTarjeta,
+    camposUrl: { q: "q", grupo: "grupo", rubro: "rubro", especialidad: "especialidad", jornada: "jornada", modalidad: "modalidad" },
+    conFiltrosExtra: true,
+    ids: {
+      buscador: "trabajo-buscador", migas: "trabajo-migas", subcategorias: "trabajo-subcategorias",
+      tarjetero: "trabajo-tarjetero", cargando: "trabajo-cargando", vacio: "trabajo-vacio",
+      estado: "trabajo-estado", contador: "trabajo-contador", anterior: "trabajo-anterior",
+      siguiente: "trabajo-siguiente", filtros: "trabajo-filtros", filtrosBotones: "trabajo-filtros-botones",
+    },
+    textos: {
+      mas: "Ver más tarjetas",
+      error: "No pude cargar las tarjetas. Probá de nuevo.",
+      region: "Tarjetas de personas que buscan trabajo",
+    },
+  });
+
+  // ---------- Pestañas ----------
+
+  const PESTAÑAS = {
+    laburo: { tab: $("tab-laburo"), panel: $("panel-laburo"), vista: vistaAvisos },
+    empleado: { tab: $("tab-empleado"), panel: $("panel-empleado"), vista: vistaCandidatos },
+  };
+  const ORDEN = ["laburo", "empleado"];
+
+  function activarPestaña(nombre, enfocar) {
+    if (!PESTAÑAS[nombre]) nombre = "laburo";
+    ORDEN.forEach((n) => {
+      const { tab, panel } = PESTAÑAS[n];
+      if (!tab || !panel) return;
+      const activa = n === nombre;
+      tab.setAttribute("aria-selected", activa ? "true" : "false");
+      tab.tabIndex = activa ? 0 : -1;
+      panel.hidden = !activa;
+    });
+    if (window.location.hash !== "#" + nombre) {
+      try {
+        window.history.replaceState(null, "", window.location.pathname + window.location.search + "#" + nombre);
+      } catch (e) { /* sin historial */ }
+    }
+    const { tab, vista } = PESTAÑAS[nombre];
+    if (vista) vista.activar();
+    if (enfocar && tab) tab.focus();
+  }
+
+  ORDEN.forEach((n, i) => {
+    const { tab } = PESTAÑAS[n];
+    if (!tab) return;
+    tab.addEventListener("click", () => activarPestaña(n));
+    tab.addEventListener("keydown", (ev) => {
+      let destino = null;
+      if (ev.key === "ArrowRight") destino = ORDEN[(i + 1) % ORDEN.length];
+      else if (ev.key === "ArrowLeft") destino = ORDEN[(i - 1 + ORDEN.length) % ORDEN.length];
+      else if (ev.key === "Home") destino = ORDEN[0];
+      else if (ev.key === "End") destino = ORDEN[ORDEN.length - 1];
+      if (!destino) return;
+      ev.preventDefault();
+      activarPestaña(destino, true);
+    });
+  });
+
+  window.addEventListener("hashchange", () => activarPestaña(window.location.hash.slice(1)));
+
+  function recargar(tipo) {
+    const vista = tipo === "avisos" ? vistaAvisos : vistaCandidatos;
+    return vista ? vista.recargar() : Promise.resolve();
+  }
+
+  activarPestaña(window.location.hash.slice(1));
+
+  window.Trabajo = Object.assign(window.Trabajo || {}, { recargar, activarPestaña });
 })();

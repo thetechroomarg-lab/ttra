@@ -183,9 +183,13 @@ def test_trabajo_html_copy_nuevo():
         assert re.search(r"<h2[^>]*>" + re.escape(h2) + "</h2>", html), h2
     assert 'id="trabajo-cta-titulo"' in html
     assert re.search(r'id="trabajo-publicar">Cargar datos</button>', html)
-    assert html.index("Filtrá por categorías") < html.index('id="trabajo-migas"')
-    assert html.index('id="trabajo-tarjetero"') < html.index("Deslizá para buscar") < html.index("trabajo-controles")
-    assert html.index("trabajo-controles") < html.index("Cargá tus datos")
+    # Mismo orden dentro de cada pestaña: categorías, migas, tarjetero, "Deslizá…", controles y CTA.
+    for nombre, sufijo, deslizar, cta in (("laburo", "-laburo", "Deslizá para buscar tu nuevo laburo", "Cargá tus datos"),
+                                          ("empleado", "", "Deslizá para buscar tu nuevo empleado", "Publicá lo que necesitás")):
+        panel = _panel(html, nombre)
+        assert panel.index("Filtrá por categorías") < panel.index(f'id="trabajo-migas{sufijo}"')
+        assert panel.index(f'id="trabajo-tarjetero{sufijo}"') < panel.index(deslizar) < panel.index("trabajo-controles")
+        assert panel.index("trabajo-controles") < panel.index(cta)
 
 
 def test_trabajo_publicar_js_cambia_el_titulo_y_el_boton_cuando_ya_hay_tarjeta():
@@ -338,3 +342,111 @@ def test_trabajo_html_tiene_la_capa_del_fondo():
     assert 'id="trabajo-fondo"' in html and 'aria-hidden="true"' in html
     assert re.search(r"<body[^>]*>\s*<div id=\"trabajo-fondo\"", html)
     assert "/trabajo-fondo.js" in html and "/trabajo-fondo.css" in html
+
+
+# --- Pestañas Busco Laburo / Busco Empleado ---
+
+def _panel(html, nombre):
+    """Texto del tabpanel `panel-<nombre>` (hasta el próximo tabpanel o el cierre de la isla)."""
+    inicio = html.index(f'id="panel-{nombre}"')
+    inicio = html.rindex("<", 0, inicio)
+    siguiente = html.find('role="tabpanel"', inicio + 30)
+    fin = html.rindex("<", 0, siguiente) if siguiente > 0 else html.index("</section>", inicio)
+    return html[inicio:fin]
+
+
+def test_html_tiene_tablist_con_dos_pestañas_y_paneles():
+    html = _static("trabajo.html")
+    assert html.count('role="tablist"') == 1
+    assert html.index("</h1>") < html.index('role="tablist"') < html.index('id="panel-laburo"')
+    tab_l = re.search(r'<button[^>]*id="tab-laburo"[^>]*>Busco Laburo</button>', html).group(0)
+    tab_e = re.search(r'<button[^>]*id="tab-empleado"[^>]*>Busco Empleado</button>', html).group(0)
+    for tab, panel, sel, idx in ((tab_l, "panel-laburo", "true", "0"), (tab_e, "panel-empleado", "false", "-1")):
+        assert 'role="tab"' in tab and 'type="button"' in tab
+        assert f'aria-controls="{panel}"' in tab
+        assert f'aria-selected="{sel}"' in tab and f'tabindex="{idx}"' in tab
+    p_l = re.search(r'<div[^>]*id="panel-laburo"[^>]*>', html).group(0)
+    p_e = re.search(r'<div[^>]*id="panel-empleado"[^>]*>', html).group(0)
+    assert 'role="tabpanel"' in p_l and 'aria-labelledby="tab-laburo"' in p_l and "hidden" not in p_l
+    assert 'role="tabpanel"' in p_e and 'aria-labelledby="tab-empleado"' in p_e and re.search(r"\bhidden\b", p_e)
+    js = _static("trabajo.js")
+    for clave in ('"ArrowLeft"', '"ArrowRight"', '"Home"', '"End"', '"hashchange"', "replaceState",
+                  '"aria-selected"', "activarPestaña", "crearVista("):
+        assert clave in js, clave
+    # Se suma a lo que agrega trabajo-publicar.js, no lo pisa.
+    assert re.search(r"window\.Trabajo = Object\.assign\(window\.Trabajo \|\| \{\}, \{ recargar, activarPestaña \}\)", js)
+
+
+def test_copy_de_cada_pestaña():
+    html = _static("trabajo.html")
+    laburo, empleado = _panel(html, "laburo"), _panel(html, "empleado")
+    assert 'placeholder="Buscá laburo que encaje con vos"' in laburo
+    assert 'aria-label="Buscá laburo que encaje con vos"' in laburo
+    assert 'id="trabajo-buscador-laburo"' in laburo
+    for h2 in ("Filtrá por categorías", "Deslizá para buscar tu nuevo laburo",
+               "Cargá tus datos así alguien puede darte laburo"):
+        assert re.search(r"<h2[^>]*>" + re.escape(h2) + "</h2>", laburo), h2
+    assert re.search(r'id="trabajo-publicar">Cargar datos</button>', laburo)
+    assert 'id="trabajo-cta-titulo"' in laburo
+    assert "Todavía no hay avisos. Volvé pronto o cargá tus datos para que te encuentren." in laburo
+    for hook in ("migas", "subcategorias", "tarjetero", "estado", "cargando", "vacio",
+                 "anterior", "contador", "siguiente"):
+        assert f'id="trabajo-{hook}-laburo"' in laburo, hook
+        assert f'id="trabajo-{hook}"' in empleado, hook
+
+    assert 'placeholder="Buscá a quien necesitás"' in empleado
+    assert 'aria-label="Buscá a quien necesitás"' in empleado
+    assert 'id="trabajo-buscador"' in empleado
+    for h2 in ("Filtrá por categorías", "Deslizá para buscar tu nuevo empleado", "Publicá lo que necesitás"):
+        assert re.search(r"<h2[^>]*>" + re.escape(h2) + "</h2>", empleado), h2
+    assert 'id="trabajo-cta-titulo-empleado"' in empleado
+    assert re.search(r'id="trabajo-crear-aviso">Crear aviso de empleo</button>', empleado)
+    assert "Todavía no hay tarjetas. ¿Sos el primero? Publicá la tuya." in empleado
+    # Un solo <noscript> en el cuerpo.
+    cuerpo = html[html.index("<body"):]
+    assert cuerpo.count("<noscript>") == 1
+
+
+def test_mas_filtros_solo_en_empleado():
+    html = _static("trabajo.html")
+    assert html.count("Más filtros") == 1
+    assert "Más filtros" in _panel(html, "empleado")
+    assert "trabajo-filtros" not in _panel(html, "laburo")
+    js = _static("trabajo.js")
+    assert len(re.findall(r"conFiltrosExtra: true", js)) == 1
+    assert re.search(r'tipo: "candidatos",(?:(?!crearVista).)*?conFiltrosExtra: true', js, re.S)
+    assert re.search(r'tipo: "avisos",(?:(?!crearVista).)*?conFiltrosExtra: false', js, re.S)
+    for campo in ("l_q", "l_grupo", "l_rubro", "l_especialidad"):
+        assert f'"{campo}"' in js
+
+
+def _funcion(js, nombre):
+    return re.search(r"function " + nombre + r"\(.*?\n  \}\n", js, re.S).group(0)
+
+
+def test_js_tarjeta_de_aviso_usa_textcontent_y_valida_esquema():
+    js = _static("trabajo.js")
+    tarjeta = _funcion(js, "crearTarjetaAviso")
+    assert 'el("h2"' in tarjeta and "t.puesto" in tarjeta
+    for campo in ("t.empresa", "t.zona", "t.sueldo", "t.horario", "etiquetaEspecialidad(t)", "lineaZona(t)"):
+        assert campo in tarjeta, campo
+    assert "pin()" in _funcion(js, "lineaZona")
+    assert "Vence en" in js
+    assert '"WhatsApp"' in tarjeta and '"Mail"' in tarjeta and '"Reportar"' in tarjeta
+    # La tarjeta nunca usa datos de contacto: salen solo del POST.
+    assert "whatsapp" not in tarjeta.replace('"whatsapp"', "") and "email_contacto" not in js
+    contactar = _funcion(js, "contactar")
+    assert 'method: "POST"' in contactar and "/contacto" in contactar
+    assert 'hostname !== "wa.me"' in contactar and 'startsWith("https://")' in js
+    assert '.protocol !== "mailto:"' in contactar
+    assert "`${API}/${recurso}/${encodeURIComponent(" in js
+    assert '"avisos"' in js and '"tarjetas"' in js
+
+
+def test_js_no_usa_innerhtml_con_datos_de_aviso():
+    js = _static("trabajo.js")
+    for prohibido in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "new Function"):
+        assert prohibido not in js, prohibido
+    # Lo que viene del servidor solo entra como texto (helper el() con textContent).
+    assert "nodo.textContent = texto" in js
+    assert not re.search(r"\.href = (t|datos)\.", js)

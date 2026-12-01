@@ -19,6 +19,15 @@
   margin: 18px 0 8px; font: 700 clamp(20px, 5.5vw, 26px)/1.05 'Barlow Condensed', 'Arial Narrow', sans-serif;
   letter-spacing: .01em; text-transform: uppercase; color: var(--tinta);
 }
+/* Pestañas Busco Laburo / Busco Empleado: mismas pills que las subcategorías, la activa como el filtro marcado. */
+.trabajo-pestanas { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+html[data-modo="classic"] .trabajo-isla .trabajo-pestana {
+  flex: 1 1 140px; min-height: 44px; padding: 0 8px; border: 1px solid #b9b19c; border-radius: 99px;
+  background: var(--papel); color: var(--tinta); font-family: inherit; font-size: 15px; font-weight: 700; line-height: 1.1;
+  cursor: pointer; box-shadow: none; text-transform: none; letter-spacing: 0;
+}
+html[data-modo="classic"] .trabajo-isla .trabajo-pestana[aria-selected="true"] { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
+.trabajo-panel[hidden] { display: none; }
 .trabajo-buscador { margin-top: 10px; }
 .trabajo-tarjetero:is(:empty, [data-vacio]) ~ .trabajo-deslizar { display: none; }
 html[data-modo="classic"] .trabajo-isla .trabajo-buscador {
@@ -133,6 +142,16 @@ html[data-modo="classic"] .trabajo-isla .trabajo-estado-boton {
 .trj-nombre { font: 700 26px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: 0; color: var(--tinta); overflow-wrap: anywhere; }
 .trj-zona { overflow-wrap: anywhere; display: flex; align-items: flex-start; gap: 3px; font-size: 13px; color: #5a5548; }
 .trj-pin { flex: none; margin-right: 3px; vertical-align: -2px; color: var(--rojo); }
+.trj-empresa { font-size: 14px; font-weight: 600; color: #2c2a25; overflow-wrap: anywhere; }
+.trj-datos { display: grid; gap: 2px; margin: 0; font-size: 14px; line-height: 1.35; color: #2c2a25; }
+.trj-dato { display: flex; gap: 6px; min-width: 0; }
+.trj-dato dt { flex: none; font-weight: 700; }
+.trj-dato dt::after { content: ":"; }
+.trj-dato dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.trj-vence { font-size: 12px; color: #6b6657; }
+.trabajo-tarjetero:not([data-lista]) :is(.trj-empresa, .trj-dato dd) {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
 .trj-desc { font-size: 14px; line-height: 1.4; color: #2c2a25; overflow-wrap: anywhere; }
 .trabajo-tarjetero:not([data-lista]) .trj-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
 .trj-tags { display: flex; flex-wrap: wrap; gap: 4px; padding: 0; list-style: none; }
@@ -142,7 +161,11 @@ html[data-modo="classic"] .trabajo-isla .trj-wa {
   min-height: 44px; padding: 0 18px; border: 0; border-radius: 99px; background: #25D366; color: #06371a;
   font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1; cursor: pointer; box-shadow: none; text-transform: none; letter-spacing: 0;
 }
-.trj-wa:disabled { opacity: .6; cursor: progress; }
+html[data-modo="classic"] .trabajo-isla .trj-mail {
+  min-height: 44px; padding: 0 18px; border: 1px solid var(--tinta); border-radius: 99px; background: transparent; color: var(--tinta);
+  font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1; cursor: pointer; box-shadow: none; text-transform: none; letter-spacing: 0;
+}
+.trj-wa:disabled, .trj-mail:disabled { opacity: .6; cursor: progress; }
 .trj-enlace { display: inline-flex; align-items: center; min-height: 44px; color: var(--tinta); font-size: 13px; font-weight: 600; text-underline-offset: 3px; }
 html[data-modo="classic"] .trabajo-isla .trj-reportar {
   min-height: 44px; margin-left: auto; padding: 0 2px; border: 0; background: transparent; color: #6b6657;

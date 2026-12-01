@@ -41,26 +41,50 @@
     <section class="trabajo-isla" aria-labelledby="trabajo-titulo">
       <a class="trabajo-volver" href="/">← Volver al inicio</a>
       <h1 class="trabajo-titulo" id="trabajo-titulo">Sección del laburante</h1>
-      <input class="trabajo-buscador" id="trabajo-buscador" type="search" placeholder="Buscá laburo que encaje con vos" aria-label="Buscá laburo que encaje con vos" autocomplete="off">
-      <details class="trabajo-filtros" id="trabajo-filtros">
-        <summary>Más filtros</summary>
-        <div class="trabajo-filtros-botones" id="trabajo-filtros-botones"></div>
-      </details>
-      <h2 class="trabajo-subtitulo">Filtrá por categorías</h2>
-      <nav class="trabajo-migas" id="trabajo-migas" aria-label="Ruta de rubros"></nav>
-      <div class="trabajo-subcategorias" id="trabajo-subcategorias"></div>
-      <div class="trabajo-tarjetero" id="trabajo-tarjetero"></div>
-      <h2 class="trabajo-subtitulo trabajo-deslizar">Deslizá para buscar tu nuevo empleado</h2>
-      <div class="trabajo-estado" id="trabajo-estado" role="status" hidden></div>
-      <p class="trabajo-cargando" id="trabajo-cargando" role="status">Cargando tarjetas…</p>
-      <p class="trabajo-vacio" id="trabajo-vacio" hidden>Todavía no hay tarjetas. ¿Sos el primero? Publicá la tuya.</p>
-      <div class="trabajo-controles">
-        <button type="button" class="trabajo-flecha" id="trabajo-anterior" aria-label="Anterior">↑</button>
-        <span class="trabajo-contador" id="trabajo-contador" aria-hidden="true"></span>
-        <button type="button" class="trabajo-flecha" id="trabajo-siguiente" aria-label="Siguiente">↓</button>
+      <div class="trabajo-pestanas" role="tablist" aria-label="Qué buscás">
+        <button type="button" class="trabajo-pestana" role="tab" id="tab-laburo" aria-selected="true" aria-controls="panel-laburo" tabindex="0">Busco Laburo</button>
+        <button type="button" class="trabajo-pestana" role="tab" id="tab-empleado" aria-selected="false" aria-controls="panel-empleado" tabindex="-1">Busco Empleado</button>
       </div>
-      <h2 class="trabajo-subtitulo" id="trabajo-cta-titulo">Cargá tus datos así alguien puede darte laburo</h2>
-      <button type="button" class="trabajo-publicar" id="trabajo-publicar">Cargar datos</button>
+      <div class="trabajo-panel" role="tabpanel" id="panel-laburo" aria-labelledby="tab-laburo">
+        <input class="trabajo-buscador" id="trabajo-buscador-laburo" type="search" placeholder="Buscá laburo que encaje con vos" aria-label="Buscá laburo que encaje con vos" autocomplete="off">
+        <h2 class="trabajo-subtitulo">Filtrá por categorías</h2>
+        <nav class="trabajo-migas" id="trabajo-migas-laburo" aria-label="Ruta de rubros de los avisos"></nav>
+        <div class="trabajo-subcategorias" id="trabajo-subcategorias-laburo"></div>
+        <div class="trabajo-tarjetero" id="trabajo-tarjetero-laburo"></div>
+        <h2 class="trabajo-subtitulo trabajo-deslizar">Deslizá para buscar tu nuevo laburo</h2>
+        <div class="trabajo-estado" id="trabajo-estado-laburo" role="status" hidden></div>
+        <p class="trabajo-cargando" id="trabajo-cargando-laburo" role="status">Cargando avisos…</p>
+        <p class="trabajo-vacio" id="trabajo-vacio-laburo" hidden>Todavía no hay avisos. Volvé pronto o cargá tus datos para que te encuentren.</p>
+        <div class="trabajo-controles">
+          <button type="button" class="trabajo-flecha" id="trabajo-anterior-laburo" aria-label="Anterior">↑</button>
+          <span class="trabajo-contador" id="trabajo-contador-laburo" aria-hidden="true"></span>
+          <button type="button" class="trabajo-flecha" id="trabajo-siguiente-laburo" aria-label="Siguiente">↓</button>
+        </div>
+        <h2 class="trabajo-subtitulo" id="trabajo-cta-titulo">Cargá tus datos así alguien puede darte laburo</h2>
+        <button type="button" class="trabajo-publicar" id="trabajo-publicar">Cargar datos</button>
+      </div>
+      <div class="trabajo-panel" role="tabpanel" id="panel-empleado" aria-labelledby="tab-empleado" hidden>
+        <input class="trabajo-buscador" id="trabajo-buscador" type="search" placeholder="Buscá a quien necesitás" aria-label="Buscá a quien necesitás" autocomplete="off">
+        <details class="trabajo-filtros" id="trabajo-filtros">
+          <summary>Más filtros</summary>
+          <div class="trabajo-filtros-botones" id="trabajo-filtros-botones"></div>
+        </details>
+        <h2 class="trabajo-subtitulo">Filtrá por categorías</h2>
+        <nav class="trabajo-migas" id="trabajo-migas" aria-label="Ruta de rubros"></nav>
+        <div class="trabajo-subcategorias" id="trabajo-subcategorias"></div>
+        <div class="trabajo-tarjetero" id="trabajo-tarjetero"></div>
+        <h2 class="trabajo-subtitulo trabajo-deslizar">Deslizá para buscar tu nuevo empleado</h2>
+        <div class="trabajo-estado" id="trabajo-estado" role="status" hidden></div>
+        <p class="trabajo-cargando" id="trabajo-cargando" role="status">Cargando tarjetas…</p>
+        <p class="trabajo-vacio" id="trabajo-vacio" hidden>Todavía no hay tarjetas. ¿Sos el primero? Publicá la tuya.</p>
+        <div class="trabajo-controles">
+          <button type="button" class="trabajo-flecha" id="trabajo-anterior" aria-label="Anterior">↑</button>
+          <span class="trabajo-contador" id="trabajo-contador" aria-hidden="true"></span>
+          <button type="button" class="trabajo-flecha" id="trabajo-siguiente" aria-label="Siguiente">↓</button>
+        </div>
+        <h2 class="trabajo-subtitulo" id="trabajo-cta-titulo-empleado">Publicá lo que necesitás</h2>
+        <button type="button" class="trabajo-publicar" id="trabajo-crear-aviso">Crear aviso de empleo</button>
+      </div>
       <p class="trabajo-nota">Cada tarjeta la publica su dueña o dueño. Contactalos directo y cuidate como en cualquier trato entre particulares.</p>
       <noscript><p class="trabajo-noscript">Necesito JavaScript para mostrarte las tarjetas.</p></noscript>
     </section>
