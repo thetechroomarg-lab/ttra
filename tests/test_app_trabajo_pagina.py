@@ -120,3 +120,47 @@ def test_trabajo_js_deduplica_por_id_y_no_reconstruye_los_filtros():
     assert "vistas.has" in js
     assert "actualizarFiltros" in js and 'setAttribute("aria-pressed"' in js
     assert "JORNADAS.includes" in js and "MODALIDADES.includes" in js
+
+
+def test_trabajo_publicar_js_pide_consentimiento_y_valida_pdf():
+    js = _static("trabajo-publicar.js")
+    assert "consentimiento" in js and "application/pdf" in js
+    assert "5000000" in js or "5_000_000" in js
+    assert "Mi teléfono y mi CV quedan públicos. Los puedo borrar cuando quiera." in js
+
+
+def test_trabajo_publicar_js_sin_alert_ni_confirm_ni_innerhtml():
+    js = _static("trabajo-publicar.js")
+    assert not re.search(r"(?<![\w.])(alert|confirm|prompt)\s*\(", js)
+    assert not re.search(r"window\.(alert|confirm|prompt)\b", js)
+    assert "innerHTML" not in js and "outerHTML" not in js and "insertAdjacentHTML" not in js
+
+
+def test_trabajo_publicar_js_no_incluye_audio():
+    js = _static("trabajo-publicar.js")
+    assert "AudioContext" not in js and "new Audio" not in js
+    assert not re.search(r"\bAudio\b", js)
+
+
+def test_trabajo_html_carga_trabajo_publicar_js():
+    html = _static("trabajo.html")
+    assert "/trabajo-publicar.js" in html
+    assert html.index("/trabajo.js") < html.index("/trabajo-publicar.js")
+    assert re.search(r'<script src="/trabajo-publicar\.js" defer>', html)
+
+
+def test_trabajo_publicar_js_no_cierra_con_escape_ni_afuera():
+    js = _static("trabajo-publicar.js")
+    assert '"cancel"' in js and "preventDefault" in js
+    assert "TTRAConfirmar" in js and "¿Salís sin guardar?" in js
+
+
+def test_trabajo_publicar_js_redirige_al_login_con_volver():
+    js = _static("trabajo-publicar.js")
+    assert "/login.html?volver=" in js and "/api/me" in js
+
+
+def test_trabajo_publicar_js_linkedin_obligatorio_salvo_oficios():
+    js = _static("trabajo-publicar.js")
+    for grupo in ("Oficios y construcción", "Hogar y servicios", "Gastronomía", "Tecnología y software"):
+        assert grupo in js
