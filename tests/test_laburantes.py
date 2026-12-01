@@ -218,7 +218,6 @@ def test_crear_guarda_fila_publicada_y_sube_el_cv():
     assert fila["estado"] == "publicada"
     assert fila["cliente_id"] == "c1"
     assert fila["ocultada_por"] is None
-    assert fila["recordatorios_enviados"] == 0
     assert fila["cv_ruta"].endswith(".pdf")
     assert fake.storage.guardados == {fila["cv_ruta"]: PDF}
     assert len(_filas(fake)) == 1
@@ -441,3 +440,82 @@ def test_conteo_otros_ordena_por_frecuencia_e_ignora_vacios():
     tarjetas = [{"otros_texto": "Plomero"}, {"otros_texto": "Albañil"}, {"otros_texto": "Plomero"},
                 {"otros_texto": ""}, {"otros_texto": None}, {}]
     assert lab.conteo_otros(tarjetas) == [("Plomero", 2), ("Albañil", 1)]
+
+
+# ── Vencimiento a los 60 días ──────────────────────────────────────────────
+
+from datetime import datetime, timedelta, timezone
+
+
+def _vence(fake, tid, delta):
+    fake.table("laburantes").update(
+        {"vence_en": (datetime.now(timezone.utc) + delta).isoformat()}).eq("id", tid).execute()
+
+
+def test_crear_pone_vence_en_a_60_dias():
+    fake = _cliente_fake()
+    fila = _crear(fake)
+    assert lab.TARJETA_VIDA_DIAS == 60
+    vence = datetime.fromisoformat(fila["vence_en"])
+    assert abs((vence - datetime.now(timezone.utc)) - timedelta(days=60)) < timedelta(minutes=1)
+
+
+def test_esta_vencida_acepta_z_y_fila_sin_vence_en():
+    ahora = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    assert lab.esta_vencida({"vence_en": "2026-11-30T00:00:00Z"}, ahora) is True
+    assert lab.esta_vencida({"vence_en": "2026-12-02T00:00:00+00:00"}, ahora) is False
+    assert lab.esta_vencida({}, ahora) is False
+    assert lab.esta_vencida({"vence_en": None}, ahora) is False
+
+
+def test_listar_publicas_descarta_vencidas():
+    fake = _cliente_fake()
+    vieja = _crear(fake, "c1")
+    nueva = _crear(fake, "c2")
+    _vence(fake, vieja["id"], timedelta(days=-1))
+    _vence(fake, nueva["id"], timedelta(days=1))
+    ids = [t["id"] for t in lab.listar_publicas(fake)["tarjetas"]]
+    assert ids == [nueva["id"]]
+
+
+def test_obtener_publica_vencida_es_none():
+    fake = _cliente_fake()
+    t = _crear(fake)
+    assert lab.obtener_publica(fake, t["id"]) is not None
+    _vence(fake, t["id"], timedelta(days=-1))
+    assert lab.obtener_publica(fake, t["id"]) is None
+
+
+def test_renovar_vencida_la_deja_visible_y_con_60_dias():
+    fake = _cliente_fake()
+    t = _crear(fake)
+    _vence(fake, t["id"], timedelta(days=-3))
+    fake.table("laburantes").update({"estado": "oculta", "ocultada_por": "sistema"}).eq("id", t["id"]).execute()
+    fila = lab.renovar(fake, t["id"])
+    assert fila["estado"] == "publicada" and fila["ocultada_por"] is None
+    assert abs((datetime.fromisoformat(fila["vence_en"]) - datetime.now(timezone.utc)) - timedelta(days=60)) < timedelta(minutes=1)
+    assert lab.obtener_publica(fake, t["id"]) is not None
+
+
+def test_renovar_de_admin_lanza_moderada():
+    fake = _cliente_fake()
+    t = _crear(fake)
+    lab.cambiar_estado(fake, t["id"], "oculta", "admin")
+    with pytest.raises(lab.TarjetaError, match="moderada"):
+        lab.renovar(fake, t["id"])
+
+
+def test_renovar_sin_fila_lanza_no_encontrada():
+    with pytest.raises(lab.TarjetaError, match="no_encontrada"):
+        lab.renovar(_cliente_fake(), "nada")
+
+
+def test_cambiar_estado_no_toca_recordatorios():
+    fake = _cliente_fake()
+    t = _crear(fake)
+    antes = _filas(fake)[0]
+    lab.cambiar_estado(fake, t["id"], "oculta", "usuario")
+    lab.cambiar_estado(fake, t["id"], "publicada", "usuario")
+    despues = _filas(fake)[0]
+    for col in ("confirmada_en", "recordatorios_enviados", "ultimo_recordatorio_en"):
+        assert despues.get(col) == antes.get(col)

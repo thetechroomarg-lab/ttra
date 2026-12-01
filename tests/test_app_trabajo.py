@@ -331,3 +331,66 @@ def test_tarjeta_ocultada_por_sistema_o_usuario_se_republica(monkeypatch, por):
     lab.cambiar_estado(fake, tid, "oculta", por)
     assert c.post("/api/trabajo/mi-tarjeta/visibilidad", json={"visible": True}).status_code == 200
     assert _estado(fake)["estado"] == "publicada"
+
+
+# ── Vencimiento y renovación ───────────────────────────────────────────────
+
+from datetime import datetime, timedelta, timezone
+
+
+def _vencer(fake, tid):
+    fake.table("laburantes").update(
+        {"vence_en": (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()}).eq("id", tid).execute()
+
+
+def test_contacto_cv_y_reportar_de_vencida_dan_404(monkeypatch):
+    c, fake = entorno_trabajo(monkeypatch)
+    tid = _sembrar(c, fake)
+    _vencer(fake, tid)
+    assert c.post(f"/api/trabajo/tarjetas/{tid}/contacto").status_code == 404
+    assert c.get(f"/api/trabajo/tarjetas/{tid}/cv", follow_redirects=False).status_code == 404
+    assert c.post(f"/api/trabajo/tarjetas/{tid}/reportar", json={"motivo": "x"}).status_code == 404
+    assert c.get("/api/trabajo/tarjetas").json()["tarjetas"] == []
+
+
+def test_mi_tarjeta_incluye_vence_en(monkeypatch):
+    c, fake = entorno_trabajo(monkeypatch)
+    _sembrar(c, fake)
+    assert c.get("/api/trabajo/mi-tarjeta").json()["tarjeta"]["vence_en"]
+
+
+def test_renovar_sin_sesion_401(monkeypatch):
+    c, _ = entorno_trabajo(monkeypatch)
+    assert c.post("/api/trabajo/mi-tarjeta/renovar").status_code == 401
+
+
+def test_renovar_sin_tarjeta_404(monkeypatch):
+    c, fake = entorno_trabajo(monkeypatch)
+    _cliente(fake)
+    iniciar_sesion(c, "c1")
+    assert c.post("/api/trabajo/mi-tarjeta/renovar").status_code == 404
+
+
+def test_renovar_de_admin_403(monkeypatch):
+    c, fake = entorno_trabajo(monkeypatch)
+    tid = _sembrar(c, fake)
+    lab.cambiar_estado(fake, tid, "oculta", "admin")
+    r = c.post("/api/trabajo/mi-tarjeta/renovar")
+    assert r.status_code == 403
+    assert r.json()["error"] == "Esta tarjeta fue ocultada por moderación."
+
+
+def test_renovar_ok(monkeypatch):
+    c, fake = entorno_trabajo(monkeypatch)
+    tid = _sembrar(c, fake)
+    _vencer(fake, tid)
+    assert c.get("/api/trabajo/tarjetas").json()["tarjetas"] == []
+    assert c.post("/api/trabajo/mi-tarjeta/renovar").json() == {"ok": True}
+    assert len(c.get("/api/trabajo/tarjetas").json()["tarjetas"]) == 1
+
+
+def test_los_enlaces_de_mail_ya_no_son_rutas_de_la_api(monkeypatch):
+    c, _ = entorno_trabajo(monkeypatch)
+    for ruta in ("/trabajo/seguir/x", "/trabajo/borrar/x"):
+        assert c.get(ruta).status_code == 404
+        assert c.post(ruta).status_code in (404, 405)

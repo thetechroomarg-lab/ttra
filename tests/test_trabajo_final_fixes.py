@@ -10,7 +10,7 @@ from tests.helpers_trabajo import entorno_trabajo, iniciar_sesion
 from tests.test_app_trabajo import _campos, _cliente, _publicar, _sembrar
 from tests.test_laburantes import PDF, _cliente_fake, _crear
 from web import laburantes as lab
-from web import rutas_trabajo, trabajo_recordatorios as rec, trabajo_tokens as tok
+from web import rutas_trabajo
 
 MIGRACION = Path(__file__).resolve().parent.parent / "supabase" / "migrations" / "20261201_laburantes.sql"
 
@@ -32,7 +32,7 @@ def _tabla_sql(nombre):
 
 
 def _not_null(nombre):
-    return [c for c, d in _tabla_sql(nombre).items() if "not null" in d or "primary key" in d]
+    return [c for c, d in _tabla_sql(nombre).items() if ("not null" in d and "default" not in d) or "primary key" in d]
 
 
 def _checks(nombre):
@@ -53,7 +53,7 @@ def _respeta_contrato(tabla, fila):
 
 
 def test_el_parser_del_contrato_ve_las_columnas_esperadas():
-    assert {"confirmada_en", "recordatorios_enviados", "cliente_id"} <= set(_not_null("laburantes"))
+    assert {"cliente_id", "nombre", "telefono"} <= set(_not_null("laburantes"))
     assert _checks("laburantes")["estado"] == {"publicada", "oculta"}
     assert _checks("laburantes")["ocultada_por"] == {"usuario", "admin", "sistema"}
     assert "motivo" in _not_null("laburantes_reportes")
@@ -64,7 +64,6 @@ def test_crear_respeta_las_columnas_not_null_de_la_migracion():
     _crear(fake)
     fila = fake.table("laburantes").select("*").execute().data[0]
     _respeta_contrato("laburantes", fila)
-    assert fila["confirmada_en"] == fila["creado_en"]
 
 
 def test_reportar_respeta_las_columnas_not_null_de_la_migracion():
@@ -81,75 +80,6 @@ def test_cambiar_estado_respeta_los_checks(estado, por):
     t = _crear(fake)
     lab.cambiar_estado(fake, t["id"], estado, por)
     _respeta_contrato("laburantes", fake.table("laburantes").select("*").execute().data[0])
-
-
-# ── I1: reactivar reinicia el ciclo de recordatorios ───────────────────────
-
-BASE = datetime(2026, 11, 1, 12, 0, tzinfo=timezone.utc)
-
-
-def _oculta_por_el_sistema(fake, tid):
-    fake.table("laburantes").update({
-        "estado": "oculta", "ocultada_por": "sistema", "recordatorios_enviados": 2,
-        "ultimo_recordatorio_en": (BASE + timedelta(days=56)).isoformat(),
-        "confirmada_en": BASE.isoformat(), "creado_en": BASE.isoformat()}).eq("id", tid).execute()
-
-
-def _el_cron_no_la_toca(fake, tid):
-    enviados = []
-    r = rec.enviar_recordatorios(fake, ahora=BASE + timedelta(days=200), base_url="https://x.test",
-                                 enviar=lambda *a, **k: enviados.append(a))
-    fila = fake.table("laburantes").select("*").eq("id", tid).execute().data[0]
-    assert fila["estado"] == "publicada", r
-    assert r["ocultadas"] == 0 and not [e for e in enviados if "oculta" in e[1]]
-
-
-def test_cambiar_estado_publicada_reinicia_confirmacion_y_recordatorios():
-    fake = _cliente_fake()
-    t = _crear(fake)
-    _oculta_por_el_sistema(fake, t["id"])
-    fila = lab.cambiar_estado(fake, t["id"], "publicada", "usuario")
-    assert fila["recordatorios_enviados"] == 0
-    assert fila["confirmada_en"] > BASE.isoformat()
-
-
-def test_reactivar_desde_el_panel_no_la_vuelve_a_ocultar_el_cron(monkeypatch):
-    c, fake = entorno_trabajo(monkeypatch)
-    tid = _sembrar(c, fake)
-    _oculta_por_el_sistema(fake, tid)
-    assert c.post("/api/trabajo/mi-tarjeta/visibilidad", json={"visible": True}).status_code == 200
-    _el_cron_no_la_toca(fake, tid)
-
-
-def test_mostrar_desde_admin_no_la_vuelve_a_ocultar_el_cron(monkeypatch):
-    c, fake = entorno_trabajo(monkeypatch)
-    tid = _sembrar(c, fake)
-    _oculta_por_el_sistema(fake, tid)
-    assert c.post("/admin/clientes/login", json={"password": "clave-admin"}).status_code == 200
-    assert c.post(f"/admin/trabajo/{tid}/mostrar").status_code == 200
-    _el_cron_no_la_toca(fake, tid)
-
-
-def test_enlace_del_mail_no_la_vuelve_a_ocultar_el_cron(monkeypatch):
-    c, fake = entorno_trabajo(monkeypatch)
-    monkeypatch.setenv("SESSION_SECRET", "secreto-de-prueba")
-    tid = _sembrar(c, fake)
-    _oculta_por_el_sistema(fake, tid)
-    assert c.post(f"/trabajo/seguir/{tok.crear_token(tid, 'seguir')}").status_code == 200
-    _el_cron_no_la_toca(fake, tid)
-
-
-def test_el_enlace_del_mail_hace_un_solo_update(monkeypatch):
-    c, fake = entorno_trabajo(monkeypatch)
-    monkeypatch.setenv("SESSION_SECRET", "secreto-de-prueba")
-    tid = _sembrar(c, fake)
-    _oculta_por_el_sistema(fake, tid)
-    tabla = fake.table("laburantes").__class__
-    llamadas = []
-    original = tabla.update
-    monkeypatch.setattr(tabla, "update", lambda self, datos, *a, **k: (llamadas.append(datos), original(self, datos, *a, **k))[1])
-    c.post(f"/trabajo/seguir/{tok.crear_token(tid, 'seguir')}")
-    assert len(llamadas) == 1
 
 
 # ── I2: clave de los límites de uso ────────────────────────────────────────

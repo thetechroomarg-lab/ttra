@@ -32,8 +32,6 @@ Ramas: `main` = producción, `staging` = staging (Railway despliega cada una en 
 | `rutas_trabajo.py` | Rutas de `/trabajo`: API pública, `/api/trabajo/mi-tarjeta`, `/admin/trabajo` y enlaces de los mails. |
 | `trabajo_categorias.py` `trabajo_categorias.json` | Árbol grupo › rubro › especialidad y su validación. |
 | `trabajo_formulario.py` | Preguntas de la planilla del formulario y su validación. |
-| `trabajo_tokens.py` | Tokens firmados (con `SESSION_SECRET`) de los enlaces de los mails de recordatorio. |
-| `trabajo_recordatorios.py` | Recordatorios por mail; se corre con `python -m web.trabajo_recordatorios`. |
 | `paginas_trabajo_admin.py` | Página HTML `/admin/trabajo` (moderación). |
 | `mayoristas.py` | Precios mayoristas. |
 | `interacciones.py` | Tracking de qué mira cada cliente (alimenta el ranking del historial). |
@@ -78,4 +76,4 @@ Los `test_app_landing.py` afirman sobre el **texto** de `landing.js`, no lo ejec
 - La cotización es una sola para todo el sistema: sale de `/data/cotizacion-admin.json` (o del manifest) vía `_cargar_cotizacion_catalogo()` en `web/app.py`; catálogo, envíos, mails y recibos la usan. Al cambiar el dólar hay que actualizar `web/productos.json` y sus archivos hermanos, los outputs en pesos, y dejar `COTIZACION_DOLAR` (solo fallback) igual a la cotización vigente.
 - La app local lee `web/.env`, que apunta a la base de **producción**. Para probar la sección del laburante usá `.venv/bin/python scripts/dev_trabajo_fake.py` (base falsa en memoria, sin mails). Las fotos de fondo se regeneran con `scripts/generar_fondos_trabajo.py`.
 - Los datos de `/trabajo` son públicos por diseño: nunca loguear teléfono ni CV ni sumarlos a respuestas públicas (el teléfono sale solo por el POST de contacto, el CV por enlace firmado).
-- Los enlaces de los mails de recordatorio se firman con `SESSION_SECRET`: rotarla invalida los enlaces pendientes. Despliegue y moderación: `docs/trabajo-despliegue.md`.
+- Despliegue y moderación: `docs/trabajo-despliegue.md`.

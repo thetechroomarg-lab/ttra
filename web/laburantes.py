@@ -3,7 +3,7 @@ import logging
 import re
 import unicodedata
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
 from web.cuentas import normalizar_celular
@@ -19,6 +19,7 @@ OTROS_TEXTO_MAX = 60
 URL_MAX = 300
 CV_MAX_BYTES = 5_000_000
 PAGINA = 30
+TARJETA_VIDA_DIAS = 60
 MOTIVO_MAX = 300
 BUCKET_CV = "cvs-laburantes"
 MOVILIDAD_PROPIA = ("Auto propio", "Moto propia", "Bicicleta")
@@ -148,6 +149,25 @@ def _ahora() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _vence_en(desde=None) -> str:
+    desde = desde or datetime.now(timezone.utc)
+    return (desde + timedelta(days=TARJETA_VIDA_DIAS)).isoformat()
+
+
+def esta_vencida(fila: dict, ahora=None) -> bool:
+    """Una tarjeta vence cuando pasa su `vence_en`; sin ese dato cuenta como vigente."""
+    valor = fila.get("vence_en")
+    if not valor:
+        return False
+    try:
+        vence = datetime.fromisoformat(str(valor).replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    if vence.tzinfo is None:
+        vence = vence.replace(tzinfo=timezone.utc)
+    return vence <= (ahora or datetime.now(timezone.utc))
+
+
 def _sin_tildes(texto) -> str:
     base = unicodedata.normalize("NFKD", str(texto or ""))
     return "".join(c for c in base if not unicodedata.combining(c)).lower()
@@ -184,8 +204,7 @@ def crear(client, cliente_id: str, datos: dict, cv: bytes) -> dict:
     fila = {
         **datos, "id": str(uuid.uuid4()), "cliente_id": cliente_id, "cv_ruta": ruta,
         "estado": "publicada", "ocultada_por": None, "creado_en": ahora,
-        "actualizado_en": ahora, "confirmada_en": ahora,
-        "ultimo_recordatorio_en": None, "recordatorios_enviados": 0,
+        "actualizado_en": ahora, "vence_en": _vence_en(),
     }
     try:
         resp = client.table("laburantes").insert(fila).execute()
@@ -200,8 +219,9 @@ def obtener_de_cliente(client, cliente_id: str):
 
 
 def obtener_publica(client, tarjeta_id: str):
-    return _una(client.table("laburantes").select("*").eq("id", tarjeta_id)
+    fila = _una(client.table("laburantes").select("*").eq("id", tarjeta_id)
                 .eq("estado", "publicada").execute())
+    return None if fila and esta_vencida(fila) else fila
 
 
 def actualizar(client, cliente_id: str, datos: dict, cv):
@@ -229,15 +249,24 @@ def cambiar_estado(client, tarjeta_id: str, estado: str, por: str) -> dict:
     ahora = _ahora()
     cambios = {"estado": estado, "ocultada_por": por if estado == "oculta" else None,
                "actualizado_en": ahora}
-    if estado == "publicada":
-        # Volver a publicar reinicia el ciclo de recordatorios: si no, el
-        # próximo cron la ocultaría de nuevo por la inactividad anterior.
-        cambios["confirmada_en"] = ahora
-        cambios["recordatorios_enviados"] = 0
     fila = _una(client.table("laburantes").update(cambios).eq("id", tarjeta_id).execute())
     if not fila:
         raise TarjetaError("no_encontrada")
     return fila
+
+
+def renovar(client, tarjeta_id: str) -> dict:
+    """Le da 60 días más a la tarjeta; si estaba oculta por el sistema o por la persona, vuelve a publicarse."""
+    fila = _una(client.table("laburantes").select("*").eq("id", tarjeta_id).execute())
+    if not fila:
+        raise TarjetaError("no_encontrada")
+    cambios = {"vence_en": _vence_en(), "actualizado_en": _ahora()}
+    if fila.get("estado") == "oculta":
+        if fila.get("ocultada_por") == "admin":
+            raise TarjetaError("moderada")
+        cambios.update({"estado": "publicada", "ocultada_por": None})
+    actualizada = _una(client.table("laburantes").update(cambios).eq("id", tarjeta_id).execute())
+    return actualizada or {**fila, **cambios}
 
 
 def borrar(client, tarjeta_id: str) -> None:
@@ -283,6 +312,7 @@ def listar_publicas(client, q: str = "", grupo=None, rubro=None, especialidad=No
                     jornada=None, modalidad=None, movilidad_propia: bool = False,
                     pagina: int = 0) -> dict:
     filas = client.table("laburantes").select("*").eq("estado", "publicada").execute().data or []
+    filas = [f for f in filas if not esta_vencida(f)]
     filas = sorted(filas, key=lambda f: f.get("creado_en") or "", reverse=True)
     filtradas = []
     for f in filas:

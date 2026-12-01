@@ -20,9 +20,7 @@ URLs:
     /dev-logout       cierra esa sesión
     /dev-admin        entra al panel como admin (sin clave) y va a /admin/trabajo
     /dev-correos      JSON con los mails que la app "mandó" (quedan capturados)
-    /dev-envejecer    hace que las tarjetas parezcan de hace 30 días
-    /dev-recordatorios  corre python -m web.trabajo_recordatorios (su main()) contra
-                      la base falsa; después mirá /dev-correos
+    /dev-envejecer    vence todas las tarjetas (para ver cómo se renuevan)
 
 Todo lo que empieza con /dev- existe solo en este script y desaparece al cerrarlo.
 """
@@ -71,14 +69,14 @@ def armar():
     import web.supabase_client as supabase_client
     from tests.fakes_supabase import FakeSupabaseClient
     from tests.helpers_trabajo import FakeStorageTrabajo
-    from web import cuentas, email_util, laburantes, trabajo_categorias, trabajo_recordatorios
+    from web import cuentas, email_util, laburantes, trabajo_categorias
     from web.ui_helpers import admin_session_version
 
     fake = FakeSupabaseClient()
     fake.storage = FakeStorageTrabajo()
     fake.correos = []
     appmod.get_client = lambda: fake
-    supabase_client.get_client = lambda: fake  # lo usa python -m web.trabajo_recordatorios
+    supabase_client.get_client = lambda: fake
 
     def _enviar(destinatario, asunto, html, adjuntos=None, reply_to=None):
         fake.correos.append({"para": destinatario, "asunto": asunto, "html": html})
@@ -120,18 +118,14 @@ def armar():
         return JSONResponse(fake.correos)
 
     async def dev_envejecer(request):
-        viejo = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+        ayer = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
         for fila in fake.table("laburantes")._filas:
-            fila["creado_en"] = viejo
-        return JSONResponse({"ok": True, "creado_en": viejo})
-
-    async def dev_recordatorios(request):
-        trabajo_recordatorios.main()
-        return JSONResponse({"correos": len(fake.correos)})
+            fila["vence_en"] = ayer
+        return JSONResponse({"ok": True, "vence_en": ayer})
 
     nuevas = [Route(f"/dev-{n}", f) for n, f in (
         ("login", dev_login), ("logout", dev_logout), ("admin", dev_admin),
-        ("correos", dev_correos), ("envejecer", dev_envejecer), ("recordatorios", dev_recordatorios))]
+        ("correos", dev_correos), ("envejecer", dev_envejecer))]
     for r in nuevas:
         r.es_dev = True
     appmod.app.router.routes[0:0] = nuevas
