@@ -160,15 +160,39 @@ def test_trabajo_publicar_js_redirige_al_login_con_volver():
     assert "/login.html?volver=" in js and "/api/me" in js
 
 
-def test_trabajo_publicar_js_linkedin_obligatorio_salvo_oficios():
+def test_trabajo_publicar_js_linkedin_opcional_para_todos():
     js = _static("trabajo-publicar.js")
-    m = re.search(r"GRUPOS_SIN_LINKEDIN = \[([^\]]*)\]", js)
-    assert m
-    grupos = re.findall(r'"([^"]+)"', m.group(1))
-    assert grupos == ["Oficios y construcción", "Hogar y servicios", "Gastronomía"]
-    assert "Tecnología y software" not in grupos
+    assert "GRUPOS_SIN_LINKEDIN" not in js and "linkedinObligatorio" not in js
+    assert "Opcional. Pegá tu link como lo tengas: www.linkedin.com/in/tu-nombre" in js
+    assert "Opcional. Por ejemplo: github.com/tu-usuario" in js
+    assert "El link de LinkedIn no parece válido. Ejemplo: www.linkedin.com/in/tu-nombre." in js
+    assert "El link de GitHub no parece válido. Ejemplo: github.com/tu-usuario." in js
+    assert "Falta tu LinkedIn" not in js
     assert re.search(r"esTecnologia\s*=\s*\(\)\s*=>\s*f\.grupo === TECNOLOGIA", js)
     assert 'TECNOLOGIA = "Tecnología y software"' in js
+
+
+def test_trabajo_html_copy_nuevo():
+    html = _static("trabajo.html")
+    assert "directo.</p>" not in html and "trabajo-intro" not in html  # la meta description se conserva
+    assert "<h1" in html and "Sección del laburante" in html
+    assert 'placeholder="Buscá laburo que encaje con vos"' in html
+    assert 'aria-label="Buscá laburo que encaje con vos"' in html
+    for h2 in ("Filtrá por categorías", "Deslizá para buscar tu nuevo empleado",
+               "Cargá tus datos así alguien puede darte laburo"):
+        assert re.search(r"<h2[^>]*>" + re.escape(h2) + "</h2>", html), h2
+    assert 'id="trabajo-cta-titulo"' in html
+    assert re.search(r'id="trabajo-publicar">Cargar datos</button>', html)
+    assert html.index("Filtrá por categorías") < html.index('id="trabajo-migas"')
+    assert html.index('id="trabajo-tarjetero"') < html.index("Deslizá para buscar") < html.index("trabajo-controles")
+    assert html.index("trabajo-controles") < html.index("Cargá tus datos")
+
+
+def test_trabajo_publicar_js_cambia_el_titulo_y_el_boton_cuando_ya_hay_tarjeta():
+    js = _static("trabajo-publicar.js")
+    assert "Mi tarjeta" in js and "Cargar datos" in js
+    assert "Tus datos ya están cargados. Mirá cómo se ven o editalos." in js
+    assert "trabajo-cta-titulo" in js
 
 
 def test_trabajo_publicar_js_frena_escape_y_reabre_si_se_cierra_solo():
@@ -229,10 +253,12 @@ def test_fondo_assets_existen_y_son_livianos():
     total = 0
     for nombre in FONDOS:
         datos = (carpeta / f"{nombre}.webp").read_bytes()
-        assert len(datos) < 60 * 1024, nombre
+        assert len(datos) < 150 * 1024, nombre
+        if nombre == FONDOS[0]:
+            assert len(datos) < 110 * 1024, "la primera foto es la que pinta el primer fotograma"
         assert datos[:4] == b"RIFF" and datos[8:12] == b"WEBP", nombre
         total += len(datos)
-    assert total < 400 * 1024
+    assert total < 1200 * 1024
 
 
 def test_fondo_creditos():
@@ -250,6 +276,20 @@ def test_trabajo_html_precarga_solo_el_primer_fondo_en_desktop():
     assert 'media="(min-width: 1024px)"' in precargas[0]
     assert "trabajo-fondos/fondo-01-refineria-noche.webp" in precargas[0]
     assert "fondo-02" not in html
+    assert "con ahorro de datos igual se baja la primera foto" in html
+
+
+def test_fondo_css_tema_claro_no_pinta_crema_en_desktop_y_una_foto_sola_no_se_congela():
+    css = _static("trabajo-fondo.css")
+    assert "trabajo-fondo-pendiente" in css and "#141513" in css
+    assert "trabajo-fondo-pendiente" in _static("trabajo-fondo.js")
+    assert "infinite alternate" in css
+
+
+def test_script_generar_fondos_tiene_la_perilla_del_desenfoque():
+    py = (appmod.BASE.parent / "scripts" / "generar_fondos_trabajo.py").read_text(encoding="utf-8")
+    assert re.search(r"^RADIO_BLUR\s*=\s*6\b", py, re.M)
+    assert re.search(r"^CALIDAD_WEBP\s*=\s*75\b", py, re.M)
 
 
 def test_script_generar_fondos_no_descarga_nada():

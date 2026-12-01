@@ -8,7 +8,6 @@
   const API = "/api/trabajo";
   const OTROS = "Otros";
   const TECNOLOGIA = "Tecnología y software";
-  const GRUPOS_SIN_LINKEDIN = ["Oficios y construcción", "Hogar y servicios", "Gastronomía"];
   const CV_MAX_BYTES = 5000000;
   const URL_MAX = 300;
   const TELEFONO_MAX = 13;
@@ -16,10 +15,14 @@
   const PASOS = 5;
   const CONSENTIMIENTO = "Mi teléfono y mi CV quedan públicos. Los puedo borrar cuando quiera.";
   const ROTULO_PUBLICAR = "Publicar mi tarjeta";
+  const ROTULO_CARGAR = "Cargar datos";
+  const TITULO_SIN_TARJETA = "Cargá tus datos así alguien puede darte laburo";
+  const TITULO_CON_TARJETA = "Tus datos ya están cargados. Mirá cómo se ven o editalos.";
   const ROTULO_MI_TARJETA = "Mi tarjeta";
   const ERROR_RED = "No pude conectarme. Probá de nuevo en un momento.";
 
   const boton = document.getElementById("trabajo-publicar");
+  const titulo = document.getElementById("trabajo-cta-titulo");
   if (!boton) return;
 
   let tarjeta = null;
@@ -60,7 +63,8 @@
   }
 
   function rotuloBoton() {
-    boton.textContent = tarjeta ? ROTULO_MI_TARJETA : ROTULO_PUBLICAR;
+    boton.textContent = tarjeta ? ROTULO_MI_TARJETA : ROTULO_CARGAR;
+    if (titulo) titulo.textContent = tarjeta ? TITULO_CON_TARJETA : TITULO_SIN_TARJETA;
   }
 
   async function cargarMiTarjeta() {
@@ -221,7 +225,6 @@
     panel.bloqueado = () => enviando;
 
     const tocar = () => { sucio = true; };
-    const linkedinObligatorio = () => !GRUPOS_SIN_LINKEDIN.includes(f.grupo);
     const esTecnologia = () => f.grupo === TECNOLOGIA;
 
     function nivel() {
@@ -499,40 +502,47 @@
     }
 
     // ----- Paso 4: perfiles -----
-    function validarEnlace(valor, host) {
+    // Igual que validar_url_perfil del servidor: con o sin esquema, siempre queda https://.
+    // Devuelve el link normalizado o null si no sirve.
+    function normalizarEnlace(valor, host) {
       const texto = valor.trim();
       if (!texto) return null;
-      if (texto.length > URL_MAX || /\s/.test(texto)) return `El link tiene que ser https y de ${host}.`;
+      let resto;
+      if (/^https:\/\//i.test(texto)) resto = texto.slice(8);
+      else if (/^http:\/\//i.test(texto)) resto = texto.slice(7);
+      else if (texto.startsWith("//") || /^[a-z][a-z0-9+.-]*:/i.test(texto.split("/")[0])) return null;
+      else resto = texto;
+      const completa = `https://${resto}`;
+      if (completa.length > URL_MAX || /[\\\s\u0000-\u001f\u007f]/.test(completa)) return null;
+      const inicio = resto.split("/")[0];
+      if (inicio.includes("@") || inicio.includes(":")) return null;
       let url;
-      try { url = new URL(texto); } catch { return `El link tiene que ser https y de ${host}.`; }
-      const hostOk = url.hostname === host || url.hostname.endsWith(`.${host}`);
-      if (url.protocol !== "https:" || !hostOk || url.username || url.password || url.port) return `El link tiene que ser https y de ${host}.`;
-      return null;
+      try { url = new URL(completa); } catch { return null; }
+      const nombre = url.hostname.toLowerCase();
+      if (!(nombre === host || nombre.endsWith(`.${host}`))) return null;
+      if ((url.pathname === "" || url.pathname === "/") && !url.search && !url.hash) return null;
+      const i = resto.indexOf("/");
+      return `https://${resto.slice(0, i < 0 ? resto.length : i).toLowerCase()}${i < 0 ? "" : resto.slice(i)}`;
     }
 
     function pasoPerfiles() {
-      const obligatorio = linkedinObligatorio();
       const ln = campo(f, "linkedin", {
-        id: "tp-linkedin", etiqueta: "LinkedIn", tipo: "url", modo: "url", obligatorio,
-        ayuda: obligatorio ? "Pegá el link de tu perfil, que empieza con https://. Es obligatorio." : "Pegá el link de tu perfil, que empieza con https://. En tu rubro es opcional.",
+        id: "tp-linkedin", etiqueta: "LinkedIn", tipo: "url", modo: "url",
+        ayuda: "Opcional. Pegá tu link como lo tengas: www.linkedin.com/in/tu-nombre",
       });
       panel.cuerpo.append(ln.caja);
       let gh = null;
       if (esTecnologia()) {
-        gh = campo(f, "github", { id: "tp-github", etiqueta: "GitHub", tipo: "url", modo: "url", ayuda: "Opcional. Pegá el link de tu perfil de GitHub, que empieza con https://." });
+        gh = campo(f, "github", { id: "tp-github", etiqueta: "GitHub", tipo: "url", modo: "url", ayuda: "Opcional. Por ejemplo: github.com/tu-usuario" });
         panel.cuerpo.append(gh.caja);
       }
       validar = () => {
         const fallos = [];
-        if (!f.linkedin.trim()) {
-          if (obligatorio) fallos.push({ elemento: ln.entrada, error: ln.error, texto: "Falta tu LinkedIn." });
-        } else {
-          const e = validarEnlace(f.linkedin, "linkedin.com");
-          if (e) fallos.push({ elemento: ln.entrada, error: ln.error, texto: e });
+        if (f.linkedin.trim() && !normalizarEnlace(f.linkedin, "linkedin.com")) {
+          fallos.push({ elemento: ln.entrada, error: ln.error, texto: "El link de LinkedIn no parece válido. Ejemplo: www.linkedin.com/in/tu-nombre." });
         }
-        if (gh) {
-          const e = validarEnlace(f.github, "github.com");
-          if (e) fallos.push({ elemento: gh.entrada, error: gh.error, texto: e });
+        if (gh && f.github.trim() && !normalizarEnlace(f.github, "github.com")) {
+          fallos.push({ elemento: gh.entrada, error: gh.error, texto: "El link de GitHub no parece válido. Ejemplo: github.com/tu-usuario." });
         }
         return chequear(fallos);
       };
@@ -558,8 +568,8 @@
       const limpias = respuestasLimpias();
       const lineas = [
         ["Rubro", rutaTexto(f)], ["Nombre", f.nombre.trim()], ["Zona", f.zona.trim()], ["Descripción", f.descripcion.trim()],
-        ["Teléfono (público)", normalizarTelefono(f.telefono)], ["LinkedIn", f.linkedin.trim()],
-        ["GitHub", esTecnologia() ? f.github.trim() : ""], ["Respuestas de la planilla", String(Object.keys(limpias).length)],
+        ["Teléfono (público)", normalizarTelefono(f.telefono)], ["LinkedIn", normalizarEnlace(f.linkedin, "linkedin.com") || ""],
+        ["GitHub", esTecnologia() ? normalizarEnlace(f.github, "github.com") || "" : ""], ["Respuestas de la planilla", String(Object.keys(limpias).length)],
       ];
       lineas.forEach(([k, v]) => {
         if (!v) return;
@@ -696,8 +706,10 @@
       if (f.rubro) datos.append("rubro", f.rubro);
       if (f.especialidad) datos.append("especialidad", f.especialidad);
       if (f.otros_texto.trim()) datos.append("otros_texto", f.otros_texto.trim());
-      if (f.linkedin.trim()) datos.append("linkedin", f.linkedin.trim());
-      if (esTecnologia() && f.github.trim()) datos.append("github", f.github.trim());
+      const ln = normalizarEnlace(f.linkedin, "linkedin.com");
+      if (ln) datos.append("linkedin", ln);
+      const gh = esTecnologia() ? normalizarEnlace(f.github, "github.com") : null;
+      if (gh) datos.append("github", gh);
       datos.append("perfil", JSON.stringify(respuestasLimpias()));
       datos.append("consentimiento", "true");
       if (f.cv) datos.append("cv", f.cv, f.cv.name);
