@@ -7,6 +7,8 @@
     'fondo-04-siderurgia', 'fondo-05-deposito', 'fondo-06-puerto', 'fondo-07-supermercado',
     'fondo-08-oficina', 'fondo-09-silos-agro', 'fondo-10-gruas-obra'
   ].map(function (n) { return RUTA + n + '.webp'; });
+  // Velo extra por foto (0 a .3): las claras necesitan más para que el encabezado se lea. Mismo orden que ARCHIVOS.
+  var EXTRA = [0, 0.05, 0.08, 0, 0, 0.12, 0, 0, 0.04, 0];
   var INTERVALO = 12000;
   var FUNDIDO = 1900;
 
@@ -54,11 +56,13 @@
       timer: 0, ocio: 0, limpiezas: [], alCargar: null, indiceCarga: 0
     };
     sesion = s;
+    raiz.classList.add('trabajo-fondo-pendiente');
 
     function crearCapa(url) {
       var capa = document.createElement('div');
       capa.className = 'trabajo-fondo__capa';
       capa.style.backgroundImage = 'url("' + url + '")';
+      capa.style.setProperty('--extra', String(EXTRA[ARCHIVOS.indexOf(url)] || 0));
       contenedor.appendChild(capa);
       s.capas.push(capa);
       return capa;
@@ -70,6 +74,7 @@
       if (s.modo === 'animado') capa.classList.add('trabajo-fondo__capa--viva');
       capa.classList.add('trabajo-fondo__capa--visible');
       raiz.classList.add('trabajo-fondo-activo');
+      raiz.classList.remove('trabajo-fondo-pendiente');
     }
     function apagar(capa) {
       capa.classList.remove('trabajo-fondo__capa--visible');
@@ -108,7 +113,7 @@
       function siguiente() {
         s.ocio = 0;
         if (!s.vivo) return;
-        if (s.indiceCarga >= ARCHIVOS.length) return;
+        if (s.indiceCarga >= ARCHIVOS.length) { if (s.activa < 0) raiz.classList.remove('trabajo-fondo-pendiente'); return; }
         var url = ARCHIVOS[s.indiceCarga++];
         cargar(url).then(function () {
           if (!s.vivo) return;
@@ -131,7 +136,8 @@
       capa.getBoundingClientRect(); // fija el estado inicial para que el fundido corra
       encender(capa);
       alCambiarVisibilidad();
-    }, function () { /* sin primera foto, queda el fondo oscuro de siempre */ });
+    }, function () { if (s.modo === 'estatico') raiz.classList.remove('trabajo-fondo-pendiente'); });
+
 
     if (modo === 'animado') {
       if (document.readyState === 'complete') cargarResto();
@@ -152,7 +158,7 @@
     s.limpiezas.forEach(function (f) { f(); });
     while (contenedor.firstChild) contenedor.removeChild(contenedor.firstChild);
     contenedor.classList.remove('trabajo-fondo--pausado');
-    raiz.classList.remove('trabajo-fondo-activo');
+    raiz.classList.remove('trabajo-fondo-activo', 'trabajo-fondo-pendiente');
   }
 
   function evaluar() {

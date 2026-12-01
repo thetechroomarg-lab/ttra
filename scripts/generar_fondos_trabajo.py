@@ -25,7 +25,10 @@ FOTOS = (
     ("19660456", "gruas-obra"),
 )
 ANCHO = 1600
-RADIO_DESENFOQUE = 18
+# Única perilla para graduar cuánto se desenfocan las fotos (radio del desenfoque gaussiano, en píxeles a 1600 px de ancho):
+# más chico = escena más reconocible, más grande = más abstracta. El desenfoque queda cocinado en el archivo.
+RADIO_BLUR = 6
+CALIDAD_WEBP = 75
 SATURACION = 1.08
 
 
@@ -35,10 +38,10 @@ def hornear(origen, salida):
     for n, (id_foto, nombre) in enumerate(FOTOS, 1):
         im = Image.open(os.path.join(origen, f"pexels-{id_foto}.jpg")).convert("RGB")
         alto = round(im.height * ANCHO / im.width)
-        im = im.resize((ANCHO, alto), Image.LANCZOS).filter(ImageFilter.GaussianBlur(radius=RADIO_DESENFOQUE))
+        im = im.resize((ANCHO, alto), Image.LANCZOS).filter(ImageFilter.GaussianBlur(radius=RADIO_BLUR))
         im = ImageEnhance.Color(im).enhance(SATURACION)
         ruta = os.path.join(salida, f"fondo-{n:02d}-{nombre}.webp")
-        im.save(ruta, "WEBP", quality=72, method=6)
+        im.save(ruta, "WEBP", quality=CALIDAD_WEBP, method=6)
         peso = os.path.getsize(ruta)
         total += peso
         print(f"{os.path.basename(ruta)}  {im.size[0]}x{im.size[1]}  {peso / 1024:.1f} KB")
