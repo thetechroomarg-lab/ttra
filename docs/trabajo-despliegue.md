@@ -21,7 +21,7 @@ Una bolsa de trabajo dentro del sitio: cada cliente con cuenta puede publicar **
    - `SESSION_SECRET`: ya existe. Firma los enlaces de los mails; si la cambiás, los enlaces ya enviados dejan de andar.
    - `RESEND_API_KEY`: ya existe (mails de reporte y recordatorios).
    - `TRABAJO_AVISO_EMAIL`: opcional. A dónde llegan los avisos de reportes. Si no está, usa `thetechroomarg@gmail.com`.
-   **Orden importante:** si el código sale antes que la migración, `/trabajo` y sus APIs dan error 500 (faltan las tablas y el bucket). Como staging y producción comparten base, las tablas tienen que existir antes de desplegar cualquiera de los dos.
+   **Orden importante:** si el código sale antes que la migración, la página `/trabajo` carga (es un archivo estático) pero las APIs `/api/trabajo/*` dan error 500 (faltan las tablas y el bucket): se ve "No pude cargar las tarjetas…" y publicar falla. Como staging y producción comparten base, las tablas tienen que existir antes de desplegar cualquiera de los dos.
 3. Desplegar como siempre (rama a `staging`, probar, y recién ahí `main`). Nada de push sin que lo pidas.
 
 ## Recordatorios por mail
@@ -32,17 +32,17 @@ Cada 28 días se le pregunta a la persona si sigue buscando (con botones "seguir
 python -m web.trabajo_recordatorios
 ```
 
-Es seguro correrlo de más: solo actúa sobre las tarjetas que ya les toca.
+Correrlo una segunda vez después de la primera es seguro: cada envío exitoso anota `recordatorios_enviados` y `ultimo_recordatorio_en`, así que dentro del intervalo no manda nada de nuevo. Lo que **no** es seguro es correrlo al mismo tiempo desde dos lugares (ver abajo).
 
 **Programación: todavía no está hecha.**
 
-**IMPORTANTE: programarlo en UN solo ambiente (producción).** Staging comparte base y mails con producción. Si el comando corre también desde staging, o a mano además de la corrida programada, son dos corridas contra los mismos datos y la misma gente recibe el mail dos veces. No hay ningún lock entre corridas.
+**IMPORTANTE: programarlo en UN solo ambiente (producción).** Staging comparte base y mails con producción. Corridas una detrás de otra no duplican nada, pero dos corridas **superpuestas** (staging y producción a la vez, o dos instancias al mismo tiempo) pueden mandar el mismo mail dos veces a la misma gente: no hay ningún lock entre corridas.
 
-La única rutina automática documentada es la del mailing semanal (`.claude/skills/mailing/SKILL.md`): corre en la nube con la skill `schedule` y habla con el sitio ya desplegado por su API de admin por HTTP. Ninguna rutina existente corre un script directamente contra Supabase, así que `python -m web.trabajo_recordatorios` necesita `SUPABASE_*`, `SESSION_SECRET` y `RESEND_API_KEY` en el entorno donde corra. Opciones reales:
+La única rutina automática documentada es la del mailing semanal (`.claude/skills/mailing/SKILL.md`): corre en la nube con la skill `schedule` y ejecuta scripts que usan `SUPABASE_URL`, `SUPABASE_SERVICE_KEY` y `RESEND_API_KEY` (cargadas a mano en Environments de claude.ai) y también leen la API pública del sitio. Es decir, esa vía ya existe con variables de producción en la nube; para este comando haría falta lo mismo (`SUPABASE_*`, `SESSION_SECRET`, `RESEND_API_KEY`) en el entorno donde corra. Opciones reales:
 
 - Un cron de Railway **solo en el proyecto/entorno de producción**, con las variables de producción, comando `python -m web.trabajo_recordatorios`, una vez al día.
 - A mano: `railway ssh` al servicio de producción y correr el comando.
-- Una rutina con la skill `schedule`, solo si ese entorno tiene las variables de arriba (ver el pendiente de exponerlo como POST de admin).
+- Una rutina con la skill `schedule`, cargando esas variables en su entorno (ver el pendiente de exponerlo como POST de admin para no necesitar variables de producción).
 
 Hasta que se programe, correrlo a mano cada tanto. No se rompe nada si se atrasa: simplemente los avisos salen más tarde.
 
@@ -102,7 +102,7 @@ Por orden de importancia:
 1. **Programar la corrida diaria** de `python -m web.trabajo_recordatorios` (ver arriba).
 2. **Probado solo con mouse emulado, nunca con dedo real.** El escenario del tarjetero (unos 500 px en celulares) captura el deslizamiento vertical: con el dedo encima, gira las tarjetas en vez de hacer scroll de la página. Probar en un celular real; el teclado numérico del teléfono tampoco se verificó en dispositivo, y el autocompletado de Chrome con prefijo `0351` da 11 dígitos y error.
 3. **No verificado contra la base real** ni el envío real de mails: todo se probó con base y mails falsos.
-4. El panel `/admin/trabajo` (`laburantes.listar_admin` y los reportes sin resolver) y la lista pública leen con `select("*")` sin paginar, y PostgREST corta en 1000 filas: sin problema con cientos de tarjetas. El cron solo lee las tarjetas `publicada`, también con `select("*")`.
+4. El panel `/admin/trabajo` (`laburantes.listar_admin` y los reportes sin resolver) y la lista pública leen con `select("*")` sin paginar, y PostgREST corta en 1000 filas: sin problema con cientos de tarjetas. El cron solo lee las tarjetas `publicada`, también con `select("*")`: el tope de 1000 filas también le aplica, y pasadas 1000 tarjetas publicadas algunas nunca recibirían recordatorio.
 5. Pendiente a futuro: exponer el recordatorio como un POST de admin (como hace el mailing) para poder programarlo con la skill `schedule` sin variables de producción.
 6. Si dos personas publican a la vez desde la misma cuenta, el segundo intento puede dar error crudo en vez de "ya tenés una tarjeta".
 7. `dialogo-confirmar.js` (diálogo compartido en todo el sitio) se puede cerrar con un segundo Escape; el diálogo de Reportar, al cerrarse, deja el foco en la página.
@@ -112,13 +112,12 @@ Por orden de importancia:
 11. El mail de motivo de reporte no tiene tope de largo y el cron no tiene lock si se corren dos a la vez.
 12. `await request.form()` carga todo el multipart en memoria antes de chequear el tope de 5 MB del CV.
 13. Si falla la creación del enlace firmado del CV, la API responde 500.
-14. Las páginas de confirmación de los enlaces de los mails no fijan `Referrer-Policy`.
-15. Las 10 capas del fondo pueden quedar decodificadas (~6,8 MB cada una) en máquinas modestas.
+14. Las 10 capas del fondo pueden quedar decodificadas (~6,8 MB cada una, 1600×1067×4 bytes; la 07 ~5,7 MB) en máquinas modestas.
 
 ## Cómo deshacer u ocultar la función
 
 - Sacar el módulo del home: borrar la sección `#ttra-laburante` de `web/static/index.html` (y, si querés, los dos scripts/estilos `trabajo-home`). Hace falta un redeploy para que se note.
 - Si el cron de recordatorios está programado, hay que frenarlo también.
 - La página `/trabajo` sigue pública y accesible por URL (y por buscadores) aunque saques el módulo del home.
-- Vaciar `/trabajo` sin deploy: ocultar **todas** las tarjetas desde `/admin/trabajo` (o borrarlas). Es la única forma sin desplegar.
+- Vaciar `/trabajo` sin deploy: la forma más simple es ocultar **todas** las tarjetas desde `/admin/trabajo` (o borrarlas); también se puede editar `estado` directo en la base.
 - Las tablas y el bucket pueden quedar; no molestan.
