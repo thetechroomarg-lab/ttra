@@ -92,6 +92,7 @@ def guardar_pedido(
     lng=None,
     piso_entrega=None,
     depto_entrega=None,
+    envio_pendiente_cotizacion=False,
 ):
     fecha_iso = fecha_entrega.isoformat() if fecha_entrega else None
     detalle = _normalizar_detalles(detalle)
@@ -134,6 +135,7 @@ def guardar_pedido(
                 "direccion_entrega": direccion_entrega or pendiente.get("direccion_entrega"),
                 "lat": lat if lat is not None else pendiente.get("lat"),
                 "lng": lng if lng is not None else pendiente.get("lng"),
+                "envio_pendiente_cotizacion": envio_pendiente_cotizacion,
             }
             client.table("pedidos").update(actualizado).eq("id", pendiente["id"]).execute()
             return ganancia_servicio.capturar_al_crear(client, {**pendiente, **actualizado})
@@ -155,6 +157,7 @@ def guardar_pedido(
         "lng": lng,
         "piso_entrega": piso_entrega or None,
         "depto_entrega": depto_entrega or None,
+        "envio_pendiente_cotizacion": bool(envio_pendiente_cotizacion),
     }
     client.table("pedidos").insert(fila).execute()
     return ganancia_servicio.capturar_al_crear(client, fila)

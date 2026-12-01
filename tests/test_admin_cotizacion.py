@@ -134,9 +134,11 @@ def test_admin_tiene_acceso_desde_ambos_paneles(contexto, monkeypatch):
         assert 'href="#cotizacion"' in respuesta.text
 
 
-def test_panel_admin_maneja_sesion_vencida_al_guardar(contexto):
+def test_panel_admin_maneja_sesion_vencida_al_guardar(contexto, monkeypatch):
     # Con la sesión vencida el POST da 401 y no se guarda nada: el panel tiene
     # que avisarlo y volver al login, no dejar un texto chico que pase inadvertido.
+    from tests.fakes_supabase import FakeSupabaseClient
+    monkeypatch.setattr(appmod, "get_client", lambda: FakeSupabaseClient())
     c, _ = contexto
     ingresar(c)
     html = c.get("/admin/clientes").text
