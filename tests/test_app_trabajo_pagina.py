@@ -182,3 +182,15 @@ def test_trabajo_publicar_js_bloquea_cerrar_mientras_envia_y_ofrece_ingresar():
     js = _static("trabajo-publicar.js")
     assert "bloqueado" in js and 'aria-disabled' in js
     assert "sesion = false" in js and '"Ingresar"' in js
+
+
+def test_trabajo_publicar_js_telefono_numerico():
+    js = _static("trabajo-publicar.js")
+    assert 'inputMode = "numeric"' in js and 'type: "tel"' in js
+    assert '"tel-national"' in js and "[0-9]*" in js
+    assert "beforeinput" in js and '"paste"' in js and '"drop"' in js
+    assert re.search(r"replace\(/\\D/g,\s*\"\"\)", js)
+    assert "Solo números, sin 0 ni 15. Se usa para el botón de WhatsApp: lo ve quien lo toque." in js
+    assert "Poné el código de área y el número, sin 0 ni 15. Ejemplo: 3513017015." in js
+    assert "TELEFONO_MAX = 13" in js
+    assert 'startsWith("549")' in js and 'startsWith("54")' in js

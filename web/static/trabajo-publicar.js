@@ -11,6 +11,8 @@
   const GRUPOS_SIN_LINKEDIN = ["Oficios y construcción", "Hogar y servicios", "Gastronomía"];
   const CV_MAX_BYTES = 5000000;
   const URL_MAX = 300;
+  const TELEFONO_MAX = 13;
+  const ERROR_TELEFONO = "Poné el código de área y el número, sin 0 ni 15. Ejemplo: 3513017015.";
   const PASOS = 5;
   const CONSENTIMIENTO = "Mi teléfono y mi CV quedan públicos. Los puedo borrar cuando quiera.";
   const ROTULO_PUBLICAR = "Publicar mi tarjeta";
@@ -97,6 +99,16 @@
     if (r.estado === 401) { irAlLogin(); return false; }
     if (sesion !== true) { await window.TTRAAviso({ titulo: "No pude abrir tu tarjeta", texto: mensajeDe(r, "Probá de nuevo en un momento.") }); return false; }
     return true;
+  }
+
+  const soloDigitos = (valor) => String(valor || "").replace(/\D/g, "").slice(0, TELEFONO_MAX);
+
+  // Igual que normalizar_celular del servidor: saca 549 (13 dígitos) o 54 (12).
+  function normalizarTelefono(valor) {
+    let d = String(valor || "").replace(/\D/g, "");
+    if (d.startsWith("549") && d.length === 13) d = d.slice(3);
+    else if (d.startsWith("54") && d.length === 12) d = d.slice(2);
+    return d;
   }
 
   function rutaTexto(d) {
@@ -189,14 +201,14 @@
     const perfil = t.perfil && typeof t.perfil === "object" ? JSON.parse(JSON.stringify(t.perfil)) : {};
     return {
       grupo: t.grupo || "", rubro: t.rubro || "", especialidad: t.especialidad || "", otros_texto: t.otros_texto || "",
-      nombre: t.nombre || prefill.nombre || "", telefono: prefill.telefono || "", zona: t.zona || "", descripcion: t.descripcion || "",
+      nombre: t.nombre || prefill.nombre || "", telefono: soloDigitos(prefill.telefono), zona: t.zona || "", descripcion: t.descripcion || "",
       linkedin: t.linkedin || "", github: t.github || "", respuestas: perfil, consentimiento: false, cv: null,
     };
   }
 
   function mostrarFormulario(panel, editando) {
     const f = datosIniciales(editando);
-    if (editando && tarjeta && tarjeta.telefono) f.telefono = tarjeta.telefono;
+    if (editando && tarjeta && tarjeta.telefono) f.telefono = soloDigitos(tarjeta.telefono);
     const secciones = [...new Set(preguntas.map((p) => p.seccion))];
     let paso = 1;
     let sub = 0;
@@ -252,7 +264,7 @@
     }
 
     // Campo de texto con etiqueta, ayuda, contador y error en línea.
-    function campo(objeto, clave, { id, etiqueta, ayuda, max, tipo = "text", multilinea, obligatorio, modo, autocompletar }) {
+    function campo(objeto, clave, { id, etiqueta, ayuda, max, tipo = "text", multilinea, obligatorio, modo, autocompletar, digitos }) {
       const caja = el("div", "tp-campo");
       const rotulo = el("label", "tp-rotulo", obligatorio ? `${etiqueta} (obligatorio)` : etiqueta);
       rotulo.htmlFor = id;
@@ -261,9 +273,37 @@
       if (multilinea) entrada.rows = 4;
       entrada.id = id;
       entrada.value = objeto[clave] || "";
-      if (max) entrada.maxLength = max;
+      if (max && !digitos) entrada.maxLength = max;
       if (modo) entrada.inputMode = modo;
       if (autocompletar) entrada.autocomplete = autocompletar;
+      if (digitos) {
+        entrada.inputMode = "numeric";
+        entrada.pattern = "[0-9]*";
+        entrada.maxLength = TELEFONO_MAX;
+        entrada.value = soloDigitos(objeto[clave]);
+        objeto[clave] = entrada.value;
+        // Deja pasar solo dígitos; pegar y soltar se limpian aparte.
+        entrada.addEventListener("beforeinput", (e) => {
+          if (e.inputType === "insertText" && e.data && /\D/.test(e.data)) e.preventDefault();
+        });
+        const insertar = (texto) => {
+          const limpio = soloDigitos(texto);
+          if (limpio) entrada.setRangeText(limpio, entrada.selectionStart, entrada.selectionEnd, "end");
+          entrada.dispatchEvent(new Event("input", { bubbles: true }));
+        };
+        entrada.addEventListener("paste", (e) => { e.preventDefault(); insertar(e.clipboardData && e.clipboardData.getData("text")); });
+        entrada.addEventListener("drop", (e) => { e.preventDefault(); insertar(e.dataTransfer && e.dataTransfer.getData("text")); });
+        entrada.addEventListener("input", () => {
+          const pos = entrada.selectionStart ?? entrada.value.length;
+          const antes = entrada.value.slice(0, pos).replace(/\D/g, "").length;
+          const limpio = soloDigitos(entrada.value);
+          if (limpio !== entrada.value) {
+            entrada.value = limpio;
+            const nueva = Math.min(antes, limpio.length);
+            entrada.setSelectionRange(nueva, nueva);
+          }
+        }, true);
+      }
       caja.append(rotulo);
       if (ayuda) {
         const a = el("p", "tp-ayuda", ayuda);
@@ -339,14 +379,14 @@
     // ----- Paso 2: datos -----
     function pasoDatos() {
       const nombre = campo(f, "nombre", { id: "tp-nombre", etiqueta: "Nombre", max: 80, obligatorio: true, autocompletar: "name" });
-      const tel = campo(f, "telefono", { id: "tp-telefono", etiqueta: "Teléfono", ayuda: "Se usa para el botón de WhatsApp. Lo ve quien toque ese botón.", tipo: "tel", modo: "tel", obligatorio: true, autocompletar: "tel" });
+      const tel = campo(f, "telefono", { id: "tp-telefono", etiqueta: "Teléfono", ayuda: "Solo números, sin 0 ni 15. Se usa para el botón de WhatsApp: lo ve quien lo toque.", type: "tel", tipo: "tel", modo: "numeric", digitos: true, obligatorio: true, autocompletar: "tel-national" });
       const zona = campo(f, "zona", { id: "tp-zona", etiqueta: "Zona", ayuda: "Barrio o ciudad", max: 80, obligatorio: true });
       const desc = campo(f, "descripcion", { id: "tp-descripcion", etiqueta: "Descripción", ayuda: "Contá qué sabés hacer y qué buscás.", max: 400, multilinea: true, obligatorio: true });
       panel.cuerpo.append(nombre.caja, tel.caja, zona.caja, desc.caja);
       validar = () => {
         const fallos = [];
         if (!f.nombre.trim()) fallos.push({ elemento: nombre.entrada, error: nombre.error, texto: "Falta tu nombre." });
-        if (f.telefono.replace(/\D/g, "").length < 10) fallos.push({ elemento: tel.entrada, error: tel.error, texto: "El celular tiene que tener 10 dígitos, con código de área." });
+        if (normalizarTelefono(f.telefono).length !== 10) fallos.push({ elemento: tel.entrada, error: tel.error, texto: ERROR_TELEFONO });
         if (!f.zona.trim()) fallos.push({ elemento: zona.entrada, error: zona.error, texto: "Falta tu zona." });
         if (!f.descripcion.trim()) fallos.push({ elemento: desc.entrada, error: desc.error, texto: "Contá algo sobre vos." });
         return chequear(fallos);
@@ -518,7 +558,7 @@
       const limpias = respuestasLimpias();
       const lineas = [
         ["Rubro", rutaTexto(f)], ["Nombre", f.nombre.trim()], ["Zona", f.zona.trim()], ["Descripción", f.descripcion.trim()],
-        ["Teléfono (público)", f.telefono.trim()], ["LinkedIn", f.linkedin.trim()],
+        ["Teléfono (público)", normalizarTelefono(f.telefono)], ["LinkedIn", f.linkedin.trim()],
         ["GitHub", esTecnologia() ? f.github.trim() : ""], ["Respuestas de la planilla", String(Object.keys(limpias).length)],
       ];
       lineas.forEach(([k, v]) => {
@@ -649,7 +689,7 @@
       sig.textContent = editando ? "Guardando…" : "Publicando…";
       const datos = new FormData();
       datos.append("nombre", f.nombre.trim());
-      datos.append("telefono", f.telefono.trim());
+      datos.append("telefono", normalizarTelefono(f.telefono));
       datos.append("zona", f.zona.trim());
       datos.append("descripcion", f.descripcion.trim());
       datos.append("grupo", f.grupo);
