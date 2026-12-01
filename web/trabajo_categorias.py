@@ -10,7 +10,6 @@ ARBOL_PATH = Path(__file__).parent / "trabajo_categorias.json"
 
 TECNOLOGIA = "Tecnología y software"
 OTROS = "Otros"
-GRUPOS_SIN_LINKEDIN = {"Oficios y construcción", "Hogar y servicios", "Gastronomía"}
 
 
 class CategoriaInvalida(ValueError):
@@ -24,10 +23,6 @@ def cargar_arbol() -> list[dict]:
 
 def es_tecnologia(grupo: str) -> bool:
     return grupo == TECNOLOGIA
-
-
-def linkedin_obligatorio(grupo: str) -> bool:
-    return grupo not in GRUPOS_SIN_LINKEDIN
 
 
 def _texto_otros(otros_texto: str | None) -> str:

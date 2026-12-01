@@ -35,35 +35,68 @@ def _gastronomia(**extra):
 
 @pytest.mark.parametrize("url", [
     "javascript:alert(1)",
-    "http://www.linkedin.com/in/x",
+    "data:text/html,x",
+    "mailto:a@b.com",
+    "ftp://linkedin.com/in/x",
+    "file:///etc/passwd",
+    "//linkedin.com/in/x",
     "https://linkedin.com.evil.com/in/x",
+    "linkedin.com.evil.com/in/x",
+    "evil.com/linkedin.com",
     "https://evil.com/linkedin.com",
     "https://evil.com@linkedin.com/in/x",
+    "linkedin.com@evil.com",
     "https://user:pass@linkedin.com/in/x",
     "https://evil.com\\@linkedin.com/in/x",
+    "evil.com\\@linkedin.com",
     "https://linkedin.com/in/a b",
+    "www.linkedin.com/in/x y",
     "https://linkedin.com/in/a\tb",
     "https://linkedin.com/in/a\nb",
     "https://linkedin.com:8443/in/x",
+    "www.linkedin.com:8443/in/x",
     "https://linkedin.com:abc/in/x",
+    "www.linkedin.com",
+    "https://www.linkedin.com/",
     "",
     None,
     5,
 ])
 def test_url_de_perfil_rechaza_javascript_y_hosts_ajenos(url):
-    with pytest.raises(lab.TarjetaError):
+    with pytest.raises(lab.TarjetaError) as e:
         lab.validar_url_perfil(url, "linkedin.com")
+    assert "linkedin.com" in str(e.value)
 
 
-def test_url_de_perfil_acepta_www_y_subdominio_pais():
-    for url in ("https://www.linkedin.com/in/x", "https://ar.linkedin.com/in/x",
-                "https://linkedin.com/in/x"):
-        assert lab.validar_url_perfil("  " + url + " ", "linkedin.com") == url
+@pytest.mark.parametrize("entrada,esperado", [
+    ("www.linkedin.com/nombre", "https://www.linkedin.com/nombre"),
+    ("linkedin.com/in/x", "https://linkedin.com/in/x"),
+    ("ar.linkedin.com/in/x", "https://ar.linkedin.com/in/x"),
+    ("http://www.linkedin.com/in/x", "https://www.linkedin.com/in/x"),
+    ("HTTPS://www.linkedin.com/in/x", "https://www.linkedin.com/in/x"),
+    ("https://www.linkedin.com/in/x", "https://www.linkedin.com/in/x"),
+    ("  www.linkedin.com/in/x  ", "https://www.linkedin.com/in/x"),
+    ("LinkedIn.com/in/Ana", "https://linkedin.com/in/Ana"),
+])
+def test_url_de_perfil_acepta_con_o_sin_https_y_normaliza(entrada, esperado):
+    assert lab.validar_url_perfil(entrada, "linkedin.com") == esperado
 
 
-def test_url_de_perfil_rechaza_mas_de_300_caracteres():
+def test_url_de_github_acepta_sin_https():
+    assert lab.validar_url_perfil("github.com/usuario/repo", "github.com") == \
+        "https://github.com/usuario/repo"
+    with pytest.raises(lab.TarjetaError) as e:
+        lab.validar_url_perfil("www.linkedin.com/in/x", "github.com")
+    assert "github.com" in str(e.value)
+
+
+def test_url_de_perfil_tope_de_300_caracteres_despues_de_normalizar():
+    ok = "linkedin.com/in/" + "a" * 276   # https:// + 292 = 300
+    assert len(lab.validar_url_perfil(ok, "linkedin.com")) == 300
     with pytest.raises(lab.TarjetaError):
-        lab.validar_url_perfil("https://linkedin.com/in/" + "a" * 300, "linkedin.com")
+        lab.validar_url_perfil(ok + "a", "linkedin.com")
+    with pytest.raises(lab.TarjetaError):
+        lab.validar_url_perfil("http://" + ok + "a", "linkedin.com")
 
 
 def test_validar_datos_exige_consentimiento():
@@ -79,13 +112,26 @@ def test_validar_datos_telefono_se_normaliza_a_10_digitos():
         lab.validar_datos(_datos(telefono="12345"))
 
 
-def test_linkedin_es_opcional_en_gastronomia_y_obligatorio_en_ventas():
-    assert lab.validar_datos(_gastronomia(linkedin=""))["linkedin"] is None
-    ventas = dict(grupo="Ventas y atención al cliente", rubro="Vendedor de mostrador",
-                  especialidad="Indumentaria")
-    with pytest.raises(lab.TarjetaError):
-        lab.validar_datos(_datos(linkedin="", **ventas))
-    assert lab.validar_datos(_datos(**ventas))["linkedin"] == LINKEDIN
+def test_linkedin_es_opcional_en_todos_los_grupos():
+    for extra in (dict(linkedin=""), dict(linkedin=None), dict(linkedin="   ")):
+        assert lab.validar_datos(_gastronomia(**extra))["linkedin"] is None
+        assert lab.validar_datos(_datos(**extra))["linkedin"] is None
+
+
+def test_tarjeta_de_ventas_se_crea_sin_linkedin():
+    fake = _cliente_fake()
+    datos = _datos(grupo="Ventas y atención al cliente", rubro="Vendedor de mostrador",
+                   especialidad="Indumentaria", linkedin="")
+    fila = lab.crear(fake, "c1", lab.validar_datos(datos), PDF)
+    assert fila["linkedin"] is None
+
+
+def test_crear_guarda_los_links_normalizados_a_https():
+    fake = _cliente_fake()
+    datos = _datos(linkedin="www.linkedin.com/nombre", github="http://github.com/ana/repo")
+    fila = lab.crear(fake, "c1", lab.validar_datos(datos), PDF)
+    assert fila["linkedin"] == "https://www.linkedin.com/nombre"
+    assert fila["github"] == "https://github.com/ana/repo"
 
 
 def test_github_se_descarta_fuera_de_tecnologia():

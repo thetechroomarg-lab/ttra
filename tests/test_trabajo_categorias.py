@@ -65,11 +65,9 @@ def test_validar_ruta_rechaza_grupo_inexistente_y_especialidad_ajena_o_faltante(
         tc.validar_ruta("Oficios y construcción", "Carpintería", None, None)
 
 
-def test_linkedin_obligatorio_salvo_oficios_hogar_y_gastronomia():
-    for g in ("Oficios y construcción", "Hogar y servicios", "Gastronomía"):
-        assert tc.linkedin_obligatorio(g) is False
-    assert tc.linkedin_obligatorio("Educación") is True
-    assert tc.linkedin_obligatorio("Otros") is True
+def test_linkedin_ya_no_es_una_regla_de_categorias():
+    assert not hasattr(tc, "linkedin_obligatorio")
+    assert not hasattr(tc, "GRUPOS_SIN_LINKEDIN")
 
 
 def test_es_tecnologia_solo_para_el_grupo_de_software():

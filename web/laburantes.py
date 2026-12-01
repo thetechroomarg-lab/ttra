@@ -1,5 +1,6 @@
 """Tarjetas de la sección del laburante: validación de lo que carga cada persona."""
 import logging
+import re
 import unicodedata
 import uuid
 from datetime import datetime, timezone
@@ -7,7 +8,7 @@ from urllib.parse import urlsplit
 
 from web.cuentas import normalizar_celular
 from web.trabajo_categorias import (
-    CategoriaInvalida, es_tecnologia, linkedin_obligatorio, validar_ruta,
+    CategoriaInvalida, es_tecnologia, validar_ruta,
 )
 from web.trabajo_formulario import PerfilInvalido, validar_perfil
 
@@ -33,25 +34,52 @@ class TarjetaError(ValueError):
     pass
 
 
+_EJEMPLOS_LINK = {"linkedin.com": ("LinkedIn", "www.linkedin.com/in/tu-nombre"),
+                  "github.com": ("GitHub", "github.com/tu-usuario")}
+_ESQUEMA = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
+
+
+def _mensaje_link(host: str) -> str:
+    nombre, ejemplo = _EJEMPLOS_LINK.get(host, (host, host + "/tu-perfil"))
+    return f"El link de {nombre} no parece válido. Ejemplo: {ejemplo}."
+
+
 def validar_url_perfil(url: str, host: str) -> str:
+    """Acepta el link con o sin esquema y lo devuelve siempre como https://..."""
+    error = TarjetaError(_mensaje_link(host))
     url = url.strip() if isinstance(url, str) else ""
-    if not url or len(url) > URL_MAX:
-        raise TarjetaError("El link no es válido.")
+    if not url:
+        raise error
+    if url[:8].lower() == "https://":
+        resto = url[8:]
+    elif url[:7].lower() == "http://":
+        resto = url[7:]
+    elif url.startswith("//") or _ESQUEMA.match(url.split("/", 1)[0]):
+        raise error
+    else:
+        resto = url
+    normalizada = "https://" + resto
+    if len(normalizada) > URL_MAX:
+        raise error
     # Los navegadores leen "\" como "/" y ven espacios o controles de otra
     # forma que urlsplit: ante cualquiera de esos, el host podría ser otro.
-    if "\\" in url or any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in url):
-        raise TarjetaError("El link no es válido.")
+    if "\\" in normalizada or any(c.isspace() or ord(c) < 32 or ord(c) == 127
+                                   for c in normalizada):
+        raise error
     try:
-        partes = urlsplit(url)
+        partes = urlsplit(normalizada)
         nombre = (partes.hostname or "").lower()
         puerto = partes.port
     except ValueError:
-        raise TarjetaError("El link no es válido.")
+        raise error
     if "@" in partes.netloc or puerto is not None:
-        raise TarjetaError("El link no es válido.")
-    if partes.scheme != "https" or not (nombre == host or nombre.endswith("." + host)):
-        raise TarjetaError(f"El link tiene que ser https y de {host}.")
-    return url
+        raise error
+    if not (nombre == host or nombre.endswith("." + host)):
+        raise error
+    if partes.path in ("", "/") and not partes.query and not partes.fragment:
+        raise error
+    inicio, barra, camino = resto.partition("/")
+    return "https://" + inicio.lower() + barra + camino
 
 
 def _texto(datos: dict, clave: str, etiqueta: str, maximo: int) -> str:
@@ -95,8 +123,6 @@ def validar_datos(datos: dict) -> dict:
     except CategoriaInvalida as e:
         raise TarjetaError(str(e))
     linkedin = _link_opcional(datos, "linkedin", "linkedin.com")
-    if linkedin is None and linkedin_obligatorio(grupo):
-        raise TarjetaError("Falta completar: LinkedIn.")
     github = _link_opcional(datos, "github", "github.com") if es_tecnologia(grupo) else None
     try:
         perfil = validar_perfil(datos.get("perfil", {}))
