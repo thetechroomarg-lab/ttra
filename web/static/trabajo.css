@@ -5,7 +5,7 @@
   background: var(--hueso); color: var(--tinta);
   border-radius: 14px; padding: 18px 16px 22px;
   overflow: hidden;
-  --alto-tarjeta: 436px;
+  --alto-tarjeta: 460px;
 }
 @media (min-width: 600px) { .trabajo-isla { --alto-tarjeta: 340px; } }
 .trabajo-isla :is(a, button, input):focus-visible { outline: 2px solid var(--rojo); outline-offset: 3px; }
@@ -105,17 +105,30 @@ html[data-modo="classic"] .trabajo-isla .trabajo-estado-boton {
 /* Contenido de la tarjeta */
 .trj { color: var(--tinta); }
 .trj-cuerpo { display: flex; flex-direction: column; gap: 5px; box-sizing: border-box; height: 100%; padding: 14px 14px 8px; }
-.trj-cuerpo > * { flex-shrink: 0; }
+.trj-info { display: flex; flex-direction: column; gap: 5px; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.trj-info > * { flex-shrink: 0; }
+.trj-acciones, .trj-aviso-estado { flex-shrink: 0; }
+/* Dentro del tarjetero los textos largos se recortan para que la fila de contacto siempre se vea;
+   en modo lista (o movimiento reducido) se muestra todo. */
+.trabajo-tarjetero:not([data-lista]) :is(.trj-rubro, .trj-nombre, .trj-zona, .trj-tag, .trj-aviso-estado) {
+  display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden;
+}
+.trabajo-tarjetero:not([data-lista]) :is(.trj-rubro, .trj-zona) { -webkit-line-clamp: 2; line-clamp: 2; }
+.trabajo-tarjetero:not([data-lista]) .trj-nombre { -webkit-line-clamp: 2; line-clamp: 2; }
+.trabajo-tarjetero:not([data-lista]) .trj-tag { -webkit-line-clamp: 2; line-clamp: 2; }
+.trabajo-tarjetero:not([data-lista]) .trj-aviso-estado { -webkit-line-clamp: 2; line-clamp: 2; }
+.trabajo-tarjetero:not([data-lista]) .trj-tag-extra, .trabajo-tarjetero[data-lista] .trj-tag-mas { display: none; }
+.trabajo-tarjetero[data-lista] .trj-info { overflow: visible; }
 .trabajo-tarjetero[data-lista] .trj-cuerpo { height: auto; }
 .trj p, .trj ul, .trj h2 { margin: 0; }
 .trj-rubro { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--rojo); overflow-wrap: anywhere; }
 .trj-nombre { font: 700 26px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: 0; color: var(--tinta); overflow-wrap: anywhere; }
-.trj-zona { display: flex; align-items: center; gap: 3px; font-size: 13px; color: #5a5548; }
-.trj-pin { flex: none; color: var(--rojo); }
+.trj-zona { overflow-wrap: anywhere; display: flex; align-items: flex-start; gap: 3px; font-size: 13px; color: #5a5548; }
+.trj-pin { flex: none; margin-right: 3px; vertical-align: -2px; color: var(--rojo); }
 .trj-desc { font-size: 14px; line-height: 1.4; color: #2c2a25; overflow-wrap: anywhere; }
 .trabajo-tarjetero:not([data-lista]) .trj-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
 .trj-tags { display: flex; flex-wrap: wrap; gap: 4px; padding: 0; list-style: none; }
-.trj-tag { padding: 1px 7px; border: 1px solid #cfc8b8; border-radius: 99px; background: #f1ecdd; font-size: 11px; line-height: 1.35; color: #3d3a31; overflow-wrap: anywhere; }
+.trj-tag { padding: 1px 7px; border: 1px solid #cfc8b8; border-radius: 10px; background: #f1ecdd; font-size: 11px; line-height: 1.35; color: #3d3a31; overflow-wrap: anywhere; }
 .trj-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: auto; padding-top: 6px; }
 html[data-modo="classic"] .trabajo-isla .trj-wa {
   min-height: 44px; padding: 0 18px; border: 0; border-radius: 99px; background: #25D366; color: #06371a;
@@ -128,7 +141,7 @@ html[data-modo="classic"] .trabajo-isla .trj-reportar {
   font-family: inherit; font-size: 12px; line-height: 1; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; box-shadow: none; text-transform: none; letter-spacing: 0;
 }
 .trj-aviso-estado { min-height: 0; font-size: 12px; color: var(--rojo); }
-.trj-aviso-estado:empty { display: none; }
+.trj-aviso-estado:empty { display: none !important; }
 
 /* Motivo del reporte (dentro del diálogo del sitio) */
 .ttra-dialogo .trj-motivo {

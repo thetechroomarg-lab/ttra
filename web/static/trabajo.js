@@ -9,6 +9,7 @@
   const MODALIDADES = ["Presencial", "Remoto", "Híbrido"];
   const CAMPOS_URL = ["q", "grupo", "rubro", "especialidad", "jornada", "modalidad"];
   const ESPERA_BUSQUEDA = 300;
+  const MAX_TAGS = 8;
 
   const $ = (id) => document.getElementById(id);
   const buscador = $("trabajo-buscador");
@@ -30,6 +31,7 @@
   let controlador = null;
   let tarjetero = null;
   let temporizador = null;
+  const vistas = new Set();
 
   function el(etiqueta, clase, texto) {
     const nodo = document.createElement(etiqueta);
@@ -96,6 +98,9 @@
   }
 
   function abrirEnlace(url) {
+    // Sin "noopener" a propósito: con esa opción window.open devuelve siempre null y no
+    // se podría detectar un popup bloqueado. El opener se anula enseguida y el destino
+    // ya se validó como https://wa.me antes de llegar acá.
     const ventana = window.open(url, "_blank");
     if (ventana) {
       try { ventana.opener = null; } catch (e) { /* sin opener */ }
@@ -129,18 +134,30 @@
     }
   }
 
-  async function reportar(t, aviso) {
+  async function reportar(t, aviso, disparador) {
+    if (disparador.disabled) return;
     if (typeof window.TTRAConfirmar !== "function") {
       aviso.textContent = "No pude abrir el formulario de reporte. Recargá la página.";
       return;
     }
+    disparador.disabled = true;
+    try {
+      await pedirMotivoYEnviar(t, aviso);
+    } finally {
+      disparador.disabled = false;
+    }
+  }
+
+  async function pedirMotivoYEnviar(t, aviso) {
     const campo = el("textarea", "trj-motivo");
     campo.maxLength = 300;
     campo.rows = 4;
     campo.setAttribute("aria-label", "Motivo del reporte");
     let texto = "Contame qué pasa con esta tarjeta.";
     for (;;) {
-      const acepto = await window.TTRAConfirmar({ titulo: "Reportar tarjeta", texto, contenido: campo });
+      const espera = window.TTRAConfirmar({ titulo: "Reportar tarjeta", texto, contenido: campo });
+      campo.focus(); // el diálogo ya está abierto: el foco va al motivo, no a "Aceptar"
+      const acepto = await espera;
       if (!acepto) return;
       const motivo = campo.value.trim();
       if (!motivo) {
@@ -166,22 +183,24 @@
   function crearTarjeta(t) {
     const art = el("article", "trj");
     const cuerpo = el("div", "trj-cuerpo");
+    const info = el("div", "trj-info");
     art.append(cuerpo);
     const rotulo = etiquetaEspecialidad(t);
-    if (rotulo) cuerpo.append(el("p", "trj-rubro", rotulo));
-    cuerpo.append(el("h2", "trj-nombre", t.nombre || ""));
+    if (rotulo) info.append(el("p", "trj-rubro", rotulo));
+    info.append(el("h2", "trj-nombre", t.nombre || ""));
     if (t.zona) {
       const zona = el("p", "trj-zona");
       zona.append(pin(), document.createTextNode(" " + t.zona));
-      cuerpo.append(zona);
+      info.append(zona);
     }
-    if (t.descripcion) cuerpo.append(el("p", "trj-desc", t.descripcion));
+    if (t.descripcion) info.append(el("p", "trj-desc", t.descripcion));
 
     const tags = etiquetasDe(t.perfil);
     if (tags.length) {
       const ul = el("ul", "trj-tags");
-      tags.forEach((tag) => ul.append(el("li", "trj-tag", tag)));
-      cuerpo.append(ul);
+      tags.forEach((tag, i) => ul.append(el("li", i < MAX_TAGS ? "trj-tag" : "trj-tag trj-tag-extra", tag)));
+      if (tags.length > MAX_TAGS) ul.append(el("li", "trj-tag trj-tag-mas", "+" + (tags.length - MAX_TAGS)));
+      info.append(ul);
     }
 
     const aviso = el("p", "trj-aviso-estado");
@@ -196,8 +215,8 @@
     acciones.append(cv);
     if (enlaceSeguro(t.linkedin)) acciones.append(enlaceExterno("LinkedIn", t.linkedin, "trj-enlace"));
     if (enlaceSeguro(t.github)) acciones.append(enlaceExterno("GitHub", t.github, "trj-enlace"));
-    acciones.append(boton("Reportar", "trj-reportar", () => reportar(t, aviso)));
-    cuerpo.append(acciones, aviso);
+    acciones.append(boton("Reportar", "trj-reportar", (ev) => reportar(t, aviso, ev.currentTarget)));
+    cuerpo.append(info, acciones, aviso);
     return art;
   }
 
@@ -230,7 +249,7 @@
   function limpiarFiltros() {
     Object.assign(filtros, { q: "", grupo: null, rubro: null, especialidad: null, jornada: null, modalidad: null, movil: false });
     buscador.value = "";
-    cambiaronFiltros();
+    cambiaronFiltros(true);
   }
 
   // ---------- Carga ----------
@@ -266,8 +285,16 @@
       const tarjetas = Array.isArray(datos.tarjetas) ? datos.tarjetas : [];
       pagina = n;
       hayMas = Boolean(datos.hay_mas);
-      if (n === 0) tarjetero.setTarjetas(tarjetas);
-      else tarjetero.agregarTarjetas(tarjetas);
+      if (n === 0) {
+        vistas.clear();
+        tarjetas.forEach((t) => vistas.add(t.id));
+        tarjetero.setTarjetas(tarjetas);
+      } else {
+        // La paginación por desplazamiento puede repetir una tarjeta: se agrega una sola vez.
+        const nuevas = tarjetas.filter((t) => !vistas.has(t.id));
+        nuevas.forEach((t) => vistas.add(t.id));
+        tarjetero.agregarTarjetas(nuevas);
+      }
       if (n === 0 && !tarjetas.length) {
         if (hayFiltros()) mostrarEstado("Sin resultados", "Limpiar filtros", limpiarFiltros);
         else vacio.hidden = false;
@@ -348,10 +375,19 @@
     });
   }
 
+  // Los botones de filtro se arman una sola vez; después solo cambia aria-pressed,
+  // así el foco no se pierde y el lector anuncia el nuevo estado.
+  const botonesFiltro = [];
+
   function botonFiltro(texto, activo, alTocar) {
     const b = boton(texto, "trabajo-filtro", alTocar);
-    b.setAttribute("aria-pressed", activo ? "true" : "false");
+    b.setAttribute("aria-pressed", "false");
+    botonesFiltro.push({ boton: b, activo });
     return b;
+  }
+
+  function actualizarFiltros() {
+    botonesFiltro.forEach(({ boton: b, activo }) => b.setAttribute("aria-pressed", activo() ? "true" : "false"));
   }
 
   function pintarFiltros() {
@@ -362,7 +398,7 @@
       fila.setAttribute("aria-label", rotulo);
       fila.append(el("span", "trabajo-filtros-rotulo", rotulo));
       opciones.forEach((o) => {
-        fila.append(botonFiltro(o, filtros[clave] === o, () => {
+        fila.append(botonFiltro(o, () => filtros[clave] === o, () => {
           filtros[clave] = filtros[clave] === o ? null : o;
           cambiaronFiltros();
         }));
@@ -372,7 +408,7 @@
     grupo("Jornada", JORNADAS, "jornada");
     grupo("Modalidad", MODALIDADES, "modalidad");
     const movil = el("div", "trabajo-filtros-fila");
-    movil.append(botonFiltro("Con movilidad propia", filtros.movil, () => {
+    movil.append(botonFiltro("Con movilidad propia", () => filtros.movil, () => {
       filtros.movil = !filtros.movil;
       cambiaronFiltros();
     }));
@@ -387,12 +423,19 @@
     try { window.history.replaceState(null, "", window.location.pathname + (s ? "?" + s : "")); } catch (e) { /* sin historial */ }
   }
 
+  let claveNavegacion = "";
+
   function cambiaronFiltros(enfocar) {
-    pintarNavegacion();
-    pintarFiltros();
+    const clave = [filtros.grupo, filtros.rubro, filtros.especialidad].join("|");
+    if (clave !== claveNavegacion) {
+      claveNavegacion = clave;
+      pintarNavegacion();
+    }
+    actualizarFiltros();
     sincronizarUrl();
     if (enfocar) {
-      const destino = migas.querySelector(".trabajo-miga-actual") || subcategorias.querySelector("button");
+      const destino = migas.querySelector(".trabajo-miga-actual") || subcategorias.querySelector("button") ||
+        document.querySelector("#trabajo-filtros summary");
       if (destino) destino.focus({ preventScroll: true });
     }
     recargar();
@@ -404,6 +447,8 @@
     filtros.movil = ["1", "true"].includes((p.get("movilidad_propia") || "").toLowerCase());
     if (!filtros.grupo) filtros.rubro = filtros.especialidad = null;
     if (!filtros.rubro) filtros.especialidad = null;
+    if (!JORNADAS.includes(filtros.jornada)) filtros.jornada = null;
+    if (!MODALIDADES.includes(filtros.modalidad)) filtros.modalidad = null;
     buscador.value = filtros.q;
     const extra = filtros.jornada || filtros.modalidad || filtros.movil;
     const detalles = $("trabajo-filtros");
@@ -429,7 +474,6 @@
       if (q === filtros.q) return;
       filtros.q = q;
       sincronizarUrl();
-      pintarNavegacion();
       recargar();
     }, ESPERA_BUSQUEDA);
   });
@@ -449,8 +493,10 @@
   }
 
   leerUrl();
+  claveNavegacion = [filtros.grupo, filtros.rubro, filtros.especialidad].join("|");
   pintarNavegacion();
   pintarFiltros();
+  actualizarFiltros();
   cargarCategorias();
   recargar();
 

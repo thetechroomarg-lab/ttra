@@ -106,3 +106,17 @@ def test_trabajo_js_valida_https_en_los_enlaces():
     js = _static("trabajo.js")
     assert 'startsWith("https://")' in js
     assert "noopener noreferrer" in js
+
+
+def test_trabajo_css_recorta_los_textos_largos_y_deja_visible_el_contacto():
+    css = _static("trabajo.css")
+    assert "line-clamp" in css and ".trj-nombre" in css
+    assert "trj-tag-extra" in css and "trj-tag-mas" in css
+    assert "margin-top: auto" in css
+
+
+def test_trabajo_js_deduplica_por_id_y_no_reconstruye_los_filtros():
+    js = _static("trabajo.js")
+    assert "vistas.has" in js
+    assert "actualizarFiltros" in js and 'setAttribute("aria-pressed"' in js
+    assert "JORNADAS.includes" in js and "MODALIDADES.includes" in js

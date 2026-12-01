@@ -6,7 +6,9 @@
   'use strict';
 
   var VEL_MAX = 0.5;      // tarjetas por cuadro: tope del envión
-  var PASO = 5;           // grados por tarjeta
+  // Grados por tarjeta. Son 5 y no 11: con la tarjeta alta (340 a 460 px) la inclinación de 11° hacía
+  // que las tarjetas de atrás quedaran escondidas detrás de la del frente.
+  var PASO = 5;
   var PX_POR_TARJETA = 34;
   var FRICCION = 0.955;
   var RESORTE = 0.16;
