@@ -9,7 +9,7 @@ Ramas: `main` = producción, `staging` = staging (Railway despliega cada una en 
 ## Reglas de trabajo
 
 - Antes de leer un archivo grande, buscá con `grep -n`. Ver "Dónde está cada cosa".
-- Todo cambio en `web/` se verifica con `.venv/bin/python -m pytest tests/ -q` (399 tests, ~6s).
+- Todo cambio en `web/` se verifica con `.venv/bin/python -m pytest tests/ -q` (1343 tests, ~1 min).
 - Para levantar la app o sacar screenshots, usar la skill `run-ttra-web`.
 - Para precios y presupuestos, usar la skill `Precios`. Para cargar clientes/pedidos, `pedido`.
 
@@ -28,6 +28,13 @@ Ramas: `main` = producción, `staging` = staging (Railway despliega cada una en 
 | `catalogo.py` `buscador.py` `chat.py` | Secciones del catálogo, búsqueda sin IA, respuesta del chat. |
 | `cuentas.py` `domicilios.py` | Alta/login de clientes, contraseñas, domicilios. |
 | `pedidos.py` `entregas.py` `recibos.py` | Modelo de pedido, agenda de entregas (hora Argentina), PDF de recibo. |
+| `laburantes.py` | Sección del laburante: tarjetas (crear/editar/listar/borrar), CV en bucket privado, estados y reportes. |
+| `rutas_trabajo.py` | Rutas de `/trabajo`: API pública, `/api/trabajo/mi-tarjeta`, `/admin/trabajo` y enlaces de los mails. |
+| `trabajo_categorias.py` `trabajo_categorias.json` | Árbol grupo › rubro › especialidad y su validación. |
+| `trabajo_formulario.py` | Preguntas de la planilla del formulario y su validación. |
+| `trabajo_tokens.py` | Tokens firmados (con `SESSION_SECRET`) de los enlaces de los mails de recordatorio. |
+| `trabajo_recordatorios.py` | Recordatorios por mail; se corre con `python -m web.trabajo_recordatorios`. |
+| `paginas_trabajo_admin.py` | Página HTML `/admin/trabajo` (moderación). |
 | `mayoristas.py` | Precios mayoristas. |
 | `interacciones.py` | Tracking de qué mira cada cliente (alimenta el ranking del historial). |
 | `reglas.py` `slugs.py` `email_util.py` `supabase_client.py` | WhatsApp y reglas de negocio, slugs de `/p/<slug>`, envío de mails, cliente Supabase. |
@@ -42,6 +49,11 @@ Datos que lee la app: `web/productos.json`, `web/costos.json`, `web/proveedores.
 | `index.html` + `landing.js` + `landing.css` | La landing. `landing.js` son ~5400 líneas en scope global: modo visual Fallout/Classic, carrito, geolocalización, menú de perfil, carrousel, noticias. **Buscá con grep, no lo leas entero.** |
 | `boot.js` | Corre antes que `landing.js`: evita el flash de pantalla al cargar. |
 | `classic.css` `theme.css` | Modo Classic y tokens de tema. |
+| `trabajo.html` `trabajo.css` `trabajo.js` | La página `/trabajo`: buscador, filtros y tarjetas. |
+| `tarjetero.js` | El tarjetero (pila de tarjetas con arrastre). |
+| `trabajo-publicar.js` | Panel de 5 pasos para cargar/editar la tarjeta propia. |
+| `trabajo-fondo.js` `trabajo-fondo.css` `trabajo-fondos/` | Fondo de fotos desenfocadas, solo desktop. Créditos en `CREDITOS.txt`. |
+| `trabajo-home.js` `trabajo-home.css` | Módulo del laburante en el home (`#ttra-laburante` en `index.html`). |
 | `login.*` `perfil.*` `catalogo.*` | Pantallas propias, cada una con su js/css/html. |
 | `sw.js` | Service worker de las PWA de admin y cadete. |
 
@@ -51,7 +63,7 @@ Datos que lee la app: `web/productos.json`, `web/costos.json`, `web/proveedores.
 
 ## Tests
 
-`tests/` — 399 tests, corren en segundos sin red (Supabase va mockeado en `tests/fakes_supabase.py`).
+`tests/` — 1343 tests, corren en ~1 min sin red (Supabase va mockeado en `tests/fakes_supabase.py`).
 Los `test_app_*.py` parchean `web.app.get_client`, así que **cualquier módulo nuevo que use Supabase
 debe resolverlo a través de `web.app`**, no importando `get_client` directo (ver `paginas_admin.py`).
 Los `test_app_landing.py` afirman sobre el **texto** de `landing.js`, no lo ejecutan.
@@ -64,3 +76,6 @@ Los `test_app_landing.py` afirman sobre el **texto** de `landing.js`, no lo ejec
 - `ADMIN_CLIENTES_PASSWORD` no tiene default: sin ella el server no arranca, a propósito. El cadete entra con cuenta propia (email + contraseña, tabla `cadetes`, la aprueba el admin en `/admin/cadetes`); la vieja `CADETE_PASSWORD` ya no existe.
 - Las cards con imagen salen de `web/static/catalog-images/index.json` (por nombre y color). Antes de publicar un catálogo nuevo correr `python scripts/check_catalog_images.py <productos nuevo> <productos anterior>`: lista los productos que pierden la card con imagen.
 - La cotización es una sola para todo el sistema: sale de `/data/cotizacion-admin.json` (o del manifest) vía `_cargar_cotizacion_catalogo()` en `web/app.py`; catálogo, envíos, mails y recibos la usan. Al cambiar el dólar hay que actualizar `web/productos.json` y sus archivos hermanos, los outputs en pesos, y dejar `COTIZACION_DOLAR` (solo fallback) igual a la cotización vigente.
+- La app local lee `web/.env`, que apunta a la base de **producción**. Para probar la sección del laburante usá `.venv/bin/python scripts/dev_trabajo_fake.py` (base falsa en memoria, sin mails). Las fotos de fondo se regeneran con `scripts/generar_fondos_trabajo.py`.
+- Los datos de `/trabajo` son públicos por diseño: nunca loguear teléfono ni CV ni sumarlos a respuestas públicas (el teléfono sale solo por el POST de contacto, el CV por enlace firmado).
+- Los enlaces de los mails de recordatorio se firman con `SESSION_SECRET`: rotarla invalida los enlaces pendientes. Despliegue y moderación: `docs/trabajo-despliegue.md`.

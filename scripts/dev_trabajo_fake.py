@@ -1,0 +1,159 @@
+"""Servidor de prueba de la Sección del laburante, con base de datos FALSA.
+
+Usa una base en memoria (nada toca producción, no se manda ningún mail) y carga
+12 tarjetas de ejemplo. Sirve para ver y probar /trabajo sin riesgo: la app
+normal lee web/.env, que apunta a la base de producción.
+
+Cómo usarlo (desde la raíz del repo):
+
+    .venv/bin/python scripts/dev_trabajo_fake.py
+
+Variables opcionales:
+    DEV_PORT   puerto (default 8010)
+    DEV_HOST   host (default 127.0.0.1). Con 0.0.0.0 el atajo /dev-login queda
+               abierto a toda la red local: usarlo solo en una red de confianza.
+
+URLs:
+    /                 home (con el módulo del laburante)
+    /trabajo          la sección
+    /dev-login        entra como un cliente de prueba y va a /trabajo
+    /dev-logout       cierra esa sesión
+    /dev-admin        entra al panel como admin (sin clave) y va a /admin/trabajo
+    /dev-correos      JSON con los mails que la app "mandó" (quedan capturados)
+    /dev-envejecer    hace que las tarjetas parezcan de hace 30 días
+    /dev-recordatorios  corre python -m web.trabajo_recordatorios (su main()) contra
+                      la base falsa; después mirá /dev-correos
+
+Todo lo que empieza con /dev- existe solo en este script y desaparece al cerrarlo.
+"""
+import os
+import sys
+import time
+import uuid
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+PDF = b"%PDF-1.4\n%dev\n"
+PERFIL_BASE = {"jornada": ["Tiempo completo"], "turnos": ["Mañana"], "inicio": "Ahora mismo",
+               "modalidad": "Presencial", "movilidad": ["Transporte público"]}
+
+
+def _ejemplos(ruta):
+    return [
+        ("Lucía Gómez", "3515550101", "Nueva Córdoba, Córdoba", "Barista con 2 años de experiencia en café de especialidad. Me gusta atender y soy puntual.", ruta("Gastronomía"), None, None, {**PERFIL_BASE, "turnos": ["Mañana", "Tarde"], "experiencia": "1 a 3 años"}),
+        ("Marcos Ledesma", "3515550102", "Alta Gracia", "Electricista matriculado. Instalaciones, tableros y arreglos en el día.", ruta("Oficios y construcción"), None, None, {**PERFIL_BASE, "jornada": ["Por horas", "Changas o por trabajo"], "movilidad": ["Moto propia"], "carnet": "A (moto)", "hijos": "2"}),
+        ("Sofía Ferreyra", "3515550103", "Cerro de las Rosas", "Vendedora de indumentaria, atención al público y manejo de caja.", ruta("Ventas y atención al cliente"), "https://www.linkedin.com/in/sofia-ejemplo", None, {**PERFIL_BASE, "jornada": ["Medio tiempo"], "turnos": ["Tarde"]}),
+        ("Diego Paz", "3515550104", "Villa Carlos Paz", "Plomero y gasista, trabajo en el día y presupuesto sin cargo.", ruta("Oficios y construcción", 1), None, None, {**PERFIL_BASE, "movilidad": ["Auto propio"], "carnet": "B (auto)", "viaja": "Dentro de la provincia"}),
+        ("Camila Ruiz", "3515550105", "Alberdi", "Asistente administrativa, Excel avanzado, facturación y atención telefónica.", ruta("Administración y contabilidad"), "https://ar.linkedin.com/in/camila-ejemplo", None, {**PERFIL_BASE, "modalidad": "Híbrido", "estudios": "Terciario", "idiomas": "Inglés intermedio"}),
+        ("Tomás Vega", "3515550106", "Güemes", "Cocinero de línea con experiencia en turno noche y cocina caliente.", ruta("Gastronomía", 1), None, None, {**PERFIL_BASE, "turnos": ["Noche", "Rotativos"], "familia": "Tengo que retirar a mi hija del jardín a las 17"}),
+        ("Rocío Aguirre", "3515550107", "Barrio Jardín", "Diseñadora gráfica junior. Identidad, redes y piezas para impresión. Portfolio online.", ruta("Diseño y creatividad"), "https://www.linkedin.com/in/rocio-ejemplo", None, {**PERFIL_BASE, "modalidad": "Remoto", "experiencia": "Menos de 1 año"}),
+        ("Nicolás Herrera", "3515550108", "Villa Allende", "Desarrollador backend (Python y SQL). Busco primera experiencia formal.", ruta("Tecnología y software"), "https://www.linkedin.com/in/nico-ejemplo", "https://github.com/ejemplo/proyecto", {**PERFIL_BASE, "modalidad": "Remoto", "jornada": ["Tiempo completo", "Medio tiempo"], "estudios": "Universitario"}),
+        ("Valentina Ortiz", "3515550109", "Centro", "Enfermera con 5 años de experiencia en clínica y atención domiciliaria.", ruta("Salud y bienestar"), "https://www.linkedin.com/in/vale-ejemplo", None, {**PERFIL_BASE, "turnos": ["Noche"], "experiencia": "Más de 5 años"}),
+        ("Hugo Sánchez", "3515550110", "Alta Córdoba", "Carpintero con 15 años. Aberturas y muebles a medida, trabajo prolijo.", ruta("Oficios y construcción", 2), None, None, {**PERFIL_BASE, "movilidad": ["Auto propio"], "jornada": ["Tiempo completo", "Changas o por trabajo"]}),
+        ("Julieta Moreno", "3515550111", "Nueva Córdoba", "Profe particular de matemática y física para secundario y CBC.", ruta("Educación"), "https://www.linkedin.com/in/juli-ejemplo", None, {**PERFIL_BASE, "jornada": ["Por horas"], "modalidad": "Cualquiera"}),
+        ("Ezequiel Navarro", "3515550112", "Villa Belgrano", "Cadete con moto propia, conozco toda la ciudad. Disponibilidad inmediata.", ruta("Logística y transporte"), None, None, {**PERFIL_BASE, "movilidad": ["Moto propia"], "carnet": "A (moto)"}),
+    ]
+
+
+def armar():
+    """Arma la app con base falsa. Devuelve (app, cliente_falso).
+
+    Lo primero que hace es reemplazar get_client: desde ahí ningún request puede
+    llegar a la base real. Los mails quedan en cliente_falso.correos.
+    """
+    sys.path.insert(0, str(ROOT))
+    from starlette.responses import JSONResponse, RedirectResponse
+    from starlette.routing import Route
+
+    import web.app as appmod
+    import web.supabase_client as supabase_client
+    from tests.fakes_supabase import FakeSupabaseClient
+    from tests.helpers_trabajo import FakeStorageTrabajo
+    from web import cuentas, email_util, laburantes, trabajo_categorias, trabajo_recordatorios
+    from web.ui_helpers import admin_session_version
+
+    fake = FakeSupabaseClient()
+    fake.storage = FakeStorageTrabajo()
+    fake.correos = []
+    appmod.get_client = lambda: fake
+    supabase_client.get_client = lambda: fake  # lo usa python -m web.trabajo_recordatorios
+
+    def _enviar(destinatario, asunto, html, adjuntos=None, reply_to=None):
+        fake.correos.append({"para": destinatario, "asunto": asunto, "html": html})
+
+    appmod.enviar_email = _enviar
+    email_util.enviar_email = _enviar
+
+    cuentas.registrar_cliente(fake, "Persona", "De Prueba", "3511234567", "prueba@example.com", "ClavePrueba123")
+    cliente_id = fake.table("clientes")._filas[0]["id"]
+
+    grupos = {g["nombre"]: g for g in trabajo_categorias.cargar_arbol()}
+
+    def ruta(g, i=0, j=0):
+        rubro = grupos[g]["rubros"][i]
+        return g, rubro["nombre"], rubro["especialidades"][j]
+
+    for nombre, tel, zona, desc, (g, r, e), linkedin, github, perfil in _ejemplos(ruta):
+        laburantes.crear(fake, str(uuid.uuid4()), {
+            "nombre": nombre, "telefono": tel, "zona": zona, "descripcion": desc,
+            "grupo": g, "rubro": r, "especialidad": e, "otros_texto": None,
+            "linkedin": linkedin, "github": github, "perfil": perfil}, PDF)
+
+    async def dev_login(request):
+        request.session["cliente_id"] = cliente_id
+        return RedirectResponse("/trabajo")
+
+    async def dev_logout(request):
+        request.session.clear()
+        return RedirectResponse("/trabajo")
+
+    async def dev_admin(request):
+        # Mismas tres claves de sesión que deja el login real del admin.
+        request.session["clientes_admin_ok"] = True
+        request.session["clientes_admin_version"] = admin_session_version(appmod.ADMIN_CLIENTES_PASSWORD)
+        request.session["clientes_admin_desde"] = time.time()
+        return RedirectResponse("/admin/trabajo")
+
+    async def dev_correos(request):
+        return JSONResponse(fake.correos)
+
+    async def dev_envejecer(request):
+        viejo = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+        for fila in fake.table("laburantes")._filas:
+            fila["creado_en"] = viejo
+        return JSONResponse({"ok": True, "creado_en": viejo})
+
+    async def dev_recordatorios(request):
+        trabajo_recordatorios.main()
+        return JSONResponse({"correos": len(fake.correos)})
+
+    nuevas = [Route(f"/dev-{n}", f) for n, f in (
+        ("login", dev_login), ("logout", dev_logout), ("admin", dev_admin),
+        ("correos", dev_correos), ("envejecer", dev_envejecer), ("recordatorios", dev_recordatorios))]
+    for r in nuevas:
+        r.es_dev = True
+    appmod.app.router.routes[0:0] = nuevas
+    return appmod.app, fake
+
+
+def quitar_rutas_dev(app):
+    """Saca las rutas /dev-*; sirve para que los tests no las dejen en la app real."""
+    app.router.routes[:] = [r for r in app.router.routes if not getattr(r, "es_dev", False)]
+
+
+if __name__ == "__main__":
+    os.chdir(ROOT)
+    os.environ["SESSION_HTTPS_ONLY"] = "0"  # cookie de sesión por http://localhost
+    host = os.environ.get("DEV_HOST", "127.0.0.1")
+    puerto = int(os.environ.get("DEV_PORT", "8010"))
+    app, _ = armar()
+    print("=" * 64)
+    print("SERVIDOR DE PRUEBA CON BASE FALSA (en memoria): no toca producción.")
+    print(f"http://{host}:{puerto}/trabajo   |   /dev-login   /dev-admin   /dev-correos")
+    if host != "127.0.0.1":
+        print("AVISO: DEV_HOST expone /dev-login y /dev-admin a toda la red.")
+    print("=" * 64, flush=True)
+    import uvicorn
+    uvicorn.run(app, host=host, port=puerto, log_level="warning")
