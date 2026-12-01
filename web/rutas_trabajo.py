@@ -241,3 +241,51 @@ def conseguido(request: Request):
         return _error("No tenés una tarjeta.", 404)
     laburantes.borrar(client, fila["id"])
     return {"ok": True}
+
+
+def _es_admin(request: Request) -> bool:
+    from web.ui_helpers import _clientes_admin_activo
+    return _clientes_admin_activo(request)
+
+
+@router.get("/admin/trabajo")
+def admin_trabajo(request: Request):
+    if not _es_admin(request):
+        return RedirectResponse("/admin/clientes", status_code=303)
+    from fastapi.responses import HTMLResponse
+    from web.paginas_trabajo_admin import render_admin_trabajo
+    client = _app().get_client()
+    tarjetas = laburantes.listar_admin(client)
+    return HTMLResponse(render_admin_trabajo(tarjetas, laburantes.reportes_abiertos(client),
+                                             laburantes.conteo_otros(tarjetas)),
+                        headers=_SIN_CACHE)
+
+
+def _accion_admin(request: Request, accion):
+    if not _es_admin(request):
+        return _sin_sesion()
+    try:
+        accion(_app().get_client())
+    except laburantes.TarjetaError as e:
+        return _error_tarjeta(e)
+    return {"ok": True}
+
+
+@router.post("/admin/trabajo/reportes/{reporte_id}/resolver")
+def admin_trabajo_resolver(reporte_id: str, request: Request):
+    return _accion_admin(request, lambda c: laburantes.resolver_reporte(c, reporte_id))
+
+
+@router.post("/admin/trabajo/{tarjeta_id}/ocultar")
+def admin_trabajo_ocultar(tarjeta_id: str, request: Request):
+    return _accion_admin(request, lambda c: laburantes.cambiar_estado(c, tarjeta_id, "oculta", "admin"))
+
+
+@router.post("/admin/trabajo/{tarjeta_id}/mostrar")
+def admin_trabajo_mostrar(tarjeta_id: str, request: Request):
+    return _accion_admin(request, lambda c: laburantes.cambiar_estado(c, tarjeta_id, "publicada", "admin"))
+
+
+@router.post("/admin/trabajo/{tarjeta_id}/borrar")
+def admin_trabajo_borrar(tarjeta_id: str, request: Request):
+    return _accion_admin(request, lambda c: laburantes.borrar(c, tarjeta_id))

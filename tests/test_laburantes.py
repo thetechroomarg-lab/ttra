@@ -354,3 +354,44 @@ def test_reportar_solo_publicadas_y_valida_motivo():
     lab.cambiar_estado(fake, a["id"], "oculta", "admin")
     with pytest.raises(lab.TarjetaError, match="no_encontrada"):
         lab.reportar(fake, a["id"], "otra vez")
+
+
+def test_listar_admin_incluye_ocultas_sin_cv_ruta_con_reportes_abiertos():
+    fake = _cliente_fake()
+    a = _crear(fake, "c1", nombre="Vieja")
+    b = _crear(fake, "c2", nombre="Nueva")
+    fake.table("laburantes").update({"creado_en": "2020-01-01T00:00:00+00:00"}).eq("id", a["id"]).execute()
+    lab.reportar(fake, a["id"], "spam")
+    lab.reportar(fake, a["id"], "otro motivo")
+    lab.cambiar_estado(fake, b["id"], "oculta", "admin")
+    filas = lab.listar_admin(fake)
+    assert [f["nombre"] for f in filas] == ["Nueva", "Vieja"]
+    assert filas[0]["estado"] == "oculta" and filas[0]["reportes_abiertos"] == 0
+    assert filas[1]["reportes_abiertos"] == 2
+    assert all("cv_ruta" not in f for f in filas)
+    primero = fake.table("laburantes_reportes").select("*").execute().data[0]
+    lab.resolver_reporte(fake, primero["id"])
+    assert lab.listar_admin(fake)[1]["reportes_abiertos"] == 1
+
+
+def test_reportes_abiertos_trae_nombre_y_zona_y_omite_resueltos():
+    fake = _cliente_fake()
+    a = _crear(fake, "c1", nombre="Ana Pérez", zona="Centro")
+    lab.reportar(fake, a["id"], "primero")
+    lab.reportar(fake, a["id"], "segundo")
+    filas = fake.table("laburantes_reportes").select("*").execute().data
+    filas[0]["creado_en"] = "2020-01-01T00:00:00+00:00"
+    abiertos = lab.reportes_abiertos(fake)
+    assert [r["motivo"] for r in abiertos] == ["segundo", "primero"]
+    assert abiertos[0]["nombre"] == "Ana Pérez" and abiertos[0]["zona"] == "Centro"
+    r = lab.resolver_reporte(fake, abiertos[0]["id"])
+    assert r["resuelto_en"]
+    assert [x["motivo"] for x in lab.reportes_abiertos(fake)] == ["primero"]
+    with pytest.raises(lab.TarjetaError, match="no_encontrada"):
+        lab.resolver_reporte(fake, "no-existe")
+
+
+def test_conteo_otros_ordena_por_frecuencia_e_ignora_vacios():
+    tarjetas = [{"otros_texto": "Plomero"}, {"otros_texto": "Albañil"}, {"otros_texto": "Plomero"},
+                {"otros_texto": ""}, {"otros_texto": None}, {}]
+    assert lab.conteo_otros(tarjetas) == [("Plomero", 2), ("Albañil", 1)]

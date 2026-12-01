@@ -281,3 +281,46 @@ def reportar(client, tarjeta_id: str, motivo: str) -> dict:
     fila = {"id": str(uuid.uuid4()), "laburante_id": tarjeta_id, "motivo": motivo,
             "creado_en": _ahora(), "resuelto_en": None}
     return _una(client.table("laburantes_reportes").insert(fila).execute()) or fila
+
+
+def _reportes_sin_resolver(client) -> list:
+    filas = client.table("laburantes_reportes").select("*").execute().data or []
+    return [r for r in filas if not r.get("resuelto_en")]
+
+
+def listar_admin(client) -> list:
+    """Todas las tarjetas (ocultas incluidas), nuevas primero. Solo para el panel de admin."""
+    abiertos = {}
+    for r in _reportes_sin_resolver(client):
+        abiertos[r["laburante_id"]] = abiertos.get(r["laburante_id"], 0) + 1
+    filas = client.table("laburantes").select("*").execute().data or []
+    filas = sorted(filas, key=lambda f: f.get("creado_en") or "", reverse=True)
+    return [{**{k: v for k, v in f.items() if k != "cv_ruta"},
+             "reportes_abiertos": abiertos.get(f["id"], 0)} for f in filas]
+
+
+def reportes_abiertos(client) -> list:
+    tarjetas = {f["id"]: f for f in client.table("laburantes").select("*").execute().data or []}
+    salida = []
+    for r in _reportes_sin_resolver(client):
+        t = tarjetas.get(r["laburante_id"]) or {}
+        salida.append({**r, "nombre": t.get("nombre"), "zona": t.get("zona")})
+    return sorted(salida, key=lambda r: r.get("creado_en") or "", reverse=True)
+
+
+def resolver_reporte(client, reporte_id: str) -> dict:
+    fila = _una(client.table("laburantes_reportes").update({"resuelto_en": _ahora()})
+                .eq("id", reporte_id).execute())
+    if not fila:
+        raise TarjetaError("no_encontrada")
+    return fila
+
+
+def conteo_otros(tarjetas: list) -> list:
+    """Los textos libres de "Otros" con cuántas tarjetas los usan, el más repetido primero."""
+    cuenta = {}
+    for t in tarjetas:
+        texto = (t.get("otros_texto") or "").strip()
+        if texto:
+            cuenta[texto] = cuenta.get(texto, 0) + 1
+    return sorted(cuenta.items(), key=lambda par: -par[1])
