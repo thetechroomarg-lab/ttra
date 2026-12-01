@@ -1,3 +1,5 @@
+import re
+
 from fastapi.testclient import TestClient
 
 import web.app as appmod
@@ -1051,3 +1053,50 @@ def test_el_carrito_solo_se_vacia_por_decision_del_cliente():
     assert ".filter((it) => catalogoPlano[it.nombre]" not in refresco
     confirmar = js[js.index("async function confirmarPedidoCarrito"):js.index("const boton = document.getElementById(\"btn-whatsapp\")")]
     assert "vaciarCarrito" not in confirmar
+
+
+def _estatico(nombre):
+    return (appmod.BASE / "static" / nombre).read_text(encoding="utf-8")
+
+
+def _modulo_laburante(html):
+    ini = html.index('id="ttra-laburante"')
+    ini = html.rindex("<a ", 0, ini)
+    return html[ini:html.index("</a>", ini) + 4]
+
+
+def test_home_tiene_el_modulo_del_laburante():
+    html = _estatico("index.html")
+    modulo = _modulo_laburante(html)
+    visible = " ".join(re.sub(r"<[^>]+>", " ", modulo).split())
+    for texto in ('href="/trabajo"', 'id="ttra-laburante"'):
+        assert texto in modulo
+    for texto in ("Sección del laburante", "Gente que quiere laburar", "gente que busca laburantes"):
+        assert texto in visible
+    assert html.index('class="ttra-about ') < html.index('id="ttra-laburante"') < html.index('class="ttra-grid-hover ')
+    assert '<link rel="stylesheet" href="trabajo-home.css">' in html
+    assert '<script src="trabajo-home.js" defer></script>' in html
+
+
+def test_modulo_del_laburante_sin_etiquetas_nuevo_ni_comunidad():
+    modulo = _modulo_laburante(_estatico("index.html"))
+    for prohibido in ("NUEVO", "Nuevo", "Comunidad", "comunidad"):
+        assert prohibido not in modulo
+
+
+def test_modulo_del_laburante_no_usa_subrayado_para_el_resaltado():
+    css = _estatico("trabajo-home.css")
+    assert "text-decoration: underline" not in css
+    assert "border-bottom" not in css
+    assert "#ffb81c" in css
+
+
+def test_modulo_del_laburante_respeta_reduced_motion():
+    assert "prefers-reduced-motion" in _estatico("trabajo-home.css")
+    js = _estatico("trabajo-home.js")
+    assert "prefers-reduced-motion" in js
+    assert "IntersectionObserver" in js
+
+
+def test_modulo_del_laburante_alto_205():
+    assert "205px" in _estatico("trabajo-home.css")
