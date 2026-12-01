@@ -14,6 +14,8 @@
   <title>Sección del laburante · The Tech Room Arg</title>
   <meta name="description" content="Gente buscando trabajo. Elegí un rubro, mirá los perfiles y escribiles directo.">
   <script>try { if (localStorage.getItem('ttra_classic_theme') === 'light') document.documentElement.dataset.classicTheme = 'light'; } catch {}</script>
+  <!-- Marca "fondo pendiente" antes del primer pintado (evita crema con el tema claro). Mismas condiciones que modoDeseado() de trabajo-fondo.js: mantenerlas en sincronía. Salvaguarda: a los 4 s se retira sola. -->
+  <script>try { var r = document.documentElement, c = navigator.connection; if (matchMedia('(min-width: 1024px)').matches && !(c && c.saveData) && !matchMedia('(prefers-reduced-data: reduce)').matches) { r.classList.add('trabajo-fondo-pendiente'); setTimeout(function () { r.classList.remove('trabajo-fondo-pendiente'); }, 4000); } } catch (e) {}</script>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/theme.css">
   <link rel="preload" href="/fonts/geist-latin-wght.woff2" as="font" type="font/woff2" crossorigin>

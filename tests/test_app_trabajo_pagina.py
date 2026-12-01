@@ -279,11 +279,47 @@ def test_trabajo_html_precarga_solo_el_primer_fondo_en_desktop():
     assert "con ahorro de datos igual se baja la primera foto" in html
 
 
-def test_fondo_css_tema_claro_no_pinta_crema_en_desktop_y_una_foto_sola_no_se_congela():
+def _reglas_fuera_de_media(css):
+    """CSS sin los bloques @media (min-width: 1024px) { ... } (cuenta llaves)."""
+    fuera, i = [], 0
+    while i < len(css):
+        j = css.find("@media (min-width: 1024px)", i)
+        if j < 0:
+            fuera.append(css[i:])
+            break
+        fuera.append(css[i:j])
+        k = css.index("{", j)
+        nivel = 1
+        k += 1
+        while nivel:
+            nivel += {"{": 1, "}": -1}.get(css[k], 0)
+            k += 1
+        i = k
+    return "".join(fuera)
+
+
+def test_fondo_css_pendiente_solo_en_desktop_y_una_foto_sola_no_se_congela():
     css = _static("trabajo-fondo.css")
     assert "trabajo-fondo-pendiente" in css and "#141513" in css
-    assert "trabajo-fondo-pendiente" in _static("trabajo-fondo.js")
+    assert "trabajo-fondo-pendiente" not in _reglas_fuera_de_media(css)
     assert "infinite alternate" in css
+
+
+def test_fondo_js_siempre_retira_la_clase_pendiente():
+    js = _static("trabajo-fondo.js")
+    quitas = re.findall(r"""\.remove\(\s*['"]trabajo-fondo-pendiente['"]""", js)
+    assert len(quitas) >= 3
+
+
+def test_trabajo_html_marca_pendiente_con_un_script_inline_y_salvaguarda():
+    html = _static("trabajo.html")
+    inline = [c for c in re.findall(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", html, re.S) if "trabajo-fondo-pendiente" in c]
+    assert len(inline) == 1
+    cuerpo = inline[0]
+    for clave in ("min-width: 1024px", "saveData", "prefers-reduced-data", "try", "catch"):
+        assert clave in cuerpo
+    assert re.search(r"setTimeout\(.*\},\s*4000\s*\)", cuerpo, re.S)
+    assert html.index("trabajo-fondo-pendiente") < html.index("<link rel=\"icon\"")
 
 
 def test_script_generar_fondos_tiene_la_perilla_del_desenfoque():

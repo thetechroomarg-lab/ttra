@@ -26,6 +26,7 @@
     var c = navigator.connection;
     return (c && c.saveData === true) || mqDatos.matches;
   }
+  // Mismas condiciones que el script inline de trabajo.html que marca "trabajo-fondo-pendiente": mantenerlas en sincronía.
   function modoDeseado() {
     if (!mqDesktop.matches || ahorraDatos()) return 'apagado';
     return mqMovimiento.matches ? 'estatico' : 'animado';
@@ -158,7 +159,8 @@
     s.limpiezas.forEach(function (f) { f(); });
     while (contenedor.firstChild) contenedor.removeChild(contenedor.firstChild);
     contenedor.classList.remove('trabajo-fondo--pausado');
-    raiz.classList.remove('trabajo-fondo-activo', 'trabajo-fondo-pendiente');
+    raiz.classList.remove('trabajo-fondo-activo');
+    raiz.classList.remove('trabajo-fondo-pendiente');
   }
 
   function evaluar() {

@@ -1,13 +1,15 @@
 /* Fondo de /trabajo en desktop: fotos de rubros ya desenfocadas en el archivo, con paneo lento y fundido.
    Solo se anima transform y opacity. trabajo-fondo.js crea las capas; por debajo de 1024 px no existe nada. */
 .trabajo-fondo { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; contain: strict; }
-/* "pendiente": el fondo está permitido pero la primera foto todavía no decodificó (evita el salto de color con el tema claro). */
-html:is(.trabajo-fondo-activo, .trabajo-fondo-pendiente) .trabajo-fondo { background: #141513; }
+@media (min-width: 1024px) {
+  /* "pendiente": el fondo está permitido pero la primera foto todavía no decodificó (evita el salto de color con el tema claro). */
+  html:is(.trabajo-fondo-activo, .trabajo-fondo-pendiente) .trabajo-fondo { background: #141513; }
 
-/* La página pinta su propio fondo opaco: se afloja para que se vea la foto. */
-html[data-modo="classic"]:is(.trabajo-fondo-activo, .trabajo-fondo-pendiente) body.ttra-page { background: transparent; }
-html[data-modo="classic"]:is(.trabajo-fondo-activo, .trabajo-fondo-pendiente) body.ttra-page > header.ttra-page-header {
-  background: transparent; border-bottom-color: rgba(255, 255, 255, .14);
+  /* La página pinta su propio fondo opaco: se afloja para que se vea la foto. */
+  html[data-modo="classic"]:is(.trabajo-fondo-activo, .trabajo-fondo-pendiente) body.ttra-page { background: transparent; }
+  html[data-modo="classic"]:is(.trabajo-fondo-activo, .trabajo-fondo-pendiente) body.ttra-page > header.ttra-page-header {
+    background: transparent; border-bottom-color: rgba(255, 255, 255, .14);
+  }
 }
 
 .trabajo-fondo__capa {
