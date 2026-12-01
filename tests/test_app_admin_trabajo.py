@@ -25,6 +25,9 @@ def _tarjeta(fake, id_="t1", nombre="Ana Pérez", estado="publicada", ocultada_p
     return fila
 
 
+TID = "3f2b8c1e-5a4d-4e6f-9a7b-1c2d3e4f5a6b"
+
+
 def _estado(fake, id_):
     return fake.table("laburantes").select("*").eq("id", id_).execute().data[0]
 
@@ -83,20 +86,20 @@ def test_render_escapa_directo():
 
 def test_admin_oculta_muestra_y_borra(monkeypatch):
     c, fake = _admin(monkeypatch)
-    _tarjeta(fake)
-    assert c.post("/admin/trabajo/t1/ocultar").json() == {"ok": True}
-    fila = _estado(fake, "t1")
+    _tarjeta(fake, TID)
+    assert c.post(f"/admin/trabajo/{TID}/ocultar").json() == {"ok": True}
+    fila = _estado(fake, TID)
     assert fila["estado"] == "oculta" and fila["ocultada_por"] == "admin"
-    assert c.post("/admin/trabajo/t1/mostrar").json() == {"ok": True}
-    fila = _estado(fake, "t1")
+    assert c.post(f"/admin/trabajo/{TID}/mostrar").json() == {"ok": True}
+    fila = _estado(fake, TID)
     assert fila["estado"] == "publicada" and fila["ocultada_por"] is None
-    assert c.post("/admin/trabajo/t1/borrar").json() == {"ok": True}
-    assert fake.table("laburantes").select("*").eq("id", "t1").execute().data == []
+    assert c.post(f"/admin/trabajo/{TID}/borrar").json() == {"ok": True}
+    assert fake.table("laburantes").select("*").eq("id", TID).execute().data == []
 
 
 def test_admin_ocultar_tarjeta_inexistente_da_404(monkeypatch):
     c, _ = _admin(monkeypatch)
-    assert c.post("/admin/trabajo/nada/ocultar").status_code == 404
+    assert c.post("/admin/trabajo/00000000-0000-4000-8000-000000000000/ocultar").status_code == 404
 
 
 def test_resolver_reporte_lo_marca_resuelto(monkeypatch):
@@ -106,4 +109,4 @@ def test_resolver_reporte_lo_marca_resuelto(monkeypatch):
     assert c.post(f"/admin/trabajo/reportes/{r['id']}/resolver").json() == {"ok": True}
     assert fake.table("laburantes_reportes").select("*").execute().data[0]["resuelto_en"]
     assert "spam" not in c.get("/admin/trabajo").text
-    assert c.post("/admin/trabajo/reportes/nada/resolver").status_code == 404
+    assert c.post("/admin/trabajo/reportes/00000000-0000-4000-8000-000000000000/resolver").status_code == 404

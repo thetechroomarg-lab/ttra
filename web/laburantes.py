@@ -108,6 +108,9 @@ def validar_datos(datos: dict) -> dict:
     zona = _texto(datos, "zona", "zona", ZONA_MAX)
     descripcion = _texto(datos, "descripcion", "descripción", DESCRIPCION_MAX)
     telefono = normalizar_celular(str(datos.get("telefono") or ""))
+    if len(telefono) == 11 and telefono.startswith("0"):
+        # El autofill del celular da "0351 301-7015": se descarta el 0 de área.
+        telefono = telefono[1:]
     if len(telefono) != 10:
         raise TarjetaError("El celular tiene que tener 10 dígitos, con código de área.")
     for clave in ("grupo", "rubro", "especialidad", "otros_texto"):
@@ -181,7 +184,7 @@ def crear(client, cliente_id: str, datos: dict, cv: bytes) -> dict:
     fila = {
         **datos, "id": str(uuid.uuid4()), "cliente_id": cliente_id, "cv_ruta": ruta,
         "estado": "publicada", "ocultada_por": None, "creado_en": ahora,
-        "actualizado_en": ahora, "confirmada_en": None,
+        "actualizado_en": ahora, "confirmada_en": ahora,
         "ultimo_recordatorio_en": None, "recordatorios_enviados": 0,
     }
     try:
@@ -223,8 +226,14 @@ def actualizar(client, cliente_id: str, datos: dict, cv):
 def cambiar_estado(client, tarjeta_id: str, estado: str, por: str) -> dict:
     if estado not in ESTADOS or por not in ORIGENES:
         raise TarjetaError("estado_invalido")
+    ahora = _ahora()
     cambios = {"estado": estado, "ocultada_por": por if estado == "oculta" else None,
-               "actualizado_en": _ahora()}
+               "actualizado_en": ahora}
+    if estado == "publicada":
+        # Volver a publicar reinicia el ciclo de recordatorios: si no, el
+        # próximo cron la ocultaría de nuevo por la inactividad anterior.
+        cambios["confirmada_en"] = ahora
+        cambios["recordatorios_enviados"] = 0
     fila = _una(client.table("laburantes").update(cambios).eq("id", tarjeta_id).execute())
     if not fila:
         raise TarjetaError("no_encontrada")

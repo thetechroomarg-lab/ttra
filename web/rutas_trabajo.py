@@ -1,7 +1,9 @@
 """Rutas de la sección del laburante: API pública y de la dueña de la tarjeta."""
+import ipaddress
 import json
 import logging
 import os
+import uuid
 from html import escape
 
 from fastapi import APIRouter, Request
@@ -37,10 +39,40 @@ def _error_tarjeta(e: laburantes.TarjetaError) -> JSONResponse:
     return _error(str(e), 400)
 
 
+def _ip_trabajo(request: Request) -> str:
+    """Clave de los límites de uso de /trabajo.
+
+    Detrás de Railway la dirección del par es la del proxy (igual para todos),
+    así que ahí se usa la ÚLTIMA entrada de X-Forwarded-For: lo que inyecta quien
+    llama queda a la izquierda y la que agrega el borde de la plataforma, a la
+    derecha. Fuera de Railway (local, tests) se usa el par y se ignora el header.
+    No verificado contra el comportamiento real de Railway (ver docs/trabajo-despliegue.md).
+    """
+    par = request.client.host if request.client else "desconocido"
+    if not (os.environ.get("RAILWAY_ENVIRONMENT") or os.environ.get("RAILWAY_PROJECT_ID")):
+        return par
+    ultima = (request.headers.get("x-forwarded-for") or "").split(",")[-1].strip()
+    try:
+        return str(ipaddress.ip_address(ultima))
+    except ValueError:
+        return par
+
+
+def _id_valido(valor: str) -> bool:
+    try:
+        uuid.UUID(valor)
+    except (ValueError, AttributeError, TypeError):
+        return False
+    return True
+
+
+def _no_encontrada() -> JSONResponse:
+    return _error("Tarjeta no encontrada.", 404)
+
+
 def _limitado(request: Request, regla) -> bool:
     nombre, limite, ventana = regla
-    appmod = _app()
-    return not appmod._intentos_login_fallidos.reserve((nombre, appmod._ip_cliente(request)), limite, ventana)
+    return not _app()._intentos_login_fallidos.reserve((nombre, _ip_trabajo(request)), limite, ventana)
 
 
 def _sin_sesion():
@@ -84,6 +116,8 @@ def tarjetas(request: Request):
 
 @router.post("/api/trabajo/tarjetas/{tarjeta_id}/contacto")
 def contacto(tarjeta_id: str, request: Request):
+    if not _id_valido(tarjeta_id):
+        return _no_encontrada()
     if _limitado(request, _CONTACTO):
         return _error("Demasiados pedidos. Probá en unos minutos.", 429)
     fila = laburantes.obtener_publica(_app().get_client(), tarjeta_id)
@@ -94,6 +128,8 @@ def contacto(tarjeta_id: str, request: Request):
 
 @router.get("/api/trabajo/tarjetas/{tarjeta_id}/cv")
 def cv(tarjeta_id: str, request: Request):
+    if not _id_valido(tarjeta_id):
+        return _no_encontrada()
     if _limitado(request, _CONTACTO):
         return _error("Demasiados pedidos. Probá en unos minutos.", 429)
     client = _app().get_client()
@@ -106,6 +142,8 @@ def cv(tarjeta_id: str, request: Request):
 
 @router.post("/api/trabajo/tarjetas/{tarjeta_id}/reportar", status_code=201)
 async def reportar(tarjeta_id: str, request: Request):
+    if not _id_valido(tarjeta_id):
+        return _no_encontrada()
     if _limitado(request, _REPORTE):
         return _error("Demasiados reportes. Probá más tarde.", 429)
     try:
@@ -261,9 +299,11 @@ def admin_trabajo(request: Request):
                         headers=_SIN_CACHE)
 
 
-def _accion_admin(request: Request, accion):
+def _accion_admin(request: Request, accion, id_=None):
     if not _es_admin(request):
         return _sin_sesion()
+    if id_ is not None and not _id_valido(id_):
+        return _no_encontrada()
     try:
         accion(_app().get_client())
     except laburantes.TarjetaError as e:
@@ -273,22 +313,22 @@ def _accion_admin(request: Request, accion):
 
 @router.post("/admin/trabajo/reportes/{reporte_id}/resolver")
 def admin_trabajo_resolver(reporte_id: str, request: Request):
-    return _accion_admin(request, lambda c: laburantes.resolver_reporte(c, reporte_id))
+    return _accion_admin(request, lambda c: laburantes.resolver_reporte(c, reporte_id), reporte_id)
 
 
 @router.post("/admin/trabajo/{tarjeta_id}/ocultar")
 def admin_trabajo_ocultar(tarjeta_id: str, request: Request):
-    return _accion_admin(request, lambda c: laburantes.cambiar_estado(c, tarjeta_id, "oculta", "admin"))
+    return _accion_admin(request, lambda c: laburantes.cambiar_estado(c, tarjeta_id, "oculta", "admin"), tarjeta_id)
 
 
 @router.post("/admin/trabajo/{tarjeta_id}/mostrar")
 def admin_trabajo_mostrar(tarjeta_id: str, request: Request):
-    return _accion_admin(request, lambda c: laburantes.cambiar_estado(c, tarjeta_id, "publicada", "admin"))
+    return _accion_admin(request, lambda c: laburantes.cambiar_estado(c, tarjeta_id, "publicada", "admin"), tarjeta_id)
 
 
 @router.post("/admin/trabajo/{tarjeta_id}/borrar")
 def admin_trabajo_borrar(tarjeta_id: str, request: Request):
-    return _accion_admin(request, lambda c: laburantes.borrar(c, tarjeta_id))
+    return _accion_admin(request, lambda c: laburantes.borrar(c, tarjeta_id), tarjeta_id)
 
 
 # ── Enlaces de confirmación de los mails de recordatorio ───────────────────
@@ -365,9 +405,6 @@ def trabajo_seguir_accion(token: str):
                               estado=403)
     client = _app().get_client()
     laburantes.cambiar_estado(client, fila["id"], "publicada", "usuario")
-    client.table("laburantes").update({
-        "confirmada_en": laburantes._ahora(), "recordatorios_enviados": 0,
-    }).eq("id", fila["id"]).execute()
     return _pagina_enlace("Listo, tu tarjeta sigue publicada", "Te vuelvo a preguntar en un mes.")
 
 

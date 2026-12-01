@@ -28,7 +28,7 @@ def es_tecnologia(grupo: str) -> bool:
 def _texto_otros(otros_texto: str | None) -> str:
     texto = (otros_texto or "").strip()
     if not texto:
-        raise CategoriaInvalida("Contanos qué hacés en 'Otros'.")
+        raise CategoriaInvalida("Contame qué hacés en 'Otros'.")
     return texto
 
 
