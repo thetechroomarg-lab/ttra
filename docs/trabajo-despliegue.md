@@ -21,6 +21,7 @@ Una bolsa de trabajo dentro del sitio: cada cliente con cuenta puede publicar **
    - `SESSION_SECRET`: ya existe. Firma los enlaces de los mails; si la cambiás, los enlaces ya enviados dejan de andar.
    - `RESEND_API_KEY`: ya existe (mails de reporte y recordatorios).
    - `TRABAJO_AVISO_EMAIL`: opcional. A dónde llegan los avisos de reportes. Si no está, usa `thetechroomarg@gmail.com`.
+   **Orden importante:** si el código sale antes que la migración, `/trabajo` y sus APIs dan error 500 (faltan las tablas y el bucket). Como staging y producción comparten base, las tablas tienen que existir antes de desplegar cualquiera de los dos.
 3. Desplegar como siempre (rama a `staging`, probar, y recién ahí `main`). Nada de push sin que lo pidas.
 
 ## Recordatorios por mail
@@ -33,11 +34,15 @@ python -m web.trabajo_recordatorios
 
 Es seguro correrlo de más: solo actúa sobre las tarjetas que ya les toca.
 
-**Programación: todavía no está hecha.** En el proyecto la única rutina automática documentada es la del mailing semanal (`.claude/skills/mailing/SKILL.md`), que corre en la nube con la skill `schedule` y ejecuta un script con `./.venv/bin/python` desde esta carpeta. El comando de arriba necesita las variables de producción (`SUPABASE_*`, `SESSION_SECRET`, `RESEND_API_KEY`), así que hay tres caminos reales:
+**Programación: todavía no está hecha.**
 
-- Un cron de Railway (servicio aparte con el mismo repo y las mismas variables, comando `python -m web.trabajo_recordatorios`, una vez al día).
-- Una rutina con la skill `schedule`, igual que el mailing, **solo si ese entorno tiene las variables de producción**.
+**IMPORTANTE: programarlo en UN solo ambiente (producción).** Staging comparte base y mails con producción. Si el comando corre también desde staging, o a mano además de la corrida programada, son dos corridas contra los mismos datos y la misma gente recibe el mail dos veces. No hay ningún lock entre corridas.
+
+La única rutina automática documentada es la del mailing semanal (`.claude/skills/mailing/SKILL.md`): corre en la nube con la skill `schedule` y habla con el sitio ya desplegado por su API de admin por HTTP. Ninguna rutina existente corre un script directamente contra Supabase, así que `python -m web.trabajo_recordatorios` necesita `SUPABASE_*`, `SESSION_SECRET` y `RESEND_API_KEY` en el entorno donde corra. Opciones reales:
+
+- Un cron de Railway **solo en el proyecto/entorno de producción**, con las variables de producción, comando `python -m web.trabajo_recordatorios`, una vez al día.
 - A mano: `railway ssh` al servicio de producción y correr el comando.
+- Una rutina con la skill `schedule`, solo si ese entorno tiene las variables de arriba (ver el pendiente de exponerlo como POST de admin).
 
 Hasta que se programe, correrlo a mano cada tanto. No se rompe nada si se atrasa: simplemente los avisos salen más tarde.
 
@@ -62,9 +67,9 @@ Hasta que se programe, correrlo a mano cada tanto. No se rompe nada si se atrasa
 
 ## Fondo de fotos (solo desktop)
 
-- Origen: fotos de Pexels (licencia Pexels, uso comercial sin atribución obligatoria). Autores y enlaces en `web/static/trabajo-fondos/CREDITOS.txt`.
+- Origen: fotos de Pexels; ver la licencia en https://www.pexels.com/license/. Autores y enlaces en `web/static/trabajo-fondos/CREDITOS.txt`.
 - Las imágenes ya vienen desenfocadas y livianas (WebP). En celular no se descarga ninguna.
-- Regenerarlas: `.venv/bin/python scripts/generar_fondos_trabajo.py` (lee los originales y escribe en `web/static/trabajo-fondos/`; mirá el encabezado del script para la carpeta de originales).
+- Regenerarlas: los originales (JPEG `pexels-<id>.jpg` de Pexels) **no están versionados** y hay que volver a bajarlos a mano; el script no descarga nada. Con los originales en una carpeta: `.venv/bin/python scripts/generar_fondos_trabajo.py <carpeta-originales> web/static/trabajo-fondos`.
 - Desenfoque: constante `RADIO_BLUR` al principio del script (hoy 6). Más alto = más borroso. Volver a correr el script después de cambiarlo.
 
 ## Lista de verificación manual en staging
@@ -75,7 +80,7 @@ Probar con una cuenta de prueba, en celular y en compu:
 2. En `/trabajo`: se ven el título, el buscador, "Filtrá por categorías", las tarjetas y el botón "Cargar datos".
 3. Buscar por nombre y filtrar por una categoría: la lista cambia.
 4. Publicar una tarjeta de prueba (pasos 1 a 5) con un PDF chico.
-5. En el celular, tocar el campo Teléfono: tiene que abrirse el **teclado numérico** y no aceptar letras.
+5. En el celular, tocar el campo Teléfono: tiene que abrirse el **teclado numérico** y no aceptar letras. Es la primera vez que se prueba en un celular real: no se verificó nunca en un dispositivo. Ojo: si el autocompletado o el pegado trae `0351 301-7015` (11 dígitos), da el error "Poné el código de área y el número, sin 0 ni 15" a propósito; hay que tipearlo sin el 0.
 6. Dejar LinkedIn vacío en una prueba y probar `www.linkedin.com/in/tu-nombre` sin "https://" en otra: ambos valen.
 7. Desde otra sesión, tocar WhatsApp en la tarjeta: abre `wa.me` con el teléfono.
 8. Tocar "CV": abre el PDF; el enlace deja de andar pasados 5 minutos.
@@ -85,7 +90,8 @@ Probar con una cuenta de prueba, en celular y en compu:
 12. Con otra cuenta de prueba: borrarla y confirmar en Supabase (Storage › `cvs-laburantes`) que el CV desapareció.
 13. Activar "reducir movimiento" en el sistema y recargar el home y `/trabajo`: no tiene que haber animaciones.
 14. En compu: se ve el fondo de fotos; en el celular (pestaña Red de las herramientas del navegador) no se descarga ninguna foto de `trabajo-fondos/`.
-15. Correr `python -m web.trabajo_recordatorios` y revisar que no falle.
+15. Con el dedo, deslizar en vertical sobre el tarjetero y confirmar que se puede volver a hacer scroll en la página tocando fuera del tarjetero (ver la limitación 2: el tarjetero captura ese gesto).
+16. Correr `python -m web.trabajo_recordatorios` y revisar que no falle (solo desde un ambiente: ver la advertencia de los recordatorios).
 
 Para ensayar sin tocar datos reales: `.venv/bin/python scripts/dev_trabajo_fake.py` (base falsa en memoria; instrucciones en el encabezado del script).
 
@@ -96,16 +102,23 @@ Por orden de importancia:
 1. **Programar la corrida diaria** de `python -m web.trabajo_recordatorios` (ver arriba).
 2. **Probado solo con mouse emulado, nunca con dedo real.** El escenario del tarjetero (unos 500 px en celulares) captura el deslizamiento vertical: con el dedo encima, gira las tarjetas en vez de hacer scroll de la página. Probar en un celular real; el teclado numérico del teléfono tampoco se verificó en dispositivo, y el autocompletado de Chrome con prefijo `0351` da 11 dígitos y error.
 3. **No verificado contra la base real** ni el envío real de mails: todo se probó con base y mails falsos.
-4. El panel `/admin/trabajo` y el cron leen las tablas completas (`select *`, sin paginar) y PostgREST corta en 1000 filas: sin problema con cientos de tarjetas.
-5. Si dos personas publican a la vez desde la misma cuenta, el segundo intento puede dar error crudo en vez de "ya tenés una tarjeta".
-6. `dialogo-confirmar.js` (diálogo compartido en todo el sitio) se puede cerrar con un segundo Escape; el diálogo de Reportar, al cerrarse, deja el foco en la página.
-7. La meta description de `/trabajo` conserva la frase del subtítulo viejo (decidir si se cambia).
-8. El tema claro de `/trabajo` no está soportado (la página es oscura/classic).
-9. Con "ahorro de datos" activado el navegador igual baja la foto 01 del fondo (17 KB, precarga estática).
-10. El mail de motivo de reporte no tiene tope de largo y el cron no tiene lock si se corren dos a la vez.
+4. El panel `/admin/trabajo` (`laburantes.listar_admin` y los reportes sin resolver) y la lista pública leen con `select("*")` sin paginar, y PostgREST corta en 1000 filas: sin problema con cientos de tarjetas. El cron solo lee las tarjetas `publicada`, también con `select("*")`.
+5. Pendiente a futuro: exponer el recordatorio como un POST de admin (como hace el mailing) para poder programarlo con la skill `schedule` sin variables de producción.
+6. Si dos personas publican a la vez desde la misma cuenta, el segundo intento puede dar error crudo en vez de "ya tenés una tarjeta".
+7. `dialogo-confirmar.js` (diálogo compartido en todo el sitio) se puede cerrar con un segundo Escape; el diálogo de Reportar, al cerrarse, deja el foco en la página.
+8. La meta description de `/trabajo` conserva la frase del subtítulo viejo (decidir si se cambia).
+9. El tema claro de `/trabajo` no está soportado (la página es oscura/classic).
+10. Con "ahorro de datos" activado el navegador igual baja la foto 01 del fondo (17 KB, precarga estática).
+11. El mail de motivo de reporte no tiene tope de largo y el cron no tiene lock si se corren dos a la vez.
+12. `await request.form()` carga todo el multipart en memoria antes de chequear el tope de 5 MB del CV.
+13. Si falla la creación del enlace firmado del CV, la API responde 500.
+14. Las páginas de confirmación de los enlaces de los mails no fijan `Referrer-Policy`.
+15. Las 10 capas del fondo pueden quedar decodificadas (~6,8 MB cada una) en máquinas modestas.
 
 ## Cómo deshacer u ocultar la función
 
-- Sacar el módulo del home: borrar la sección `#ttra-laburante` de `web/static/index.html` (y, si querés, los dos scripts/estilos `trabajo-home`).
-- Dejar de mostrar tarjetas: ocultarlas desde `/admin/trabajo` (o borrarlas).
-- Las tablas y el bucket pueden quedar vacíos; no molestan. La ruta `/trabajo` sigue existiendo pero sin tarjetas.
+- Sacar el módulo del home: borrar la sección `#ttra-laburante` de `web/static/index.html` (y, si querés, los dos scripts/estilos `trabajo-home`). Hace falta un redeploy para que se note.
+- Si el cron de recordatorios está programado, hay que frenarlo también.
+- La página `/trabajo` sigue pública y accesible por URL (y por buscadores) aunque saques el módulo del home.
+- Vaciar `/trabajo` sin deploy: ocultar **todas** las tarjetas desde `/admin/trabajo` (o borrarlas). Es la única forma sin desplegar.
+- Las tablas y el bucket pueden quedar; no molestan.
