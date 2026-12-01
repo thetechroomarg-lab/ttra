@@ -7,8 +7,8 @@ from fastapi.responses import JSONResponse
 
 from web import avisos, email_util, laburantes
 from web.rutas_trabajo import (
-    _AVISO_EMAIL, _CONTACTO, _REPORTE, _SIN_CACHE, _app, _error, _id_valido, _limitado,
-    _pagina, _sin_sesion)
+    _AVISO_EMAIL, _CONTACTO, _REPORTE, _SIN_CACHE, _app, _error, _es_admin, _id_valido,
+    _limitado, _pagina, _sin_sesion)
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -181,3 +181,37 @@ def renovar_aviso(aviso_id: str, request: Request):
             return _error("Este aviso fue ocultado por moderación.", 403)
         return _no_encontrado()
     return {"ok": True}
+
+
+def _accion_admin(request: Request, accion, id_: str):
+    if not _es_admin(request):
+        return _sin_sesion()
+    if not _id_valido(id_):
+        return _no_encontrado()
+    try:
+        accion(_app().get_client())
+    except avisos.AvisoError as e:
+        if str(e) == "no_encontrada":
+            return _no_encontrado()
+        return _error(str(e), 400)
+    return {"ok": True}
+
+
+@router.post("/admin/trabajo/avisos/reportes/{reporte_id}/resolver")
+def admin_resolver(reporte_id: str, request: Request):
+    return _accion_admin(request, lambda c: avisos.resolver_reporte(c, reporte_id), reporte_id)
+
+
+@router.post("/admin/trabajo/avisos/{aviso_id}/ocultar")
+def admin_ocultar(aviso_id: str, request: Request):
+    return _accion_admin(request, lambda c: avisos.cambiar_estado(c, aviso_id, "oculta", "admin"), aviso_id)
+
+
+@router.post("/admin/trabajo/avisos/{aviso_id}/mostrar")
+def admin_mostrar(aviso_id: str, request: Request):
+    return _accion_admin(request, lambda c: avisos.cambiar_estado(c, aviso_id, "publicada", "admin"), aviso_id)
+
+
+@router.post("/admin/trabajo/avisos/{aviso_id}/borrar")
+def admin_borrar(aviso_id: str, request: Request):
+    return _accion_admin(request, lambda c: avisos.borrar(c, aviso_id), aviso_id)

@@ -309,11 +309,13 @@ def admin_trabajo(request: Request):
     if not _es_admin(request):
         return RedirectResponse("/admin/clientes", status_code=303)
     from fastapi.responses import HTMLResponse
+    from web import avisos
     from web.paginas_trabajo_admin import render_admin_trabajo
     client = _app().get_client()
     tarjetas = laburantes.listar_admin(client)
     return HTMLResponse(render_admin_trabajo(tarjetas, laburantes.reportes_abiertos(client),
-                                             laburantes.conteo_otros(tarjetas)),
+                                             laburantes.conteo_otros(tarjetas),
+                                             avisos.listar_admin(client), avisos.reportes_abiertos(client)),
                         headers=_SIN_CACHE)
 
 

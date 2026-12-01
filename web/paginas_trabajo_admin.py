@@ -33,10 +33,17 @@ _SCRIPT = """<script>
   document.querySelectorAll("[data-accion]").forEach(function (b) {
     b.addEventListener("click", function () {
       var id = encodeURIComponent(b.dataset.id);
-      if (b.dataset.accion === "borrar") { pendiente = "/admin/trabajo/" + id + "/borrar"; modal.hidden = false; return; }
+      var base = b.dataset.tipo === "aviso" ? "/admin/trabajo/avisos/" : "/admin/trabajo/";
+      if (b.dataset.accion === "borrar") {
+        pendiente = base + id + "/borrar";
+        document.getElementById("tr-titulo").textContent = b.dataset.tipo === "aviso" ? "Borrar aviso" : "Borrar tarjeta";
+        document.getElementById("tr-texto").textContent = b.dataset.tipo === "aviso" ? "Se borra el aviso. No se puede deshacer."
+                                                                                   : "Se borra la tarjeta y su CV. No se puede deshacer.";
+        modal.hidden = false; return;
+      }
       b.disabled = true;
-      var url = b.dataset.accion === "resolver" ? "/admin/trabajo/reportes/" + id + "/resolver"
-                                                : "/admin/trabajo/" + id + "/" + b.dataset.accion;
+      var url = b.dataset.accion === "resolver" ? base + "reportes/" + id + "/resolver"
+                                                : base + id + "/" + b.dataset.accion;
       enviar(url).then(function (ok) { if (!ok) b.disabled = false; });
     });
   });
@@ -78,7 +85,40 @@ def _reporte(r: dict) -> str:
             'data-accion="resolver">Resolver</button></div></article>')
 
 
-def render_admin_trabajo(tarjetas: list, reportes: list, otros: list) -> str:
+def _aviso(a: dict) -> str:
+    if a.get("estado") == "oculta":
+        quien = f" por {_e(a['ocultada_por'])}" if a.get("ocultada_por") else ""
+        etiqueta = f"Oculto{quien}"
+        boton = f'<button type="button" data-tipo="aviso" data-id="{_e(a.get("id"))}" data-accion="mostrar">Mostrar</button>'
+    else:
+        etiqueta = "Publicado"
+        boton = f'<button type="button" data-tipo="aviso" data-id="{_e(a.get("id"))}" data-accion="ocultar">Ocultar</button>'
+    categoria = " · ".join(_e(x) for x in (a.get("rubro"), a.get("especialidad")) if x)
+    lineas = [_e(a.get("empresa")), _e(a.get("zona")), categoria,
+              f"Vence: {_e(a.get('vence_en'))}" if a.get("vence_en") else ""]
+    cuerpo = "<br>".join(x for x in lineas if x)
+    return (f'<article class="tr-tarjeta"><h3>{_e(a.get("puesto"))}</h3>'
+            f'<p class="tr-datos">{etiqueta} · Reportes abiertos: {int(a.get("reportes_abiertos") or 0)}'
+            f'{"<br>" + cuerpo if cuerpo else ""}</p>'
+            f'<div class="tr-acciones">{boton}'
+            f'<button type="button" class="tr-borrar" data-tipo="aviso" data-id="{_e(a.get("id"))}" data-accion="borrar">Borrar</button>'
+            '</div></article>')
+
+
+def _reporte_aviso(r: dict) -> str:
+    return (f'<article class="tr-tarjeta"><h3>{_e(r.get("motivo"))}</h3>'
+            f'<p class="tr-datos">{_e(r.get("puesto"))} · {_e(r.get("empresa"))} · {_e(r.get("zona"))}</p>'
+            f'<div class="tr-acciones"><button type="button" data-tipo="aviso" data-id="{_e(r.get("id"))}" '
+            'data-accion="resolver">Resolver</button></div></article>')
+
+
+def render_admin_trabajo(tarjetas: list, reportes: list, otros: list,
+                         avisos=None, reportes_avisos=None) -> str:
+    avisos = avisos or []
+    reportes_avisos = reportes_avisos or []
+    lista_avisos = "".join(_aviso(a) for a in avisos) or '<p class="pago-ayuda">No hay avisos.</p>'
+    abiertos_avisos = ("".join(_reporte_aviso(r) for r in reportes_avisos)
+                       or '<p class="pago-ayuda">No hay reportes de avisos sin resolver.</p>')
     lista = "".join(_tarjeta(t) for t in tarjetas) or '<p class="pago-ayuda">No hay tarjetas.</p>'
     abiertos = "".join(_reporte(r) for r in reportes) or '<p class="pago-ayuda">No hay reportes sin resolver.</p>'
     filas_otros = "".join(f'<div class="movimiento"><div>{_e(texto)}</div>'
@@ -92,7 +132,9 @@ def render_admin_trabajo(tarjetas: list, reportes: list, otros: list) -> str:
   <section class="tr-seccion"><h2>Reportes sin resolver ({len(reportes)})</h2>{abiertos}</section>
   <section class="tr-seccion"><h2>Tarjetas ({len(tarjetas)})</h2>{lista}</section>
   <section class="tr-seccion"><h2>Textos de "Otros"</h2>{filas_otros}</section>
+  <section class="tr-seccion"><h2>Reportes de avisos ({len(reportes_avisos)})</h2>{abiertos_avisos}</section>
+  <section class="tr-seccion"><h2>Avisos de empleo ({len(avisos)})</h2>{lista_avisos}</section>
 </div>
-<div class="tr-modal" id="tr-modal" hidden><div class="tr-modal-contenido" role="dialog" aria-modal="true" aria-labelledby="tr-titulo"><h2 id="tr-titulo">Borrar tarjeta</h2><p>Se borra la tarjeta y su CV. No se puede deshacer.</p><div class="tr-modal-acciones"><button type="button" id="tr-cancelar">Cancelar</button><button type="button" class="tr-ok" id="tr-aceptar">Aceptar</button></div></div></div>
+<div class="tr-modal" id="tr-modal" hidden><div class="tr-modal-contenido" role="dialog" aria-modal="true" aria-labelledby="tr-titulo"><h2 id="tr-titulo">Borrar tarjeta</h2><p id="tr-texto">Se borra la tarjeta y su CV. No se puede deshacer.</p><div class="tr-modal-acciones"><button type="button" id="tr-cancelar">Cancelar</button><button type="button" class="tr-ok" id="tr-aceptar">Aceptar</button></div></div></div>
 {_SCRIPT}
 </body></html>"""
