@@ -24,9 +24,12 @@
   <link rel="stylesheet" href="/classic-interaction.css">
   <link rel="stylesheet" href="/carrito.css">
   <link rel="stylesheet" href="/trabajo.css">
+  <link rel="stylesheet" href="/trabajo-fondo.css">
+  <link rel="preload" as="image" href="/trabajo-fondos/fondo-01-refineria-noche.webp" media="(min-width: 1024px)">
   <noscript><style>.trabajo-cargando { display: none; }</style></noscript>
 </head>
 <body class="ttra-page trabajo-page">
+  <div id="trabajo-fondo" class="trabajo-fondo" aria-hidden="true"></div>
   <header class="ttra-page-header">
     <a class="ttra-page-brand" href="/" aria-label="The Tech Room Arg">THE<br>TECH<br>ROOM<br>ARG<span>.</span></a>
     <div class="ttra-page-actions"><a href="/login.html" class="catalog-login">Ingresar</a></div>
@@ -59,6 +62,7 @@
   </main>
   <script src="/dialogo-confirmar.js"></script>
   <script src="/tarjetero.js"></script>
+  <script src="/trabajo-fondo.js" defer></script>
   <script src="/trabajo.js" defer></script>
   <script src="/trabajo-publicar.js" defer></script>
 </body>

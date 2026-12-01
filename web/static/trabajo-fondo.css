@@ -1,0 +1,42 @@
+/* Fondo de /trabajo en desktop: fotos de rubros ya desenfocadas en el archivo, con paneo lento y fundido.
+   Solo se anima transform y opacity. trabajo-fondo.js crea las capas; por debajo de 1024 px no existe nada. */
+.trabajo-fondo { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; contain: strict; }
+html.trabajo-fondo-activo .trabajo-fondo { background: #141513; }
+
+/* La página pinta su propio fondo opaco: se afloja para que se vea la foto. */
+html[data-modo="classic"].trabajo-fondo-activo body.ttra-page { background: transparent; }
+html[data-modo="classic"].trabajo-fondo-activo body.ttra-page > header.ttra-page-header {
+  background: transparent; border-bottom-color: rgba(255, 255, 255, .14);
+}
+
+.trabajo-fondo__capa {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center; background-repeat: no-repeat;
+  opacity: 0; transform: translate3d(0, 0, 0) scale(1.06);
+  transition: opacity 1.8s ease;
+}
+.trabajo-fondo__capa--visible { opacity: 1; }
+.trabajo-fondo__capa--viva { will-change: transform, opacity; animation: trabajo-fondo-d0 26s linear both; }
+.trabajo-fondo__capa--viva.trabajo-fondo__capa--d1 { animation-name: trabajo-fondo-d1; }
+.trabajo-fondo__capa--viva.trabajo-fondo__capa--d2 { animation-name: trabajo-fondo-d2; }
+.trabajo-fondo__capa--viva.trabajo-fondo__capa--d3 { animation-name: trabajo-fondo-d3; }
+.trabajo-fondo--pausado .trabajo-fondo__capa--viva { animation-play-state: paused; }
+
+@keyframes trabajo-fondo-d0 { from { transform: translate3d(-2%, -1.5%, 0) scale(1.06); } to { transform: translate3d(2%, 1.5%, 0) scale(1.2); } }
+@keyframes trabajo-fondo-d1 { from { transform: translate3d(2%, -1.5%, 0) scale(1.2); } to { transform: translate3d(-2%, 1.5%, 0) scale(1.06); } }
+@keyframes trabajo-fondo-d2 { from { transform: translate3d(2%, 1.5%, 0) scale(1.06); } to { transform: translate3d(-2%, -1.5%, 0) scale(1.2); } }
+@keyframes trabajo-fondo-d3 { from { transform: translate3d(-2%, 1.5%, 0) scale(1.2); } to { transform: translate3d(2%, -1.5%, 0) scale(1.06); } }
+
+/* El velo es oscuro también con el tema claro: esta página no trae el botón de tema y su encabezado ya es claro-sobre-oscuro.
+   Velo oscuro + viñeta: el panel hueso resalta y el encabezado se lee sobre cualquier foto. */
+.trabajo-fondo::after {
+  content: ""; position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(10, 10, 10, 0) 35%, rgba(10, 10, 10, .45) 100%),
+    linear-gradient(rgba(10, 10, 10, .50), rgba(10, 10, 10, .70));
+}
+
+/* Movimiento reducido: una sola foto, quieta y sin fundido. */
+@media (prefers-reduced-motion: reduce) {
+  .trabajo-fondo__capa { transition: none; animation: none !important; will-change: auto; }
+}

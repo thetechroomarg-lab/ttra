@@ -1,0 +1,19 @@
+Fondos de la página /trabajo (Sección del laburante)
+
+Fotos de Pexels, con la Pexels License (uso comercial libre, no requiere atribución):
+https://www.pexels.com/license/
+
+01 refinería de noche        Foto de Tom Fisk en Pexels               (id 10407684)
+02 refinería al crepúsculo   Foto de Igor Passchier en Pexels         (id 32399141)
+03 torres de alta tensión    Foto de Macdonald Mohlala en Pexels      (id 36566099)
+04 siderurgia                Foto de Kateryna Babaieva en Pexels      (id 3730670)
+05 depósito                  Foto de iam luisao en Pexels             (id 12706241)
+06 puerto de contenedores    Foto de Rafael Rodrigues en Pexels       (id 36652842)
+07 supermercado              Foto de Swarup Sarkar en Pexels          (id 32550092)
+08 oficina                   Foto de cottonbro studio en Pexels       (id 5483233)
+09 silos y agro              Foto de Mark Stebnicki en Pexels         (id 2714630)
+10 grúas de obra             Foto de Siarhei Nester en Pexels         (id 19660456)
+
+Las páginas de las fotos están en https://www.pexels.com/photo/<id>/.
+Los .webp de esta carpeta son derivados: las fotos originales achicadas a 1600 px y desenfocadas
+(se regeneran con scripts/generar_fondos_trabajo.py).

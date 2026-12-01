@@ -194,3 +194,71 @@ def test_trabajo_publicar_js_telefono_numerico():
     assert "Poné el código de área y el número, sin 0 ni 15. Ejemplo: 3513017015." in js
     assert "TELEFONO_MAX = 13" in js
     assert 'startsWith("549")' in js and 'startsWith("54")' in js
+
+
+# --- Fondo de fotos desenfocadas (solo desktop) ---
+
+FONDOS = (
+    "fondo-01-refineria-noche", "fondo-02-refineria-crepusculo", "fondo-03-torres-alta-tension",
+    "fondo-04-siderurgia", "fondo-05-deposito", "fondo-06-puerto", "fondo-07-supermercado",
+    "fondo-08-oficina", "fondo-09-silos-agro", "fondo-10-gruas-obra",
+)
+
+
+def test_fondo_js_solo_desktop():
+    assert "min-width: 1024px" in _static("trabajo-fondo.js")
+
+
+def test_fondo_js_respeta_reduced_motion_y_ahorro_de_datos():
+    js = _static("trabajo-fondo.js")
+    for clave in ("prefers-reduced-motion", "saveData", "prefers-reduced-data"):
+        assert clave in js
+
+
+def test_fondo_js_no_usa_innerhtml_ni_blur_en_vivo():
+    js = _static("trabajo-fondo.js")
+    css = _static("trabajo-fondo.css")
+    assert "innerHTML" not in js
+    assert "blur(" not in js
+    assert "filter: blur" not in css and "filter:blur" not in css
+    assert "backdrop-filter" not in css
+
+
+def test_fondo_assets_existen_y_son_livianos():
+    carpeta = appmod.BASE / "static" / "trabajo-fondos"
+    total = 0
+    for nombre in FONDOS:
+        datos = (carpeta / f"{nombre}.webp").read_bytes()
+        assert len(datos) < 60 * 1024, nombre
+        assert datos[:4] == b"RIFF" and datos[8:12] == b"WEBP", nombre
+        total += len(datos)
+    assert total < 400 * 1024
+
+
+def test_fondo_creditos():
+    texto = (appmod.BASE / "static" / "trabajo-fondos" / "CREDITOS.txt").read_text(encoding="utf-8")
+    for autor in ("Tom Fisk", "Igor Passchier", "Macdonald Mohlala", "Kateryna Babaieva", "iam luisao",
+                  "Rafael Rodrigues", "Swarup Sarkar", "cottonbro studio", "Mark Stebnicki", "Siarhei Nester"):
+        assert autor in texto
+    assert "https://www.pexels.com/license/" in texto
+
+
+def test_trabajo_html_precarga_solo_el_primer_fondo_en_desktop():
+    html = _static("trabajo.html")
+    precargas = re.findall(r'<link[^>]*rel="preload"[^>]*as="image"[^>]*>', html)
+    assert len(precargas) == 1
+    assert 'media="(min-width: 1024px)"' in precargas[0]
+    assert "trabajo-fondos/fondo-01-refineria-noche.webp" in precargas[0]
+    assert "fondo-02" not in html
+
+
+def test_script_generar_fondos_no_descarga_nada():
+    py = (appmod.BASE.parent / "scripts" / "generar_fondos_trabajo.py").read_text(encoding="utf-8")
+    assert not re.search(r"^\s*(import|from)\s+(urllib|requests|httpx|socket|http)\b", py, re.M)
+
+
+def test_trabajo_html_tiene_la_capa_del_fondo():
+    html = _static("trabajo.html")
+    assert 'id="trabajo-fondo"' in html and 'aria-hidden="true"' in html
+    assert re.search(r"<body[^>]*>\s*<div id=\"trabajo-fondo\"", html)
+    assert "/trabajo-fondo.js" in html and "/trabajo-fondo.css" in html
