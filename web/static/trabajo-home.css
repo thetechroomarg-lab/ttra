@@ -161,10 +161,12 @@ html[data-modo="classic"][data-classic-theme="light"] .ttra-laburante:focus-visi
 }
 
 /* Las animaciones infinitas solo corren con el módulo a la vista (clase que pone el JS). */
-.ttra-laburante-frase .pts i,
+.ttra-laburante .ttra-laburante-frase .pts i,
+.ttra-laburante .ttra-laburante-frase.play .pts i,
 .ttra-laburante-pala,
 .ttra-laburante-pila em { animation-play-state: paused; }
 .ttra-laburante.en-vista .ttra-laburante-frase .pts i,
+.ttra-laburante.en-vista .ttra-laburante-frase.play .pts i,
 .ttra-laburante.en-vista .ttra-laburante-pala,
 .ttra-laburante.en-vista .ttra-laburante-pila em { animation-play-state: running; }
 

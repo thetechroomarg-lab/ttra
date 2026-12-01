@@ -1112,3 +1112,9 @@ def test_modulo_del_laburante_pausa_animaciones_infinitas_fuera_de_vista():
     assert ".ttra-laburante.en-vista" in css and "animation-play-state: running" in css
     js = _estatico("trabajo-home.js")
     assert "en-vista" in js and "visibilitychange" in js
+
+
+def test_modulo_del_laburante_pausa_los_puntos_aun_con_play():
+    css = _estatico("trabajo-home.css")
+    pausa = css[css.index(".ttra-laburante .ttra-laburante-frase.play .pts i"):]
+    assert "animation-play-state: paused" in pausa[:pausa.index("}")]
