@@ -155,9 +155,10 @@ def test_trabajo_publicar_js_no_cierra_con_escape_ni_afuera():
     assert "TTRAConfirmar" in js and "¿Salís sin guardar?" in js
 
 
-def test_trabajo_publicar_js_redirige_al_login_con_volver():
+def test_trabajo_publicar_js_pide_la_cuenta_con_el_modal():
     js = _static("trabajo-publicar.js")
-    assert "/login.html?volver=" in js and "/api/me" in js
+    assert "login.html?volver" not in js and "TrabajoSesion.asegurar" in js
+    assert "/api/me" in _static("trabajo-sesion.js")
 
 
 def test_trabajo_publicar_js_linkedin_opcional_para_todos():

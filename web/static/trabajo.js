@@ -694,4 +694,13 @@
   activarPestaña(window.location.hash.slice(1));
 
   window.Trabajo = Object.assign(window.Trabajo || {}, { recargar, activarPestaña });
+
+  // Crear un aviso pide cuenta; si ya hay, abre el panel (lo agrega la tarea de avisos).
+  const botonAviso = document.getElementById("trabajo-crear-aviso");
+  if (botonAviso) {
+    botonAviso.addEventListener("click", async () => {
+      if (!(await window.TrabajoSesion.asegurar(botonAviso, { tab: "empleado", accion: "crear-aviso" }))) return;
+      if (window.Trabajo.abrirAviso) window.Trabajo.abrirAviso();
+    });
+  }
 })();

@@ -88,19 +88,15 @@
     return true;
   }
 
-  function irAlLogin() {
-    window.location.href = `/login.html?volver=${encodeURIComponent("/trabajo")}`;
-  }
+  const INTENCION_CARGAR = { tab: "laburo", accion: "cargar" };
+  function pedirCuenta() { return window.TrabajoSesion.asegurar(boton, INTENCION_CARGAR); }
 
-  // Devuelve true si hay sesión; si no, lleva al login (o avisa si no hay red).
+  // Devuelve true si hay sesión; si no, abre el modal de login (o avisa si no hay red).
   async function asegurarSesion() {
     if (sesion === true) return true;
-    let me;
-    try { me = await fetch("/api/me", { credentials: "same-origin" }); } catch { me = null; }
-    if (!me) { await window.TTRAAviso({ titulo: "Sin conexión", texto: ERROR_RED }); return false; }
-    if (me.status === 401) { irAlLogin(); return false; }
+    if (!(await pedirCuenta())) return false;
     const r = await cargarMiTarjeta();
-    if (r.estado === 401) { irAlLogin(); return false; }
+    if (r.estado === 401) { await pedirCuenta(); return false; }
     if (sesion !== true) { await window.TTRAAviso({ titulo: "No pude abrir tu tarjeta", texto: mensajeDe(r, "Probá de nuevo en un momento.") }); return false; }
     return true;
   }
@@ -735,7 +731,7 @@
       const texto = r.estado === 401 ? "Tu sesión venció. Ingresá de nuevo y volvé a intentar." : mensajeDe(r, "No pude guardar tu tarjeta. Probá de nuevo.");
       if (r.estado === 400) pasoDelError(texto);
       render();
-      if (r.estado === 401) { sesion = false; panel.mostrarError(texto, "Ingresar", irAlLogin); }
+      if (r.estado === 401) { sesion = false; panel.mostrarError(texto, "Ingresar", pedirCuenta); }
       else panel.mostrarError(texto);
     }
 
@@ -810,7 +806,7 @@
 
   // ---------- Apertura ----------
 
-  async function abrir() {
+  async function abrir(opciones) {
     if (abierto || ocupado) return;
     ocupado = true;
     boton.disabled = true;
@@ -824,14 +820,24 @@
       document.body.append(panel.dialog);
       abierto = true;
       panel.dialog.showModal();
-      if (tarjeta) mostrarGestion(panel); else mostrarFormulario(panel, false);
+      if (opciones && opciones.editar && tarjeta) mostrarFormulario(panel, true);
+      else if (tarjeta) mostrarGestion(panel); else mostrarFormulario(panel, false);
     } finally {
       ocupado = false;
       boton.disabled = false;
     }
   }
 
-  boton.addEventListener("click", abrir);
-  window.Trabajo = Object.assign(window.Trabajo || {}, { abrirPublicar: abrir });
+  // Lo que la persona quería hacer antes de ingresar (ver trabajo-sesion.js).
+  function ejecutarAccion(accion, id) {
+    const T = window.Trabajo || {};
+    if (accion === "cargar") return abrir();
+    if (accion === "editar-tarjeta") return abrir({ editar: true });
+    if (accion === "crear-aviso" && T.abrirAviso) return T.abrirAviso();
+    if (accion === "editar-aviso" && T.abrirAviso) return T.abrirAviso(id);
+  }
+
+  boton.addEventListener("click", () => abrir());
+  window.Trabajo = Object.assign(window.Trabajo || {}, { abrirPublicar: abrir, ejecutarAccion });
   cargarMiTarjeta();
 })();
