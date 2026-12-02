@@ -62,3 +62,33 @@ def test_carga_en_cargar_perfil_con_su_propio_try():
 
 def test_css_de_la_seccion():
     assert "perfil-publicaciones" in _leer("perfil.css")
+
+
+def test_vencimiento_en_el_limite_con_node():
+    import json
+    import shutil
+    import subprocess
+
+    import pytest
+    if shutil.which("node") is None:
+        pytest.skip("node no está instalado")
+    js = _leer("perfil.js")
+    ini = js.index("function textoVencimientoPublicacion")
+    fin = js.index("\n}\n", ini) + 3
+    codigo = js[ini:fin] + """
+const A = Date.parse("2026-12-01T12:00:00Z"), H = 3600000;
+const iso = (ms) => new Date(A + ms).toISOString();
+console.log(JSON.stringify([
+  textoVencimientoPublicacion(iso(3 * H), A),
+  textoVencimientoPublicacion(iso(-H), A),
+  textoVencimientoPublicacion(iso(24 * H), A),
+  textoVencimientoPublicacion(iso(25 * H), A),
+  textoVencimientoPublicacion(iso(30 * 24 * H), A),
+  textoVencimientoPublicacion(null, A),
+  textoVencimientoPublicacion("basura", A),
+]));"""
+    out = subprocess.run(["node", "-e", codigo], capture_output=True, text=True, timeout=30)
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout) == [
+        "Publicada · vence hoy", "Publicada · vence hoy", "Publicada · vence en 1 día",
+        "Publicada · vence en 2 días", "Publicada · vence en 30 días", "Publicada", "Publicada"]

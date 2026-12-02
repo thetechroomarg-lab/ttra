@@ -522,10 +522,15 @@ const CLAVE_INTENCION_TRABAJO = "ttra_trabajo_intencion";
 function textoEstadoPublicacion(p) {
   if (p.estado === "oculta") return p.ocultada_por === "admin" ? "Oculta por moderación" : "Pausada";
   if (p.estado === "vencida") return "Vencida";
-  const vence = Date.parse(p.vence_en);
+  return textoVencimientoPublicacion(p.vence_en, Date.now());
+}
+
+function textoVencimientoPublicacion(venceEn, ahora) {
+  const vence = Date.parse(venceEn);
   if (Number.isNaN(vence)) return "Publicada";
-  const dias = Math.ceil((vence - Date.now()) / 86400000);
-  if (dias < 1) return "Publicada · vence hoy";
+  const ms = vence - ahora;
+  if (ms < 86400000) return "Publicada · vence hoy";
+  const dias = Math.ceil(ms / 86400000);
   return `Publicada · vence en ${dias} ${dias === 1 ? "día" : "días"}`;
 }
 
