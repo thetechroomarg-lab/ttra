@@ -25,7 +25,7 @@ CAMPOS_PUBLICOS = ("id", "puesto", "empresa", "zona", "sueldo", "horario", "grup
 HOSTS_ORIGEN = ("empleos.clasificadoslavoz.com.ar", "www.randstad.com.ar", "ar.jooble.org",
                 "ar.jobsora.com", "ar.computrabajo.com", "www.bumeran.com.ar",
                 "www.zonajobs.com.ar", "ar.linkedin.com", "www.linkedin.com", "ar.indeed.com",
-                "empleo.adecco.com.ar")
+                "empleo.adecco.com.ar", "www.empleosit.com.ar")
 FUENTE_MAX = 60
 URL_MAX = 300
 ESTADOS = laburantes.ESTADOS
