@@ -13,6 +13,12 @@
         "8000"
       ],
       "port": 8000
+    },
+    {
+      "name": "trabajo-fake",
+      "runtimeExecutable": ".venv/bin/python",
+      "runtimeArgs": ["scripts/dev_trabajo_fake.py"],
+      "port": 8010
     }
   ]
 }
