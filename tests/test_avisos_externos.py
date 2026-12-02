@@ -91,7 +91,7 @@ def test_cargador_categoriza_y_descarta_repetidos():
 
 def test_front_muestra_el_boton_de_aviso_original():
     js = (RAIZ / "web" / "static" / "trabajo.js").read_text(encoding="utf-8")
-    assert "Ver aviso original" in js and 'canal === "enlace"' in js
+    assert "Ir al aviso" in js and 'canal === "enlace"' in js
 
 
 def test_externo_ignora_cualquier_contacto_que_venga_en_los_datos():
