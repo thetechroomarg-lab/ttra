@@ -130,3 +130,13 @@ En cada corrida, recalcular la tabla de toma (`web/canje_tabla.json` y `web/stat
 ## Regla global de stock — agregada el 25/11/2026 (pedido de Vladimir)
 
 No tomar en cuenta ningún ítem de ningún proveedor ni catálogo que figure **sin stock, entrante, ingresando, por ingresar, en ingreso, en tránsito, agotado, no disponible o similar** (en el nombre, en la columna de estado/stock o en una línea suelta). Se filtra en el parser de cada fuente y de nuevo, como red de seguridad, en la consolidación final (`SIN_STOCK_RE` en `preparar_final.py`); se registra el motivo en `filtrados`. Aplica también a VA y FR.
+
+## Imágenes de productos nuevos (foto real, no generada)
+
+Las imágenes generadas por IA a partir del nombre fallan con productos que no son celulares (salieron celulares donde iban aspiradoras, balanzas o monopatines). Para cada producto nuevo o con imagen dudosa:
+
+1. Buscar en Google el nombre **exacto** del producto y elegir una foto limpia (fondo liso, producto entero, del modelo y color correctos).
+2. `.venv/bin/python scripts/imagen_producto.py "NOMBRE EXACTO" --url <URL de la foto> [--color Negro]` (o `--archivo ruta`). Recorta con Vision (macOS), encuadra, genera versión web y zoom, la marca `fija` en `index.json` y actualiza el banco.
+3. Revisar el resultado a ojo y correr `scripts/verificar_mapeo_imagenes.py`.
+
+`scripts/export_catalog_images.py` conserva siempre las variantes `fija`: regenerar el índice desde el manifest ya no revierte estas correcciones. Después de cada actualización, mirar las cards de los productos no-celular nuevos antes de publicar.

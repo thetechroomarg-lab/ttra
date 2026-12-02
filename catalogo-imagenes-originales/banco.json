@@ -19,6 +19,10 @@
   "006cad995baae401.webp": {
    "zoom": "web/static/catalog-images/zoom/006cad995baae401.webp"
   },
+  "007fa3bc10d23cc4.webp": {
+   "original": "catalogo-imagenes-originales/007fa3bc10d23cc4.webp",
+   "zoom": "web/static/catalog-images/zoom/007fa3bc10d23cc4.webp"
+  },
   "0162c944a084fa0e-cut.webp": {
    "zoom": "web/static/catalog-images/zoom/0162c944a084fa0e-cut.webp"
   },
@@ -282,6 +286,10 @@
   },
   "1e2c3d09e874cb62-cut.webp": {
    "zoom": "web/static/catalog-images/zoom/1e2c3d09e874cb62-cut.webp"
+  },
+  "1e37a3e7535a0685.webp": {
+   "original": "catalogo-imagenes-originales/1e37a3e7535a0685.webp",
+   "zoom": "web/static/catalog-images/zoom/1e37a3e7535a0685.webp"
   },
   "1f39e043c6b58ad2.webp": {
    "zoom": "web/static/catalog-images/zoom/1f39e043c6b58ad2.webp"
@@ -1267,6 +1275,10 @@
   "7f2bed1dc29475e1.webp": {
    "zoom": "web/static/catalog-images/zoom/7f2bed1dc29475e1.webp"
   },
+  "7f415c480c4f1283.webp": {
+   "original": "catalogo-imagenes-originales/7f415c480c4f1283.webp",
+   "zoom": "web/static/catalog-images/zoom/7f415c480c4f1283.webp"
+  },
   "7fdf2d9aff391624-v2.webp": {
    "zoom": "web/static/catalog-images/zoom/7fdf2d9aff391624-v2.webp"
   },
@@ -1387,6 +1399,10 @@
   "92d88e1680da84d5.webp": {
    "zoom": "web/static/catalog-images/zoom/92d88e1680da84d5.webp"
   },
+  "9309da2a7e9781ad.webp": {
+   "original": "catalogo-imagenes-originales/9309da2a7e9781ad.webp",
+   "zoom": "web/static/catalog-images/zoom/9309da2a7e9781ad.webp"
+  },
   "942f978c7a9f5180.webp": {
    "zoom": "web/static/catalog-images/zoom/942f978c7a9f5180.webp"
   },
@@ -1413,6 +1429,10 @@
   },
   "97a02388d769687d.webp": {
    "zoom": "web/static/catalog-images/zoom/97a02388d769687d.webp"
+  },
+  "98525f276021e3ac.webp": {
+   "original": "catalogo-imagenes-originales/98525f276021e3ac.webp",
+   "zoom": "web/static/catalog-images/zoom/98525f276021e3ac.webp"
   },
   "989e4e06f618f32e.webp": {
    "zoom": "web/static/catalog-images/zoom/989e4e06f618f32e.webp"
@@ -1467,6 +1487,14 @@
   },
   "9f31494b9b708941-cut.webp": {
    "zoom": "web/static/catalog-images/zoom/9f31494b9b708941-cut.webp"
+  },
+  "9f6eb5f945d59d1c.webp": {
+   "original": "catalogo-imagenes-originales/9f6eb5f945d59d1c.webp",
+   "zoom": "web/static/catalog-images/zoom/9f6eb5f945d59d1c.webp"
+  },
+  "9fb7a401cbd6d8a0.webp": {
+   "original": "catalogo-imagenes-originales/9fb7a401cbd6d8a0.webp",
+   "zoom": "web/static/catalog-images/zoom/9fb7a401cbd6d8a0.webp"
   },
   "a00d0d420507d541.webp": {
    "zoom": "web/static/catalog-images/zoom/a00d0d420507d541.webp"
@@ -1861,11 +1889,19 @@
   "cd58b60685199337.webp": {
    "zoom": "web/static/catalog-images/zoom/cd58b60685199337.webp"
   },
+  "cd5c7a24cc1f9595.webp": {
+   "original": "catalogo-imagenes-originales/cd5c7a24cc1f9595.webp",
+   "zoom": "web/static/catalog-images/zoom/cd5c7a24cc1f9595.webp"
+  },
   "ce5b2c5d48a5cedd.webp": {
    "zoom": "web/static/catalog-images/zoom/ce5b2c5d48a5cedd.webp"
   },
   "cf3fad9de8b517ac.webp": {
    "zoom": "web/static/catalog-images/zoom/cf3fad9de8b517ac.webp"
+  },
+  "cf5440ddd0030f27.webp": {
+   "original": "catalogo-imagenes-originales/cf5440ddd0030f27.webp",
+   "zoom": "web/static/catalog-images/zoom/cf5440ddd0030f27.webp"
   },
   "cf85e8b3d9caec07.webp": {
    "zoom": "web/static/catalog-images/zoom/cf85e8b3d9caec07.webp"
@@ -2041,11 +2077,19 @@
   "df5682ed2c3c8112.webp": {
    "zoom": "web/static/catalog-images/zoom/df5682ed2c3c8112.webp"
   },
+  "dfc7ee442f154f53.webp": {
+   "original": "catalogo-imagenes-originales/dfc7ee442f154f53.webp",
+   "zoom": "web/static/catalog-images/zoom/dfc7ee442f154f53.webp"
+  },
   "dfeb1aecbd574fcc.webp": {
    "zoom": "web/static/catalog-images/zoom/dfeb1aecbd574fcc.webp"
   },
   "e02253b2fc6d4161.webp": {
    "zoom": "web/static/catalog-images/zoom/e02253b2fc6d4161.webp"
+  },
+  "e0447cd1a1ec79c6.webp": {
+   "original": "catalogo-imagenes-originales/e0447cd1a1ec79c6.webp",
+   "zoom": "web/static/catalog-images/zoom/e0447cd1a1ec79c6.webp"
   },
   "e06449806231071c-cut.webp": {
    "zoom": "web/static/catalog-images/zoom/e06449806231071c-cut.webp"
@@ -2100,6 +2144,10 @@
   },
   "e5a3c703d4b6c744.webp": {
    "zoom": "web/static/catalog-images/zoom/e5a3c703d4b6c744.webp"
+  },
+  "e5fcc581ea40bbe4.webp": {
+   "original": "catalogo-imagenes-originales/e5fcc581ea40bbe4.webp",
+   "zoom": "web/static/catalog-images/zoom/e5fcc581ea40bbe4.webp"
   },
   "e60798282c78ea3b.webp": {
    "zoom": "web/static/catalog-images/zoom/e60798282c78ea3b.webp"
@@ -2544,6 +2592,10 @@
   },
   "f850038be878413b.webp": {
    "zoom": "web/static/catalog-images/zoom/f850038be878413b.webp"
+  },
+  "f9283556bf308dfb.webp": {
+   "original": "catalogo-imagenes-originales/f9283556bf308dfb.webp",
+   "zoom": "web/static/catalog-images/zoom/f9283556bf308dfb.webp"
   },
   "f9d06c912fec463c.webp": {
    "zoom": "web/static/catalog-images/zoom/f9d06c912fec463c.webp"
@@ -3371,6 +3423,11 @@
    "imagen": "006cad995baae401.webp"
   },
   {
+   "nombre": "Xiaomi Xiaomi Smart Band 11",
+   "color": "Negro",
+   "imagen": "007fa3bc10d23cc4.webp"
+  },
+  {
    "nombre": "Patinete Elétrico Xiaomi Mi Scooter Electric 6 Ultra BHR08PZUS Yellow",
    "color": "Yellow",
    "imagen": "0162c944a084fa0e-cut.webp"
@@ -4134,6 +4191,11 @@
    "nombre": "Patinete Elétrico Xiaomi Mi Scooter Electric 6 Max BHR08QMUS",
    "color": "Grey",
    "imagen": "1e2c3d09e874cb62-cut.webp"
+  },
+  {
+   "nombre": "Aspiradora Xiaomi Robot Vacuum H50 Pro",
+   "color": null,
+   "imagen": "1e37a3e7535a0685.webp"
   },
   {
    "nombre": "SAMSUNG A36 5G 8GB 256GB",
@@ -6596,6 +6658,11 @@
    "imagen": "7f2bed1dc29475e1.webp"
   },
   {
+   "nombre": "Aspiradora Xiaomi Robot Vacuum 6 Pro",
+   "color": null,
+   "imagen": "7f415c480c4f1283.webp"
+  },
+  {
    "nombre": "Xiaomi Mi Casual Daypack 13.3",
    "color": "Rosa",
    "imagen": "7fdf2d9aff391624-v2.webp"
@@ -6906,6 +6973,11 @@
    "imagen": "92d88e1680da84d5.webp"
   },
   {
+   "nombre": "Cookut La Fabulosa Azul (safiro) - FAB28BC",
+   "color": null,
+   "imagen": "9309da2a7e9781ad.webp"
+  },
+  {
    "nombre": "MOTO G86 5G 8GB 256GB (s/ cargador)",
    "color": "Pantone Cosmic Sky (Lilac Blue)",
    "imagen": "942f978c7a9f5180.webp"
@@ -6954,6 +7026,11 @@
    "nombre": "iPhone 13 Pro 128GB (Usado)",
    "color": "White 100%",
    "imagen": "97a02388d769687d.webp"
+  },
+  {
+   "nombre": "Cookut La Fabulosa Verde (Canopee) - FAB28VE",
+   "color": null,
+   "imagen": "98525f276021e3ac.webp"
   },
   {
    "nombre": "Moto G86 Power 5G 8GB 256GB",
@@ -7094,6 +7171,16 @@
    "nombre": "CARG ORIGINAL SAMSUNG 45W USB C (con cable)",
    "color": "Blanco",
    "imagen": "9f31494b9b708941-cut.webp"
+  },
+  {
+   "nombre": "CONTROL REMOTO 3 DJI FPV 105751",
+   "color": null,
+   "imagen": "9f6eb5f945d59d1c.webp"
+  },
+  {
+   "nombre": "Xiaomi Pack 10 Pilas Mi Rainbow AAA Alcalina",
+   "color": null,
+   "imagen": "9fb7a401cbd6d8a0.webp"
   },
   {
    "nombre": "iPhone 16e 128GB",
@@ -8261,6 +8348,11 @@
    "imagen": "cd58b60685199337.webp"
   },
   {
+   "nombre": "Aspiradora Xiaomi Robot Vacuum 5",
+   "color": null,
+   "imagen": "cd5c7a24cc1f9595.webp"
+  },
+  {
    "nombre": "XIAOMI 15T PRO 5G 12GB 512GB",
    "color": "Mocha Gold",
    "imagen": "ce5b2c5d48a5cedd.webp"
@@ -8274,6 +8366,11 @@
    "nombre": "Moto G86 Power 5G 8GB 256GB",
    "color": "Pantone Spellbound (Blue)",
    "imagen": "cf3fad9de8b517ac.webp"
+  },
+  {
+   "nombre": "Cookut La Fabulosa Bordó (rubi) - FAB28RG",
+   "color": null,
+   "imagen": "cf5440ddd0030f27.webp"
   },
   {
    "nombre": "MUSIC HEADBAND DIADEMA",
@@ -8796,6 +8893,11 @@
    "imagen": "df5682ed2c3c8112.webp"
   },
   {
+   "nombre": "Cookut La Fabulosa Negro (meteoro) - FAB28NO",
+   "color": null,
+   "imagen": "dfc7ee442f154f53.webp"
+  },
+  {
    "nombre": "Auriculares Jbl Tune110",
    "color": "Blue",
    "imagen": "dfeb1aecbd574fcc.webp"
@@ -8804,6 +8906,11 @@
    "nombre": "MOTO G04S 4GB 256GB",
    "color": "Satin Blue",
    "imagen": "e02253b2fc6d4161.webp"
+  },
+  {
+   "nombre": "Xiaomi Electric Scooter 6 Ultra BHR08KTGL",
+   "color": "Amarillo",
+   "imagen": "e0447cd1a1ec79c6.webp"
   },
   {
    "nombre": "Xiaomi Cafetera Xiaomi Semi automatic Espresso Machine",
@@ -8964,6 +9071,11 @@
    "nombre": "MOTO G56 5G 8GB 256GB",
    "color": "Pantone Dill (Green)",
    "imagen": "e5a3c703d4b6c744.webp"
+  },
+  {
+   "nombre": "Cookut La Fabulosa Blanco (merengue) - FAB28CR",
+   "color": null,
+   "imagen": "e5fcc581ea40bbe4.webp"
   },
   {
    "nombre": "iPhone 14 Pro Max 128GB (Usado)",
@@ -9381,34 +9493,9 @@
    "imagen": "electro-congax70.webp"
   },
   {
-   "nombre": "Cookut La Fabulosa Azul (safiro) - FAB28BC",
-   "color": null,
-   "imagen": "electro-cook_azu.webp"
-  },
-  {
-   "nombre": "Cookut La Fabulosa Blanco (merengue) - FAB28CR",
-   "color": null,
-   "imagen": "electro-cook_bla.webp"
-  },
-  {
-   "nombre": "Cookut La Fabulosa Bordó (rubi) - FAB28RG",
-   "color": null,
-   "imagen": "electro-cook_bor.webp"
-  },
-  {
-   "nombre": "Cookut La Fabulosa Negro (meteoro) - FAB28NO",
-   "color": null,
-   "imagen": "electro-cook_neg.webp"
-  },
-  {
    "nombre": "Cookut Set Sartenes y Olla desmontables",
    "color": null,
    "imagen": "electro-cook_set.webp"
-  },
-  {
-   "nombre": "Cookut La Fabulosa Verde (Canopee) - FAB28VE",
-   "color": null,
-   "imagen": "electro-cook_ver.webp"
   },
   {
    "nombre": "Freidora de aire Cecofry&Grill Duoheat 8000 - A01_OC01_100501",
@@ -9444,11 +9531,6 @@
    "nombre": "Fregona eléctrica FreeGo Wash Twice Spray - A01_0C01_004552",
    "color": null,
    "imagen": "electro-freg_twice.webp"
-  },
-  {
-   "nombre": "Aspiradora Xiaomi Robot Vacuum H50 Pro",
-   "color": null,
-   "imagen": "electro-h50pro.webp"
   },
   {
    "nombre": "Heladera Termica Pinnacle Primero 11 Ltr. Azul - TPX-6007",
@@ -9546,11 +9628,6 @@
    "imagen": "electro-plan_c.webp"
   },
   {
-   "nombre": "Xiaomi Mi Smart Scale S200",
-   "color": "Blanco",
-   "imagen": "electro-scale200.webp"
-  },
-  {
    "nombre": "Aspiración vertical Scoba 2100 Station con base de autovaciado",
    "color": null,
    "imagen": "electro-scoba.webp"
@@ -9569,16 +9646,6 @@
    "nombre": "Tostador Cecotec - Toast&Taste Double W AR - A01_OC01_002181",
    "color": null,
    "imagen": "electro-tost_w.webp"
-  },
-  {
-   "nombre": "Aspiradora Xiaomi Robot Vacuum 5",
-   "color": null,
-   "imagen": "electro-vac5.webp"
-  },
-  {
-   "nombre": "Aspiradora Xiaomi Robot Vacuum 6 Pro",
-   "color": null,
-   "imagen": "electro-vac6pro.webp"
   },
   {
    "nombre": "SAMSUNG Z FOLD 8 ULTRA 5G 12GB 512GB",
@@ -9769,6 +9836,11 @@
    "nombre": "POCO M7 8GB 256GB",
    "color": "Blue",
    "imagen": "f850038be878413b.webp"
+  },
+  {
+   "nombre": "Xiaomi Mi Smart Scale S200",
+   "color": "Blanco",
+   "imagen": "f9283556bf308dfb.webp"
   },
   {
    "nombre": "AirPods Max 2 USB-C",
@@ -10044,11 +10116,6 @@
    "nombre": "DRONE DJI FLIP FLY MORE COMBO (DJI RC 2) (GL) 7631",
    "color": null,
    "imagen": "otras-dji_flip.webp"
-  },
-  {
-   "nombre": "CONTROL REMOTO 3 DJI FPV 105751",
-   "color": null,
-   "imagen": "otras-dji_fpvctrl.webp"
   },
   {
    "nombre": "DRONE DJI MAVIC 4 PRO 512GB CREATOR COMBO (DJI RC PRO 2)",
@@ -10964,11 +11031,6 @@
    "nombre": "Oppo Reno 14F DARK SIDE 5g 12GB 256GB",
    "color": "Negro",
    "imagen": "resto-oppo14f.webp"
-  },
-  {
-   "nombre": "Xiaomi Pack 10 Pilas Mi Rainbow AAA Alcalina",
-   "color": null,
-   "imagen": "resto-pilas.webp"
   },
   {
    "nombre": "TABLET XIAOMI POCO PAD C1 6GB RAM 128GB SSD 9.7\" 2K 120 Hz AZUL",
