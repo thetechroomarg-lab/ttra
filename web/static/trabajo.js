@@ -96,7 +96,7 @@
     if (disparador.disabled) return;
     disparador.disabled = true;
     aviso.textContent = "";
-    const fallo = canal === "mail" ? "No pude abrir el mail. Probá de nuevo." : "No pude abrir WhatsApp. Probá de nuevo.";
+    const fallo = canal === "mail" ? "No pude abrir el mail. Probá de nuevo." : canal === "enlace" ? "No pude abrir el aviso. Probá de nuevo." : "No pude abrir WhatsApp. Probá de nuevo.";
     try {
       const r = await fetch(`${API}/${recurso}/${encodeURIComponent(t.id)}/contacto`, {
         method: "POST",
@@ -110,7 +110,10 @@
       const datos = await r.json();
       const destino = datos && datos[canal];
       if (typeof destino !== "string") throw new Error("enlace");
-      if (canal === "mail") {
+      if (canal === "enlace") {
+        if (!enlaceSeguro(destino)) throw new Error("enlace");
+        abrirEnlace(destino);
+      } else if (canal === "mail") {
         if (new URL(destino).protocol !== "mailto:") throw new Error("enlace");
         window.location.href = destino;
       } else {
@@ -285,9 +288,15 @@
 
     const aviso = avisoEstado();
     const acciones = el("div", "trj-acciones");
-    const wa = boton("WhatsApp", "trj-wa", () => contactar("avisos", t, "whatsapp", wa, aviso));
-    const mail = boton("Mail", "trj-mail", () => contactar("avisos", t, "mail", mail, aviso));
-    acciones.append(wa, mail);
+    if (t.origen_url) {
+      const ver = boton("Ver aviso original", "trj-wa", () => contactar("avisos", t, "enlace", ver, aviso));
+      acciones.append(ver);
+      if (t.origen_fuente) info.append(el("p", "trj-vence", "Publicado en " + t.origen_fuente));
+    } else {
+      const wa = boton("WhatsApp", "trj-wa", () => contactar("avisos", t, "whatsapp", wa, aviso));
+      const mail = boton("Mail", "trj-mail", () => contactar("avisos", t, "mail", mail, aviso));
+      acciones.append(wa, mail);
+    }
     acciones.append(boton("Reportar", "trj-reportar", (ev) => reportar("avisos", t, aviso, ev.currentTarget)));
     cuerpo.append(info, acciones, aviso);
     return art;
