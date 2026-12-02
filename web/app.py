@@ -5372,6 +5372,36 @@ def api_cotizar_envio(entrada: CotizarEnvioIn, request: Request):
 
 @app.post("/api/pedidos")
 def api_pedidos(entrada: PedidoIn, request: Request, background_tasks: BackgroundTasks):
+    """Envoltorio con logs: cualquier falla del checkout queda registrada con contexto.
+
+    No se loguean dirección, teléfono ni coordenadas, solo ids, montos y zona.
+    """
+    cliente_id = request.session.get("cliente_id")
+    logger.info(
+        "checkout: pedido recibido cliente=%s items=%d total_usd=%s envio_usd=%s con_ubicacion=%s fecha=%s",
+        cliente_id, len(entrada.detalle or []), entrada.total_usd, entrada.envio_usd,
+        entrada.lat is not None and entrada.lng is not None, entrada.fecha_entrega,
+    )
+    try:
+        respuesta = _crear_pedido(entrada, request, background_tasks)
+    except HTTPException as exc:
+        logger.warning("checkout: rechazado cliente=%s status=%s detalle=%s", cliente_id, exc.status_code, exc.detail)
+        raise
+    except Exception:
+        logger.exception(
+            "checkout: ERROR guardando pedido cliente=%s items=%d total_usd=%s envio_usd=%s",
+            cliente_id, len(entrada.detalle or []), entrada.total_usd, entrada.envio_usd,
+        )
+        return JSONResponse({"error": "No pude guardar tu pedido"}, status_code=500)
+    estado = getattr(respuesta, "status_code", 200)
+    if estado >= 400:
+        logger.warning("checkout: respuesta %s cliente=%s cuerpo=%s", estado, cliente_id, bytes(respuesta.body)[:300])
+    else:
+        logger.info("checkout: pedido guardado cliente=%s", cliente_id)
+    return respuesta
+
+
+def _crear_pedido(entrada: PedidoIn, request: Request, background_tasks: BackgroundTasks):
     cliente_id = request.session.get("cliente_id")
     if not cliente_id:
         raise HTTPException(status_code=401, detail="Sesión requerida")
@@ -5575,6 +5605,10 @@ def api_pedidos(entrada: PedidoIn, request: Request, background_tasks: Backgroun
         return error_precios
     envio = zona_envio.cotizar(entrada.lat, entrada.lng, _cargar_cotizacion_catalogo())
     envio_pendiente_cotizacion = envio["zona"] == "consultar"
+    logger.info(
+        "checkout: zona de envio cliente=%s zona=%s km=%s pendiente_cotizacion=%s",
+        cliente_id, envio["zona"], envio.get("distancia_km"), envio_pendiente_cotizacion,
+    )
     envio_usd = Decimal("0") if envio_pendiente_cotizacion else pedidos.decimal_monetario(envio["envio_usd"])
     if entrada.envio_usd != envio_usd:
         return JSONResponse(
@@ -5661,7 +5695,8 @@ def api_pedidos(entrada: PedidoIn, request: Request, background_tasks: Backgroun
         # conoce lat/lng ni piso/depto: se completan acá con un update aparte
         # para no tener que tocar esa función en la base.
         extras = {}
-        extras["envio_pendiente_cotizacion"] = envio_pendiente_cotizacion
+        if envio_pendiente_cotizacion:
+            extras["envio_pendiente_cotizacion"] = True
         if entrada.lat is not None and entrada.lng is not None:
             extras.update({"lat": entrada.lat, "lng": entrada.lng})
         piso, depto = domicilios.opcional(entrada.piso_entrega), domicilios.opcional(entrada.depto_entrega)
@@ -5678,7 +5713,10 @@ def api_pedidos(entrada: PedidoIn, request: Request, background_tasks: Backgroun
             })
         if extras and pedido_id_rpc:
             try:
-                client.table("pedidos").update(extras).eq("id", pedido_id_rpc).execute()
+                pedidos._escribir_pedido(
+                    lambda datos: client.table("pedidos").update(datos).eq("id", pedido_id_rpc).execute(),
+                    extras,
+                )
             except Exception:
                 logger.exception("No se pudieron guardar lat/lng/piso del pedido %s", pedido_id_rpc)
         # El código queda reservado para este pedido (lo hace la RPC); se
