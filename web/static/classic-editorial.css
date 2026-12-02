@@ -126,9 +126,7 @@ html[data-modo="classic"] .ttra-theme:hover { background: var(--rc-bg-panel-2); 
 /* Hero and original CSS device study: no external imagery or animation libraries. */
 html[data-modo="classic"] .ttra-scroll-stage { position: relative; isolation: isolate; background: var(--rc-bg); }
 html[data-modo="classic"] .ttra-hero { position: relative; z-index: 0; display: grid; grid-template-columns: 1.05fr 1fr; min-height: 680px; padding: 36px var(--ed-gutter) 40px; gap: clamp(24px, 4vw, 72px); transform: scale(var(--section-scale, 1)); transform-origin: center top; filter: brightness(var(--section-brightness, 1)) blur(var(--section-blur, 0px)); }
-@media (min-width: 701px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
-  html[data-modo="classic"] .ttra-hero { position: sticky; top: 0; }
-}
+
 html[data-modo="classic"] .ttra-hero-copy { display: flex; flex-direction: column; align-items: flex-start; padding: 40px 0 0; }
 html[data-modo="classic"] .ttra-eyebrow { margin: 0 0 30px; font: 600 10px/1.6 var(--rc-font); letter-spacing: .14em; text-transform: uppercase; }
 html[data-modo="classic"] .ttra-hero h2 { margin: 0 0 28px; color: var(--rc-green-bright); font: 500 clamp(58px, 7.5vw, 126px)/.95 var(--rc-font); letter-spacing: -.075em; }
@@ -808,7 +806,7 @@ html.ttra-fisher-zooming #ttra-header-cat-portal, html.ttra-fisher-zooming #ttra
 .ttra-resenas { display: none; }
 html[data-modo="classic"] .ttra-resenas {
   display: flex; align-items: center; gap: 14px;
-  margin-bottom: 14px; padding: 14px 16px;
+  margin-bottom: var(--home-gap); padding: 14px 16px;
   border: 8px solid var(--pz-frame); border-radius: 4px;
   background: var(--pz-board); color: var(--pz-plate);
   box-shadow: 0 22px 48px #00000080;
@@ -840,7 +838,7 @@ html[data-modo="classic"] .ttra-resenas:focus-visible { outline: 2px solid var(-
   html[data-modo="classic"] .ttra-resenas-frase { order: 3; flex-basis: 100%; }
 }
 @media (min-width: 701px) {
-  html[data-modo="classic"] .ttra-resenas { max-width: 1240px; margin: 0 auto 16px; padding: 18px 24px; gap: 28px; border-width: 12px; }
+  html[data-modo="classic"] .ttra-resenas { max-width: 1240px; margin: 0 auto var(--home-gap); padding: 18px 24px; gap: 28px; border-width: 12px; }
   html[data-modo="classic"] .ttra-resenas-logo { font-size: 40px; }
   html[data-modo="classic"] .ttra-resenas-centro { flex-direction: row; align-items: center; gap: 24px; }
   html[data-modo="classic"] .ttra-resenas-estrellas svg { width: 22px; height: 22px; }
