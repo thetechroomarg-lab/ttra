@@ -5,14 +5,10 @@
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const mobile = window.matchMedia('(max-width: 700px)');
   const isClassic = () => root.dataset.modo === 'classic';
-  const layers = [...document.querySelectorAll('[data-parallax]')];
+  // Sin parallax ni transiciones ligadas al scroll: las secciones se mueven solo con el scroll normal.
+  const layers = [];
   const scrollStage = document.querySelector('.ttra-scroll-stage');
-  const sectionTransitions = [
-    [document.querySelector('.ttra-hero'), document.querySelector('.ttra-collection')],
-    [document.querySelector('.ttra-collection'), document.querySelector('.ttra-canje-home')],
-    [document.querySelector('.ttra-canje-home'), document.querySelector('.ttra-garantias')],
-    [document.querySelector('.ttra-garantias'), document.querySelector('.ttra-about')],
-  ].filter(([outgoing, incoming]) => outgoing && incoming);
+  const sectionTransitions = [];
   const themeButton = document.getElementById('ttra-theme');
   const glitchWord = document.querySelector('.ttra-glitch-word');
 

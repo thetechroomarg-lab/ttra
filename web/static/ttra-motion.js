@@ -97,26 +97,14 @@
       return clamp01((height - rect.top) / (height + rect.height));
     };
     let queued = false;
+    // Sin efectos ligados al scroll: títulos y tarjetas quedan siempre en su estado final.
     function update() {
-      queued = false;
       for (const heading of headings) {
-        const p = progress(heading);
-        heading.style.setProperty('--mo-line', clamp01(p / .5).toFixed(3));
-        heading.style.setProperty('--mo-title', clamp01((p - .09) / .1).toFixed(3));
+        heading.style.setProperty('--mo-line', '1');
+        heading.style.setProperty('--mo-title', '1');
       }
-      for (const card of cards) {
-        const p = progress(card);
-        const opacity = p < .4 ? p / .4 : p <= .6 ? 1 : 1 - clamp01((p - .6) / .3);
-        card.style.setProperty('--mo-fade', opacity.toFixed(3));
-      }
+      for (const card of cards) card.style.setProperty('--mo-fade', '1');
     }
-    const queue = () => {
-      if (queued) return;
-      queued = true;
-      requestAnimationFrame(update);
-    };
-    window.addEventListener('scroll', queue, {passive: true});
-    window.addEventListener('resize', queue);
     update();
   }
 
