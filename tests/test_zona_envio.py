@@ -128,12 +128,14 @@ def test_pedido_fuera_de_zona_sin_aceptar_el_envio_se_rechaza(monkeypatch):
     assert fake.table("pedidos").select("*").execute().data == []
 
 
-def test_pedido_a_mas_de_60_km_pide_consultar(monkeypatch):
+def test_pedido_a_mas_de_60_km_se_guarda_con_envio_pendiente(monkeypatch):
     c, fake = _cliente(monkeypatch)
     r = c.post("/api/pedidos", json=_pedido(RIO_CUARTO))
-    assert r.status_code == 400
-    assert r.json()["conflicto"] == "envio_consultar"
-    assert fake.table("pedidos").select("*").execute().data == []
+    assert r.status_code == 200
+    pedido = fake.table("pedidos").select("*").execute().data[0]
+    assert pedido["total_usd"] == 500
+    assert pedido["envio_pendiente_cotizacion"] is True
+    assert all(item["nombre"] != "Envío fuera de zona" for item in pedido["detalle"])
 
 
 def test_pedido_en_zona_gratis_no_agrega_envio(monkeypatch):
@@ -152,6 +154,14 @@ def test_checkout_avisa_el_costo_de_envio_antes_de_confirmar():
     assert "envio_usd" in js
     assert "actualizarDetalleEnvio" in js
     assert "Desgaste del vehículo y tiempo" in js
+
+
+def test_checkout_fuera_de_zona_permite_cargar_pedido_y_coordinar_envio_aparte():
+    from pathlib import Path
+    js = (Path(appmod.__file__).parent / "static" / "landing.js").read_text()
+    assert "El pedido se carga ahora y te paso el costo del envío por separado." in js
+    assert 'resolver(ok);' in js
+    assert 'window.open("https://wa.me/543512145217"' not in js
 
 
 def test_pedido_con_codigo_promo_suma_el_envio_sin_contarlo_como_producto(monkeypatch):

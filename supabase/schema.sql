@@ -221,6 +221,7 @@ alter table pedidos add column if not exists observaciones_cadete text;
 -- solo buscar el texto de la dirección. Null si no se pudo capturar.
 alter table pedidos add column if not exists lat double precision;
 alter table pedidos add column if not exists lng double precision;
+alter table pedidos add column if not exists envio_pendiente_cotizacion boolean not null default false;
 -- Borrado temporal (papelera): una fila con borrado_en no nulo queda oculta
 -- de todas las listas activas pero sigue existiendo 48hs por si hay que
 -- restaurarla. Se purga (delete real) al superar ese plazo, de forma

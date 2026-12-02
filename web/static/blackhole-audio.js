@@ -21,6 +21,18 @@
   master.gain.value = 0;
   master.connect(ctx.destination);
 
+  // Distorsión de la turbulencia de inmersión: una copia saturada de la mezcla (tanh con mucha ganancia) que se
+  // suma en paralelo. Va en paralelo y no toca el tempo, así que el ritmo sigue intacto; sube al acercarse al
+  // horizonte y se va soltando después de cruzarlo.
+  const curvaSucia = new Float32Array(2049);
+  for (let i = 0; i < curvaSucia.length; i++) curvaSucia[i] = Math.tanh(((i / 1024) - 1) * 7);
+  const saturador = ctx.createWaveShaper();
+  saturador.curve = curvaSucia;
+  saturador.oversample = '4x';
+  const sucia = ctx.createGain();
+  sucia.gain.value = 0;
+  master.connect(saturador).connect(sucia).connect(ctx.destination);
+
   // Reverb: impulso de ruido que decae (5 s).
   const largo = ctx.sampleRate * 5;
   const impulso = ctx.createBuffer(2, largo, ctx.sampleRate);
@@ -193,17 +205,22 @@
   // Volumen del viaje: 0.05 al inicio, 0.8 a los 4/5 del recorrido y 0.6 al cruzar el horizonte; adentro
   // se queda ahí y la música sigue en loop hasta que el usuario toca la pantalla. Si el sonido
   // arrancó tarde (iOS espera un toque) se retoma desde donde va la imagen.
-  function volumenDelViaje() {
-    const puntos = [[0, 0.05], [DURACION * 0.8, 0.8], [DURACION, 0.6]];
+  function programar(param, puntos) {
     const s = (performance.now() - viaje.t0) / 1000;
     const ahora = ctx.currentTime;
-    master.gain.cancelScheduledValues(ahora);
+    param.cancelScheduledValues(ahora);
     const i = puntos.findIndex((p) => p[0] > s);
-    if (i < 0) { master.gain.setValueAtTime(0.6, ahora); return; }
+    if (i < 0) { param.setValueAtTime(puntos[puntos.length - 1][1], ahora); return; }
     const [t1, v1] = i ? puntos[i - 1] : puntos[0];
     const [t2, v2] = puntos[i];
-    master.gain.setValueAtTime(i ? v1 + (v2 - v1) * ((s - t1) / (t2 - t1)) : v1, ahora);
-    for (let k = i; k < puntos.length; k++) master.gain.linearRampToValueAtTime(puntos[k][1], ahora + puntos[k][0] - s);
+    param.setValueAtTime(i ? v1 + (v2 - v1) * ((s - t1) / (t2 - t1)) : v1, ahora);
+    for (let k = i; k < puntos.length; k++) param.linearRampToValueAtTime(puntos[k][1], ahora + puntos[k][0] - s);
+  }
+  function volumenDelViaje() {
+    programar(master.gain, [[0, 0.05], [DURACION * 0.8, 0.8], [DURACION, 0.6]]);
+    // Distorsión: limpia hasta el 60 % del viaje (mismo tramo que el temblor de cámara), crece hasta el cruce y
+    // se suelta en 8 s adentro del horizonte.
+    programar(sucia.gain, [[0, 0], [DURACION * 0.6, 0], [DURACION, 0.45], [DURACION + 8, 0]]);
   }
   // Si el navegador no deja sonar sin un gesto, queda esperando: el primer toque lo habilita.
   function intentar() {

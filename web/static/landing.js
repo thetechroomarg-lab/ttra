@@ -2408,7 +2408,7 @@ async function actualizarDetalleEnvio() {
     caja.replaceChildren(titulo, ...filasDesgloseEnvio(envio), totalEnvio(envio),
       notaEnvio(`Se suma al total al confirmar. Los descuentos no aplican al envío.${envio.desglose.estimado ? " Distancia estimada." : ""}`));
   } else if (envio?.zona === "consultar") {
-    caja.replaceChildren(titulo, notaEnvio(`Tu dirección queda a ${formatearKmEnvio(envio.distancia_km)} km de la Circunvalación. Escribime por WhatsApp y te paso el costo del envío.`));
+    caja.replaceChildren(titulo, notaEnvio(`Tu dirección queda a ${formatearKmEnvio(envio.distancia_km)} km de la Circunvalación. El pedido se puede cargar y te paso el costo del envío por separado.`));
   } else if (envio?.zona === "gratis") {
     caja.replaceChildren(titulo, notaEnvio("Envío sin cargo a esta dirección."));
   } else {
@@ -2438,9 +2438,9 @@ function pedirConfirmacionEnvio(envio) {
     </div>`;
   const km = formatearKmEnvio(envio.distancia_km);
   dialog.querySelector(".ttra-oferta-cargador-etiqueta").textContent = consultar ? "Envío a coordinar" : "Envío fuera de zona";
-  dialog.querySelector("h2").textContent = consultar ? "¿Te paso el costo del envío?" : "¿Confirmás el envío?";
+  dialog.querySelector("h2").textContent = consultar ? "¿Confirmás el pedido?" : "¿Confirmás el envío?";
   dialog.querySelector("#ttra-envio-texto").textContent = consultar
-    ? `Tu dirección queda a ${km} km de la Circunvalación. Escribime por WhatsApp y te paso el costo.`
+    ? `Tu dirección queda a ${km} km de la Circunvalación. El pedido se carga ahora y te paso el costo del envío por separado.`
     : `Tu dirección queda a ${km} km de recorrido desde la Circunvalación. Los primeros ${envio.desglose.km_gratis} km van sin cargo.`;
   if (consultar) {
     dialog.querySelector(".envio-filas").remove();
@@ -2452,15 +2452,14 @@ function pedirConfirmacionEnvio(envio) {
   }
   const [cancelar, aceptar] = dialog.querySelectorAll("button");
   cancelar.textContent = consultar ? "Volver" : "Cancelar";
-  aceptar.textContent = consultar ? "Escribime" : "Confirmar pedido";
+  aceptar.textContent = "Confirmar pedido";
   return new Promise((resolver) => {
     dialog.querySelectorAll("button").forEach((boton) => boton.addEventListener("click", () => dialog.close(boton.value)));
     dialog.addEventListener("cancel", (evento) => evento.preventDefault());
     dialog.addEventListener("close", () => {
       const ok = dialog.returnValue === "aceptar";
       dialog.remove();
-      if (ok && consultar) window.open("https://wa.me/543512145217", "_blank", "noopener");
-      resolver(ok && !consultar);
+      resolver(ok);
     }, { once: true });
     document.body.append(dialog);
     dialog.showModal();

@@ -5574,16 +5574,8 @@ def api_pedidos(entrada: PedidoIn, request: Request, background_tasks: Backgroun
     if entrada.total_usd != total_usd:
         return error_precios
     envio = zona_envio.cotizar(entrada.lat, entrada.lng, _cargar_cotizacion_catalogo())
-    if envio["zona"] == "consultar":
-        return JSONResponse(
-            {
-                "error": "La dirección queda a más de "
-                f"{zona_envio.LIMITE_KM} km de la Circunvalación: escribime por WhatsApp para coordinar el costo de envío.",
-                "conflicto": "envio_consultar",
-            },
-            status_code=400,
-        )
-    envio_usd = pedidos.decimal_monetario(envio["envio_usd"])
+    envio_pendiente_cotizacion = envio["zona"] == "consultar"
+    envio_usd = Decimal("0") if envio_pendiente_cotizacion else pedidos.decimal_monetario(envio["envio_usd"])
     if entrada.envio_usd != envio_usd:
         return JSONResponse(
             {
@@ -5669,6 +5661,7 @@ def api_pedidos(entrada: PedidoIn, request: Request, background_tasks: Backgroun
         # conoce lat/lng ni piso/depto: se completan acá con un update aparte
         # para no tener que tocar esa función en la base.
         extras = {}
+        extras["envio_pendiente_cotizacion"] = envio_pendiente_cotizacion
         if entrada.lat is not None and entrada.lng is not None:
             extras.update({"lat": entrada.lat, "lng": entrada.lng})
         piso, depto = domicilios.opcional(entrada.piso_entrega), domicilios.opcional(entrada.depto_entrega)
@@ -5716,6 +5709,7 @@ def api_pedidos(entrada: PedidoIn, request: Request, background_tasks: Backgroun
             lng=entrada.lng,
             piso_entrega=domicilios.opcional(entrada.piso_entrega),
             depto_entrega=domicilios.opcional(entrada.depto_entrega),
+            envio_pendiente_cotizacion=envio_pendiente_cotizacion,
         )
     ganancia_servicio.capturar_al_crear(client, guardado)
     background_tasks.add_task(
