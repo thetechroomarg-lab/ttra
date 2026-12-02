@@ -38,6 +38,13 @@ def test_rechaza_links_que_no_son_de_portales_conocidos(url):
         avisos.validar_externo(_externo(origen_url=url))
 
 
+def test_acepta_links_de_linkedin():
+    fila = avisos.validar_externo(_externo(
+        origen_url="https://ar.linkedin.com/jobs/view/1234567890",
+        origen_fuente="LinkedIn"))
+    assert fila["origen_fuente"] == "LinkedIn"
+
+
 def test_exige_puesto_zona_y_fuente():
     for campo in ("puesto", "zona", "origen_fuente"):
         with pytest.raises(avisos.AvisoError):
