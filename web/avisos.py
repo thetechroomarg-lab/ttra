@@ -286,7 +286,7 @@ def listar_publicas(client, q: str = "", grupo=None, rubro=None, especialidad=No
         filtradas.append(f)
     desde = max(pagina, 0) * PAGINA
     return {"avisos": [aviso_publico(f) for f in filtradas[desde:desde + PAGINA]],
-            "hay_mas": len(filtradas) > desde + PAGINA}
+            "hay_mas": len(filtradas) > desde + PAGINA, "total": len(filtradas)}
 
 
 def reportar(client, aviso_id: str, motivo: str) -> dict:
