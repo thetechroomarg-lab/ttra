@@ -38,12 +38,11 @@
     return true;
   }
 
-  // Igual que _mail_valido del servidor.
+  // Igual que _mail_valido del servidor: sin caracteres que cuelen parámetros en el mailto:.
   function mailValido(mail) {
-    if (/\s/.test(mail) || mail.split("@").length !== 2) return false;
-    const [local, dominio] = mail.split("@");
-    if (!local || !dominio.includes(".")) return false;
-    return dominio.split(".").every(Boolean);
+    if (!/^[^@\s?&%#/:<>,;"'\\]+@[^@\s?&%#/:<>,;"'\\]+$/.test(mail)) return false;
+    const dominio = mail.split("@")[1];
+    return dominio.includes(".") && dominio.split(".").every(Boolean);
   }
 
   function datosIniciales(a) {
@@ -221,9 +220,10 @@
     // ----- Envío -----
     // Ubica el mensaje del servidor en su paso y su campo; devuelve la clave del campo o null.
     function campoDelError(texto) {
+      // Lo más específico primero: el mensaje del mail menciona "tuempresa".
       const mapa = [
-        [/puesto/i, 1, "puesto"], [/empresa/i, 1, "empresa"], [/zona/i, 1, "zona"], [/sueldo/i, 1, "sueldo"], [/horario/i, 1, "horario"],
         [/whatsapp/i, 2, "whatsapp"], [/mail/i, 2, "email_contacto"], [/aceptar|publique/i, 2, "consentimiento"],
+        [/puesto/i, 1, "puesto"], [/empresa/i, 1, "empresa"], [/zona/i, 1, "zona"], [/sueldo/i, 1, "sueldo"], [/horario/i, 1, "horario"],
         [/Otros|busc[aá]s|hac[eé]s/i, 2, "otros_texto"], [/categor[ií]a|rubro|especialidad/i, 2, "rubro"],
       ];
       const hallado = mapa.find(([re]) => re.test(texto));

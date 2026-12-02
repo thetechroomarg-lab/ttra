@@ -30,7 +30,7 @@ Ramas: `main` = producción, `staging` = staging (Railway despliega cada una en 
 | `pedidos.py` `entregas.py` `recibos.py` | Modelo de pedido, agenda de entregas (hora Argentina), PDF de recibo. |
 | `laburantes.py` | Sección del laburante: tarjetas (crear/editar/listar/borrar), CV en bucket privado, estados y reportes. |
 | `rutas_trabajo.py` | Rutas de `/trabajo`: API pública, `/api/trabajo/mi-tarjeta`, `/admin/trabajo`. |
-| `avisos.py` | Avisos de empleo ("Busco Empleado"): validación, crear/editar/renovar/ocultar/borrar, lista pública sin contacto, reportes. Vencen a los 30 días, máx. 3 activos por cuenta. |
+| `avisos.py` | Avisos de empleo (se crean desde "Busco Empleado" y se listan en "Busco Laburo"): validación, crear/editar/renovar/ocultar/borrar, lista pública sin contacto, reportes. Vencen a los 30 días, máx. 3 activos por cuenta. |
 | `rutas_avisos.py` | Rutas de los avisos: `/api/trabajo/avisos` (pública), `/api/trabajo/mis-avisos` (de la cuenta) y `/admin/trabajo/avisos/*`. |
 | `trabajo_categorias.py` `trabajo_categorias.json` | Árbol grupo › rubro › especialidad y su validación. |
 | `trabajo_formulario.py` | Preguntas de la planilla del formulario y su validación. |
@@ -53,7 +53,7 @@ Datos que lee la app: `web/productos.json`, `web/costos.json`, `web/proveedores.
 | `tarjetero.js` | El tarjetero (pila de tarjetas con arrastre). |
 | `trabajo-publicar.js` | Panel de 5 pasos para cargar/editar la tarjeta propia. |
 | `trabajo-sesion.js` | Cuenta obligatoria en `/trabajo`: modal de login, acción pendiente (30 min en `sessionStorage`) y retorno al panel correcto. |
-| `trabajo-avisos.js` | Pestaña Busco Empleado (lista, tarjetero de avisos) y panel para crear/editar un aviso. |
+| `trabajo-avisos.js` | Panel para crear/editar un aviso (se abre desde Busco Empleado; la lista de avisos sale en Busco Laburo, armada por `trabajo.js`). |
 | `login-dialog.css` | Estilos del modal de login que usa `/trabajo` (única fuente; `site-header.css` y `plan-canje-pagina.css` tienen copias). |
 | `perfil.js` + `index.html` | Apartado "Mis publicaciones" del perfil: tarjeta y avisos propios, con renovar, pausar y borrar. |
 | `trabajo-fondo.js` `trabajo-fondo.css` `trabajo-fondos/` | Fondo de fotos desenfocadas, solo desktop. Créditos en `CREDITOS.txt`. |

@@ -81,6 +81,8 @@ const iso = (ms) => new Date(A + ms).toISOString();
 console.log(JSON.stringify([
   textoVencimientoPublicacion(iso(3 * H), A),
   textoVencimientoPublicacion(iso(-H), A),
+  textoVencimientoPublicacion(iso(0), A),
+  textoVencimientoPublicacion(iso(1), A),
   textoVencimientoPublicacion(iso(24 * H), A),
   textoVencimientoPublicacion(iso(25 * H), A),
   textoVencimientoPublicacion(iso(30 * 24 * H), A),
@@ -90,5 +92,37 @@ console.log(JSON.stringify([
     out = subprocess.run(["node", "-e", codigo], capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     assert json.loads(out.stdout) == [
-        "Publicada · vence hoy", "Publicada · vence hoy", "Publicada · vence en 1 día",
+        "Publicada · vence hoy", "Vencida", "Vencida", "Publicada · vence hoy", "Publicada · vence en 1 día",
         "Publicada · vence en 2 días", "Publicada · vence en 30 días", "Publicada", "Publicada"]
+
+
+def test_estado_de_la_publicacion_con_node():
+    import json
+    import shutil
+    import subprocess
+
+    import pytest
+    if shutil.which("node") is None:
+        pytest.skip("node no está instalado")
+    js = _leer("perfil.js")
+    ini = js.index("function textoEstadoPublicacion")
+    fin = js.index("function irAEditarPublicacion")
+    codigo = js[ini:fin] + """
+const A = Date.parse("2026-12-01T12:00:00Z"), H = 3600000;
+const iso = (ms) => new Date(A + ms).toISOString();
+console.log(JSON.stringify([
+  textoEstadoPublicacion({estado: "publicada", vence_en: iso(-H)}, A),
+  textoEstadoPublicacion({estado: "publicada", vence_en: iso(3 * H)}, A),
+  textoEstadoPublicacion({estado: "oculta", ocultada_por: "usuario", vence_en: iso(-H)}, A),
+  textoEstadoPublicacion({estado: "oculta", ocultada_por: "admin", vence_en: iso(-H)}, A),
+]));"""
+    out = subprocess.run(["node", "-e", codigo], capture_output=True, text=True, timeout=30)
+    assert out.returncode == 0, out.stderr
+    assert json.loads(out.stdout) == ["Vencida", "Publicada · vence hoy", "Pausada", "Oculta por moderación"]
+
+
+def test_vencida_sale_de_vence_en_y_ofrece_renovar():
+    bloque = _bloque_publicaciones()
+    assert 'p.estado === "vencida"' not in bloque
+    f = bloque[bloque.index("function itemPublicacion"):bloque.index("async function cargarPublicaciones")]
+    assert '"Renovar"' in f and '"Editar"' in f and '"Borrar"' in f

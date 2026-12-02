@@ -402,7 +402,8 @@ def test_copy_de_cada_pestaña():
         assert re.search(r"<h2[^>]*>" + re.escape(h2) + "</h2>", empleado), h2
     assert 'id="trabajo-cta-titulo-empleado"' in empleado
     assert re.search(r'id="trabajo-crear-aviso">Crear aviso de empleo</button>', empleado)
-    assert "Todavía no hay tarjetas. ¿Sos el primero? Publicá la tuya." in empleado
+    assert "Todavía no hay candidatos cargados. Volvé pronto." in empleado
+    assert "Publicá la tuya" not in empleado
     # Un solo <noscript> en el cuerpo.
     cuerpo = html[html.index("<body"):]
     assert cuerpo.count("<noscript>") == 1

@@ -89,3 +89,47 @@ def test_la_cascada_de_rubro_se_comparte_y_no_se_copia():
     assert "nivelRuta(f)" in avisos and "botonesRuta(" in avisos
     # La tarjeta también pasa por las piezas compartidas.
     assert "nivelRuta(f)" in publicar and "botonesRuta(" in publicar
+
+
+# ---- revisión final: mail sin parámetros y ruteo de errores del servidor ----
+
+MAILS = ["rrhh@acme.com", "a.b-c_d+e@sub.empresa.com.ar", "sin-arroba", "a@b", "a b@c.com", "@c.com",
+         "a@.com", "a@c.", "rrhh@empresa.com?cc=x%40otro.com&subject=hola", "rrhh&x@empresa.com",
+         "rrhh@empresa.com#x", "rrhh@empresa.com/x", "mailto:rrhh@empresa.com", "<rrhh@empresa.com>",
+         "a,b@empresa.com", "a;b@empresa.com", '"rrhh"@empresa.com', "rr'hh@empresa.com", "rr\\hh@empresa.com"]
+
+
+def _node(codigo):
+    import shutil
+    import subprocess
+
+    import pytest
+    if shutil.which("node") is None:
+        pytest.skip("node no está instalado")
+    r = subprocess.run(["node", "-e", codigo], capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0, r.stderr
+    return r.stdout
+
+
+def test_mail_valido_cliente_y_servidor_coinciden_y_rechazan_parametros():
+    import json
+
+    from web import avisos
+    js = _static("trabajo-avisos.js")
+    fn = re.search(r"function mailValido\(mail\) \{.*?\n  \}\n", js, re.S).group(0)
+    cliente = json.loads(_node(fn + "console.log(JSON.stringify(%s.map(mailValido)));" % json.dumps(MAILS)))
+    servidor = [avisos._mail_valido(m) for m in MAILS]
+    assert cliente == servidor
+    assert cliente[:2] == [True, True] and not any(cliente[2:])
+
+
+def test_error_de_mail_que_menciona_empresa_va_al_campo_mail():
+    import json
+    js = _static("trabajo-avisos.js")
+    fn = re.search(r"function campoDelError\(texto\) \{.*?\n    \}\n", js, re.S).group(0)
+    textos = ["El mail de contacto no parece válido. Ejemplo: rrhh@tuempresa.com.",
+              "Falta completar: mail de contacto.", "Falta completar: empresa.", "Falta completar: puesto.",
+              "El WhatsApp tiene que tener 10 dígitos, con código de área."]
+    salida = json.loads(_node("let paso = 0;" + fn +
+                              "console.log(JSON.stringify(%s.map(campoDelError)));" % json.dumps(textos)))
+    assert salida == ["email_contacto", "email_contacto", "empresa", "puesto", "whatsapp"]

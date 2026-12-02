@@ -276,3 +276,61 @@ def test_mis_publicaciones_tarjeta_y_avisos_sin_cliente_id(monkeypatch):
     assert cuerpo["tarjeta"]["nombre"] == "Ana Pérez"
     assert [a["id"] for a in cuerpo["avisos"]] == [aid]
     assert "cliente_id" not in r.text and "cv_ruta" not in r.text
+
+
+# ---- límite de activos al mostrar y al renovar ----
+
+LIMITE = {"error": "Ya tenés 3 avisos activos. Pausá o borrá uno para publicar otro."}
+
+
+def test_mostrar_con_tres_activos_409(monkeypatch):
+    c, fake = entorno_trabajo(monkeypatch)
+    _cliente(fake)
+    pausado = _sembrar(fake)
+    _mod(fake, pausado, estado="oculta", ocultada_por="usuario")
+    for _ in range(3):
+        _sembrar(fake)
+    iniciar_sesion(c, "c1")
+    r = c.post(f"/api/trabajo/mis-avisos/{pausado}/visibilidad", json={"visible": True})
+    assert r.status_code == 409 and r.json() == LIMITE
+    assert _fila(fake, pausado)["estado"] == "oculta"
+
+
+def test_escenario_pausar_tres_publicar_tres_y_mostrar(monkeypatch):
+    c, fake = entorno_trabajo(monkeypatch)
+    _cliente(fake)
+    iniciar_sesion(c, "c1")
+    primeros = [c.post("/api/trabajo/mis-avisos", json=_datos()).json()["id"] for _ in range(3)]
+    for aid in primeros:
+        assert c.post(f"/api/trabajo/mis-avisos/{aid}/visibilidad", json={"visible": False}).status_code == 200
+    for _ in range(3):
+        assert c.post("/api/trabajo/mis-avisos", json=_datos()).status_code == 201
+    for aid in primeros:
+        assert c.post(f"/api/trabajo/mis-avisos/{aid}/visibilidad", json={"visible": True}).status_code == 409
+    assert sum(1 for f in fake.table("avisos_empleo").select("*").execute().data
+               if avisos.esta_activo(f)) == 3
+
+
+def test_renovar_vencido_con_tres_activos_409(monkeypatch):
+    c, fake = entorno_trabajo(monkeypatch)
+    _cliente(fake)
+    vencido = _sembrar(fake)
+    _vencer(fake, vencido)
+    for _ in range(3):
+        _sembrar(fake)
+    iniciar_sesion(c, "c1")
+    r = c.post(f"/api/trabajo/mis-avisos/{vencido}/renovar")
+    assert r.status_code == 409 and r.json() == LIMITE
+
+
+def test_mostrar_y_renovar_bajo_el_limite_y_renovar_activo(monkeypatch):
+    c, fake = entorno_trabajo(monkeypatch)
+    _cliente(fake)
+    pausado, vencido = _sembrar(fake), _sembrar(fake)
+    _mod(fake, pausado, estado="oculta", ocultada_por="usuario")
+    _vencer(fake, vencido)
+    _sembrar(fake)
+    iniciar_sesion(c, "c1")
+    assert c.post(f"/api/trabajo/mis-avisos/{pausado}/visibilidad", json={"visible": True}).status_code == 200
+    assert c.post(f"/api/trabajo/mis-avisos/{vencido}/renovar").status_code == 200
+    assert c.post(f"/api/trabajo/mis-avisos/{pausado}/renovar").status_code == 200

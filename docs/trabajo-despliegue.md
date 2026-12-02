@@ -2,7 +2,7 @@
 
 ## Qué es y dónde vive
 
-Una bolsa de trabajo dentro del sitio, con dos pestañas en `/trabajo`: **Busco Laburo** (tarjetas de candidatos: cada cliente con cuenta publica **una**, con rubro, datos, planilla de preguntas y CV en PDF) y **Busco Empleado** (avisos de empleo: hasta **3 activos** por cuenta, con puesto, empresa, zona, sueldo, horario, WhatsApp y mail de contacto). Cualquiera puede buscar y contactar; para publicar hace falta cuenta (el modal de login se abre ahí mismo).
+Una bolsa de trabajo dentro del sitio, con dos pestañas en `/trabajo`: **Busco Laburo** (la lista de avisos de empleo; ahí el candidato carga sus datos: cada cliente con cuenta publica **una** tarjeta, con rubro, datos, planilla de preguntas y CV en PDF) y **Busco Empleado** (el tarjetero de candidatos; ahí se crea el aviso de empleo: hasta **3 activos** por cuenta, con puesto, empresa, zona, sueldo, horario, WhatsApp y mail de contacto). Cualquiera puede buscar y contactar; para publicar hace falta cuenta (el modal de login se abre ahí mismo).
 
 - Pública: `/trabajo` (la sección) y el módulo `#ttra-laburante` del home, entre "Estoy cerca" y "Estrés?".
 - Panel de moderación: `/admin/trabajo` (se entra con la sesión del admin de `/admin/clientes`).
@@ -22,23 +22,23 @@ Una bolsa de trabajo dentro del sitio, con dos pestañas en `/trabajo`: **Busco 
    select count(*) from laburantes where vence_en is null;
    ```
    La primera tiene que devolver `0` y la segunda `0`.
+   **Orden importante:** si el código sale antes que las dos migraciones, la página `/trabajo` carga (es un archivo estático) pero las APIs `/api/trabajo/*` dan error 500 (faltan las tablas de tarjetas y avisos, la columna `vence_en` y el bucket): se ve "No pude cargar las tarjetas…" o "No pude cargar los avisos…" y publicar falla. Como staging y producción comparten base, las tablas tienen que existir antes de desplegar cualquiera de los dos.
 3. **Variables de entorno (Railway).**
    - `SESSION_SECRET`: ya existe (firma la sesión).
    - `RESEND_API_KEY`: ya existe (mail de reporte).
    - `TRABAJO_AVISO_EMAIL`: opcional. A dónde llegan los avisos de reportes. Si no está, usa `thetechroomarg@gmail.com`.
-   **Orden importante:** si el código sale antes que la migración, la página `/trabajo` carga (es un archivo estático) pero las APIs `/api/trabajo/*` dan error 500 (faltan las tablas y el bucket): se ve "No pude cargar las tarjetas…" y publicar falla. Como staging y producción comparten base, las tablas tienen que existir antes de desplegar cualquiera de los dos.
 4. Desplegar como siempre (rama a `staging`, probar, y recién ahí `main`). Nada de push sin que lo pidas.
 
 ## Vencimiento de tarjetas y avisos
 
-Cada **tarjeta** vence a los 60 días de publicada (`laburantes.vence_en`) y cada **aviso** a los 30 (`avisos_empleo.vence_en`). Dejan de verse solos, sin mails ni rutinas (no hay recordatorios). La persona renueva desde "Mi tarjeta" o desde "Mis publicaciones" en su perfil, y vuelve a tener 60 o 30 días. También puede pausar y volver a mostrar, o borrar. Las columnas `confirmada_en`, `ultimo_recordatorio_en` y `recordatorios_enviados` quedan en la base pero ya no se usan.
+Cada **tarjeta** vence a los 60 días de publicada (`laburantes.vence_en`) y cada **aviso** a los 30 (`avisos_empleo.vence_en`). Dejan de verse solos, sin mails ni rutinas (no hay recordatorios). La persona renueva desde "Mis publicaciones" en su perfil, y vuelve a tener 60 o 30 días ("Mi tarjeta" le avisa que venció y la manda ahí). Si ya tiene 3 avisos activos, no puede renovar ni volver a mostrar otro hasta pausar o borrar uno. También puede pausar y volver a mostrar, o borrar. Las columnas `confirmada_en`, `ultimo_recordatorio_en` y `recordatorios_enviados` quedan en la base pero ya no se usan.
 
 ## Cómo moderar (`/admin/trabajo`)
 
 - **Reportes sin resolver**: arriba, con el motivo y la tarjeta. "Resolver" lo marca como visto. Cada reporte también te llega por mail.
 - **Tarjetas**: lista completa con su estado y cuántos reportes abiertos tiene.
   - **Ocultar** la saca de la sección pero no borra nada. La persona no puede volver a mostrarla sola (solo la puede reactivar si la ocultó ella o el sistema).
-  - **Mostrar** la vuelve a publicar (si ya había vencido, la persona tiene que renovarla desde "Mi tarjeta").
+  - **Mostrar** la vuelve a publicar (si ya había vencido, la persona tiene que renovarla desde "Mis publicaciones" en su perfil).
   - **Borrar** elimina tarjeta y CV, sin vuelta atrás.
 - **Otros**: las tarjetas que eligieron "Otros" como rubro y escribieron su oficio a mano; mirá esa lista de vez en cuando por si conviene sumar un rubro nuevo en `web/trabajo_categorias.json`.
 
@@ -86,9 +86,9 @@ Probar con una cuenta de prueba, en celular y en compu:
 13. Activar "reducir movimiento" en el sistema y recargar el home y `/trabajo`: no tiene que haber animaciones.
 14. En compu: se ve el fondo de fotos; en el celular (pestaña Red de las herramientas del navegador) no se descarga ninguna foto de `trabajo-fondos/`.
 15. Con el dedo sobre el tarjetero: deslizar en **vertical** tiene que hacer scroll de la página (las tarjetas no se mueven) y deslizar en **horizontal** (hacia la izquierda para avanzar) tiene que girar las tarjetas sin mover la página. Los botones ↑/↓ y el teclado siguen andando. Con mouse el comportamiento no cambia: arrastrar en vertical gira las tarjetas.
-16. Pestañas de `/trabajo`: alternar Busco Laburo / Busco Empleado con clic, teclado (flechas) y `/trabajo#empleo`; cada buscador filtra su propia lista.
+16. Pestañas de `/trabajo`: alternar Busco Laburo / Busco Empleado con clic, teclado (flechas) y los enlaces `/trabajo#laburo` (avisos) y `/trabajo#empleado` (candidatos); cada buscador filtra su propia lista.
 17. Sin sesión, tocar "Cargar datos" y "Crear aviso de empleo": se abre el modal de login (sin navegar); tras entrar, se abre el panel correcto en la pestaña correcta.
-18. Crear un aviso de prueba: aparece en Busco Empleado; WhatsApp y Mail del aviso abren el contacto y la lista pública (`/api/trabajo/avisos`) no trae teléfono ni mail.
+18. Crear un aviso de prueba (desde Busco Empleado): aparece en Busco Laburo; WhatsApp y Mail del aviso abren el contacto y la lista pública (`/api/trabajo/avisos`) no trae teléfono ni mail.
 19. Perfil › "Mis publicaciones": editar, pausar, volver a mostrar, renovar y borrar un aviso; renovar la tarjeta.
 20. Desde el admin: ocultar y mostrar un aviso, reportarlo y resolver el reporte.
 

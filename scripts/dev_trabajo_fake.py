@@ -17,7 +17,8 @@ Variables opcionales:
 URLs:
     /                 home (con el módulo del laburante)
     /trabajo          la sección, con las pestañas Busco Laburo / Busco Empleado
-    /trabajo#empleo   abre directo la pestaña de avisos
+    /trabajo#laburo   abre directo la pestaña Busco Laburo (avisos de empleo)
+    /trabajo#empleado abre directo la pestaña Busco Empleado (tarjetero de candidatos)
     /dev-login        entra como el cliente de prueba (dueño de 3 avisos) y va a /trabajo
     /dev-login2       entra como el segundo cliente de prueba (2 avisos, sin tarjeta) y va a /trabajo
     /dev-logout       cierra esa sesión
@@ -28,7 +29,9 @@ URLs:
 Los límites de login se guardan en un archivo temporal, no en web/.security/.
 Todo lo que empieza con /dev- existe solo en este script y desaparece al cerrarlo.
 """
+import atexit
 import os
+import shutil
 import sys
 import tempfile
 import time
@@ -178,7 +181,10 @@ if __name__ == "__main__":
     os.chdir(ROOT)
     os.environ["SESSION_HTTPS_ONLY"] = "0"  # cookie de sesión por http://localhost
     # El límite de login se guarda en SQLite: va a un archivo temporal (se lee al importar web.app).
-    os.environ.setdefault("LOGIN_RATE_LIMIT_DB", os.path.join(tempfile.mkdtemp(prefix="ttra-dev-"), "login-limits.sqlite3"))
+    # Asignación directa: un valor heredado podría apuntar al archivo de producción.
+    temporal = tempfile.mkdtemp(prefix="ttra-dev-")
+    atexit.register(shutil.rmtree, temporal, ignore_errors=True)
+    os.environ["LOGIN_RATE_LIMIT_DB"] = os.path.join(temporal, "login-limits.sqlite3")
     host = os.environ.get("DEV_HOST", "127.0.0.1")
     puerto = int(os.environ.get("DEV_PORT", "8010"))
     app, _ = armar()

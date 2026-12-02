@@ -100,3 +100,23 @@ def test_tarjetero_bloquea_eje_con_dedo_y_escala_la_fisica_por_tiempo():
     assert "Math.min(tiempo - ultCuadro, 50) / 16.7" in js
     assert "Math.pow(FRICCION, k)" in js and "Math.pow(AMORTIGUACION, k)" in js
     assert "Deslizá para buscar tu nuevo empleado" in _static("trabajo.html")
+
+
+# ── Revisión final: la tarjeta vencida no se muestra como publicada ────────
+
+@node
+def test_tarjeta_vencida_con_el_mismo_limite_que_el_perfil():
+    js = _static("trabajo-publicar.js")
+    fn = re.search(r"function tarjetaVencida\(venceEn, ahora\) \{.*?\n  \}\n", js, re.S).group(0)
+    codigo = fn + """
+const A = Date.parse("2026-12-01T12:00:00Z"), H = 3600000;
+const iso = (ms) => new Date(A + ms).toISOString();
+console.log(JSON.stringify([tarjetaVencida(iso(-H), A), tarjetaVencida(iso(0), A), tarjetaVencida(iso(1), A),
+  tarjetaVencida(iso(30 * 24 * H), A), tarjetaVencida(null, A), tarjetaVencida("basura", A)]));"""
+    assert json.loads(_node(codigo)) == [True, True, False, False, False, False]
+
+
+def test_gestion_de_la_tarjeta_vencida_manda_a_mis_publicaciones():
+    js = _static("trabajo-publicar.js")
+    assert "Estado: Vencida. Renovala desde tu perfil, en Mis publicaciones." in js
+    assert re.search(r"tarjetaVencida\(tarjeta\.vence_en, Date\.now\(\)\)", js)

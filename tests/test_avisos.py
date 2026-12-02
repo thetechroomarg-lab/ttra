@@ -89,7 +89,12 @@ def test_whatsapp_normaliza_como_las_tarjetas():
         avisos.validar_datos(_datos(whatsapp="12345"))
 
 
-@pytest.mark.parametrize("mail", ["sin-arroba", "a@b", "a b@c.com", "@c.com", "a@.com", "a@c."])
+@pytest.mark.parametrize("mail", ["sin-arroba", "a@b", "a b@c.com", "@c.com", "a@.com", "a@c.",
+                                  "rrhh@empresa.com?cc=x%40otro.com&subject=hola",
+                                  "rrhh@empresa.com?subject=x", "rrhh&x@empresa.com", "rr%40hh@empresa.com",
+                                  "rrhh@empresa.com#x", "rrhh@empresa.com/x", "mailto:rrhh@empresa.com",
+                                  "<rrhh@empresa.com>", "a,b@empresa.com", "a;b@empresa.com",
+                                  '"rrhh"@empresa.com', "rr'hh@empresa.com", "rr\\hh@empresa.com"])
 def test_mail_invalido_rechazado(mail):
     with pytest.raises(avisos.AvisoError):
         avisos.validar_datos(_datos(email_contacto=mail))
@@ -324,3 +329,106 @@ def test_eliminar_cliente_borra_sus_avisos():
     cuentas.eliminar_cliente(client, cliente["id"])
     assert avisos.listar_de_cliente(client, cliente["id"]) == []
     assert len(avisos.listar_de_cliente(client, "otro")) == 1
+
+
+# ---- límite de activos al mostrar y al renovar ----
+
+def _tres_activos(client, cliente_id="c1"):
+    return [_crear(client, cliente_id) for _ in range(3)]
+
+
+def test_activos_de_cuenta_y_excluye():
+    client = FakeSupabaseClient()
+    a, b, c = _tres_activos(client)
+    _mod(client, c["id"], vence_en=_iso(-1))
+    assert avisos.activos_de(client, "c1") == 2
+    assert avisos.activos_de(client, "c1", excluir_id=a["id"]) == 1
+    assert avisos.activos_de(client, "otro") == 0
+
+
+def test_mostrar_pausado_con_tres_activos_da_limite():
+    client = FakeSupabaseClient()
+    pausado = _crear(client)
+    _mod(client, pausado["id"], estado="oculta", ocultada_por="usuario")
+    _tres_activos(client)
+    with pytest.raises(avisos.AvisoError, match="limite"):
+        avisos.cambiar_estado(client, pausado["id"], "publicada", "usuario")
+    assert _fila(client, pausado["id"])["estado"] == "oculta"
+
+
+def test_mostrar_pausado_bajo_el_limite_funciona():
+    client = FakeSupabaseClient()
+    pausado = _crear(client)
+    _mod(client, pausado["id"], estado="oculta", ocultada_por="usuario")
+    _crear(client)
+    _crear(client)
+    avisos.cambiar_estado(client, pausado["id"], "publicada", "usuario")
+    assert _fila(client, pausado["id"])["estado"] == "publicada"
+
+
+def test_mostrar_ya_activo_con_tres_activos_no_cuenta_contra_si_mismo():
+    client = FakeSupabaseClient()
+    a, _, _ = _tres_activos(client)
+    avisos.cambiar_estado(client, a["id"], "publicada", "usuario")
+    assert _fila(client, a["id"])["estado"] == "publicada"
+
+
+def test_admin_mostrar_no_respeta_el_limite():
+    client = FakeSupabaseClient()
+    oculto = _crear(client)
+    _mod(client, oculto["id"], estado="oculta", ocultada_por="admin")
+    _tres_activos(client)
+    avisos.cambiar_estado(client, oculto["id"], "publicada", "admin")
+    assert _fila(client, oculto["id"])["estado"] == "publicada"
+
+
+def test_pausar_con_tres_activos_siempre_funciona():
+    client = FakeSupabaseClient()
+    a, _, _ = _tres_activos(client)
+    avisos.cambiar_estado(client, a["id"], "oculta", "usuario")
+    assert _fila(client, a["id"])["estado"] == "oculta"
+
+
+def test_renovar_vencido_con_tres_activos_da_limite():
+    client = FakeSupabaseClient()
+    vencido = _crear(client)
+    _mod(client, vencido["id"], vence_en=_iso(-1))
+    _tres_activos(client)
+    antes = _fila(client, vencido["id"])
+    with pytest.raises(avisos.AvisoError, match="limite"):
+        avisos.renovar(client, vencido["id"])
+    assert _fila(client, vencido["id"]) == antes
+
+
+def test_renovar_pausado_sin_vencer_con_tres_activos_da_limite():
+    client = FakeSupabaseClient()
+    pausado = _crear(client)
+    _mod(client, pausado["id"], estado="oculta", ocultada_por="usuario")
+    _tres_activos(client)
+    with pytest.raises(avisos.AvisoError, match="limite"):
+        avisos.renovar(client, pausado["id"])
+    assert _fila(client, pausado["id"])["estado"] == "oculta"
+
+
+def test_renovar_activo_con_tres_activos_funciona():
+    client = FakeSupabaseClient()
+    a, _, _ = _tres_activos(client)
+    _mod(client, a["id"], vence_en=_iso(2))
+    avisos.renovar(client, a["id"])
+    assert datetime.fromisoformat(_fila(client, a["id"])["vence_en"]) > datetime.now(timezone.utc) + timedelta(days=29)
+
+
+def test_renovar_vencido_bajo_el_limite_funciona():
+    client = FakeSupabaseClient()
+    vencido = _crear(client)
+    _mod(client, vencido["id"], vence_en=_iso(-1))
+    _crear(client)
+    _crear(client)
+    avisos.renovar(client, vencido["id"])
+    assert avisos.esta_activo(_fila(client, vencido["id"]))
+
+
+def test_contacto_mail_sin_parametros():
+    client = FakeSupabaseClient()
+    a = _crear(client)
+    assert avisos.contacto_de(_fila(client, a["id"]))["mail"] == "mailto:rrhh@acme.com"

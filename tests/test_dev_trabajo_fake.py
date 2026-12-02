@@ -72,3 +72,13 @@ def test_hay_segundo_cliente_y_envejecer_vence_tambien_los_avisos(servidor_falso
     c = TestClient(app)
     assert c.get("/dev-envejecer").status_code == 200
     assert c.get("/api/trabajo/avisos").json()["avisos"] == []
+
+
+def test_limite_de_login_siempre_en_un_temporal_propio_y_sin_hash_inexistente():
+    from pathlib import Path
+    texto = (Path(__file__).resolve().parent.parent / "scripts" / "dev_trabajo_fake.py").read_text(encoding="utf-8")
+    assert 'setdefault("LOGIN_RATE_LIMIT_DB"' not in texto
+    assert 'os.environ["LOGIN_RATE_LIMIT_DB"] = ' in texto
+    assert "atexit.register" in texto and "shutil.rmtree" in texto
+    assert "#empleo" not in texto
+    assert "/trabajo#laburo" in texto and "/trabajo#empleado" in texto

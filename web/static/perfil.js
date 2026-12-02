@@ -519,16 +519,17 @@ if (btnTerminosCerrarLocal && typeof mostrarModalTerminosMayorista !== "function
 // --- Mis publicaciones: tarjeta de candidato y avisos de la cuenta.
 const CLAVE_INTENCION_TRABAJO = "ttra_trabajo_intencion";
 
-function textoEstadoPublicacion(p) {
+// El servidor solo guarda "publicada" u "oculta": la vencida sale de vence_en.
+function textoEstadoPublicacion(p, ahora = Date.now()) {
   if (p.estado === "oculta") return p.ocultada_por === "admin" ? "Oculta por moderación" : "Pausada";
-  if (p.estado === "vencida") return "Vencida";
-  return textoVencimientoPublicacion(p.vence_en, Date.now());
+  return textoVencimientoPublicacion(p.vence_en, ahora);
 }
 
 function textoVencimientoPublicacion(venceEn, ahora) {
   const vence = Date.parse(venceEn);
   if (Number.isNaN(vence)) return "Publicada";
   const ms = vence - ahora;
+  if (ms <= 0) return "Vencida";
   if (ms < 86400000) return "Publicada · vence hoy";
   const dias = Math.ceil(ms / 86400000);
   return `Publicada · vence en ${dias} ${dias === 1 ? "día" : "días"}`;

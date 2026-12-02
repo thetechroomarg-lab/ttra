@@ -20,6 +20,11 @@ def _no_encontrado() -> JSONResponse:
     return _error(_NO_ENCONTRADO, 404)
 
 
+def _limite() -> JSONResponse:
+    return _error(f"Ya tenés {avisos.MAX_AVISOS_ACTIVOS} avisos activos. "
+                  "Pausá o borrá uno para publicar otro.", 409)
+
+
 async def _json(request: Request):
     try:
         return await request.json()
@@ -106,8 +111,7 @@ async def crear_aviso(request: Request):
         fila = avisos.crear(client, request.session["cliente_id"], datos)
     except avisos.AvisoError as e:
         if str(e) == "limite":
-            return _error(f"Ya tenés {avisos.MAX_AVISOS_ACTIVOS} avisos activos. "
-                          "Pausá o borrá uno para publicar otro.", 409)
+            return _limite()
         return _error(str(e), 400)
     return JSONResponse({"ok": True, "id": fila["id"]}, status_code=201)
 
@@ -163,7 +167,12 @@ async def visibilidad_aviso(aviso_id: str, request: Request):
         if cuerpo["visible"]:
             return _error("Este aviso fue ocultado por moderación.", 403)
         return {"ok": True}
-    avisos.cambiar_estado(client, aviso_id, "publicada" if cuerpo["visible"] else "oculta", "usuario")
+    try:
+        avisos.cambiar_estado(client, aviso_id, "publicada" if cuerpo["visible"] else "oculta", "usuario")
+    except avisos.AvisoError as e:
+        if str(e) == "limite":
+            return _limite()
+        return _no_encontrado()
     return {"ok": True}
 
 
@@ -179,6 +188,8 @@ def renovar_aviso(aviso_id: str, request: Request):
     except avisos.AvisoError as e:
         if str(e) == "moderado":
             return _error("Este aviso fue ocultado por moderación.", 403)
+        if str(e) == "limite":
+            return _limite()
         return _no_encontrado()
     return {"ok": True}
 

@@ -1,4 +1,5 @@
 """Avisos de empleo ("busco empleado"): validación y acceso a datos, gemelo de laburantes."""
+import re
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -36,13 +37,15 @@ def _texto(datos: dict, clave: str, etiqueta: str, maximo: int) -> str:
     return valor
 
 
+# Sin espacios ni caracteres que dejen colar parámetros o partes de URL en el mailto:.
+_MAIL = re.compile(r"""[^@\s?&%#/:<>,;"'\\]+@[^@\s?&%#/:<>,;"'\\]+""")
+
+
 def _mail_valido(mail: str) -> bool:
-    if any(c.isspace() for c in mail) or mail.count("@") != 1:
+    if not _MAIL.fullmatch(mail):
         return False
-    local, dominio = mail.split("@")
-    if not local or "." not in dominio:
-        return False
-    return all(parte for parte in dominio.split("."))
+    dominio = mail.split("@")[1]
+    return "." in dominio and all(parte for parte in dominio.split("."))
 
 
 def validar_datos(datos: dict) -> dict:
@@ -100,8 +103,21 @@ def _de_cliente(client, cliente_id: str) -> list:
     return _tabla(client).select("*").eq("cliente_id", cliente_id).execute().data or []
 
 
+def activos_de(client, cliente_id: str, excluir_id=None) -> int:
+    return sum(1 for f in _de_cliente(client, cliente_id)
+               if f.get("id") != excluir_id and esta_activo(f))
+
+
+def _controlar_limite(client, fila: dict) -> None:
+    """Un aviso inactivo que vuelve a estar activo no puede pasar el máximo de la cuenta."""
+    if esta_activo(fila):
+        return
+    if activos_de(client, fila.get("cliente_id"), excluir_id=fila.get("id")) >= MAX_AVISOS_ACTIVOS:
+        raise AvisoError("limite")
+
+
 def crear(client, cliente_id: str, datos: dict) -> dict:
-    if sum(1 for f in _de_cliente(client, cliente_id) if esta_activo(f)) >= MAX_AVISOS_ACTIVOS:
+    if activos_de(client, cliente_id) >= MAX_AVISOS_ACTIVOS:
         raise AvisoError("limite")
     ahora = _ahora()
     fila = {
@@ -139,6 +155,11 @@ def actualizar(client, cliente_id: str, aviso_id: str, datos: dict) -> dict:
 def cambiar_estado(client, aviso_id: str, estado: str, por: str) -> dict:
     if estado not in ESTADOS or por not in ORIGENES:
         raise AvisoError("estado_invalido")
+    if estado == "publicada" and por == "usuario":
+        actual = _una(_tabla(client).select("*").eq("id", aviso_id).execute())
+        if not actual:
+            raise AvisoError("no_encontrada")
+        _controlar_limite(client, actual)
     cambios = {"estado": estado, "ocultada_por": por if estado == "oculta" else None,
                "actualizado_en": _ahora()}
     fila = _una(_tabla(client).update(cambios).eq("id", aviso_id).execute())
@@ -153,9 +174,10 @@ def renovar(client, aviso_id: str) -> dict:
     if not fila:
         raise AvisoError("no_encontrada")
     cambios = {"vence_en": _vence_en(), "actualizado_en": _ahora()}
+    if fila.get("estado") == "oculta" and fila.get("ocultada_por") == "admin":
+        raise AvisoError("moderado")
+    _controlar_limite(client, fila)
     if fila.get("estado") == "oculta":
-        if fila.get("ocultada_por") == "admin":
-            raise AvisoError("moderado")
         cambios.update({"estado": "publicada", "ocultada_por": None})
     actualizada = _una(_tabla(client).update(cambios).eq("id", aviso_id).execute())
     return actualizada or {**fila, **cambios}

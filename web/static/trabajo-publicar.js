@@ -104,6 +104,12 @@
   const soloDigitos = (valor) => String(valor || "").replace(/\D/g, "").slice(0, TELEFONO_MAX);
 
   // Igual que validar_datos del servidor: saca 549 (13 dígitos), 54 (12) o el 0 de área (11).
+  // Mismo límite que "Mis publicaciones" del perfil: vencida cuando ya pasó vence_en.
+  function tarjetaVencida(venceEn, ahora) {
+    const vence = Date.parse(venceEn);
+    return !Number.isNaN(vence) && vence - ahora <= 0;
+  }
+
   function normalizarTelefono(valor) {
     let d = String(valor || "").replace(/\D/g, "");
     if (d.startsWith("549") && d.length === 13) d = d.slice(3);
@@ -785,7 +791,10 @@
       li.append(el("strong", "", `${k}: `), document.createTextNode(v));
       resumen.append(li);
     });
-    const estado = el("p", "tp-estado", porModeracion ? "Tu tarjeta está oculta por moderación. Escribime y lo vemos." : publicada ? "Estado: Publicada" : "Estado: Oculta");
+    const vencida = publicada && tarjetaVencida(tarjeta.vence_en, Date.now());
+    const estado = el("p", "tp-estado", porModeracion ? "Tu tarjeta está oculta por moderación. Escribime y lo vemos."
+      : vencida ? "Estado: Vencida. Renovala desde tu perfil, en Mis publicaciones."
+      : publicada ? "Estado: Publicada" : "Estado: Oculta");
     estado.setAttribute("role", "status");
     panel.cuerpo.append(resumen, estado);
 
