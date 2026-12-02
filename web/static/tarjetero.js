@@ -50,7 +50,9 @@
     contenedor.setAttribute('aria-label', 'Tarjetas de personas que buscan trabajo');
     contenedor.setAttribute('tabindex', '0');
 
+    var totalReal = 0; // total que informa el servidor; puede superar lo cargado hasta ahora
     function total() { return els.length; }
+    function totalMostrado() { return Math.max(total(), totalReal); }
     function indice() { return limitar(Math.round(pos), 0, Math.max(0, total() - 1)); }
 
     function armarBase() {
@@ -115,10 +117,10 @@
         if (opciones.alAbrir) { if (activa) e.tabIndex = 0; else e.removeAttribute('tabindex'); }
         if (activa) e.setAttribute('aria-current', 'true'); else e.removeAttribute('aria-current');
       });
-      if (forzar) els.forEach(function (e, i) { e.setAttribute('aria-label', (i + 1) + ' de ' + n); });
+      if (forzar) els.forEach(function (e, i) { e.setAttribute('aria-label', (i + 1) + ' de ' + totalMostrado()); });
       if (n && (act !== indiceActivo || forzar)) {
         indiceActivo = act;
-        if (opciones.contador) opciones.contador.textContent = (act + 1) + ' de ' + n;
+        if (opciones.contador) opciones.contador.textContent = (act + 1) + ' de ' + totalMostrado();
         if (opciones.alCambiar) opciones.alCambiar(act, n);
         revisarFinal();
       } else if (!n) {
@@ -371,6 +373,11 @@
         var padre = modoLista ? contenedor : eje;
         nuevos.forEach(function (e) { padre.appendChild(e); });
         pintar(true);
+      },
+      setTotalReal: function (n) {
+        n = Number(n);
+        totalReal = isFinite(n) && n > 0 ? Math.floor(n) : 0;
+        if (total()) pintar(true);
       },
       irA: irA,
       indice: indice

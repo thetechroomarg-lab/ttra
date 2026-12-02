@@ -334,7 +334,7 @@ def listar_publicas(client, q: str = "", grupo=None, rubro=None, especialidad=No
     desde = max(pagina, 0) * PAGINA
     pagina_filas = filtradas[desde:desde + PAGINA]
     return {"tarjetas": [tarjeta_publica(f) for f in pagina_filas],
-            "hay_mas": len(filtradas) > desde + PAGINA}
+            "hay_mas": len(filtradas) > desde + PAGINA, "total": len(filtradas)}
 
 
 def reportar(client, tarjeta_id: str, motivo: str) -> dict:

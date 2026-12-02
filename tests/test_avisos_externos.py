@@ -138,3 +138,21 @@ def test_cargar_respeta_la_meta_y_no_repite_links():
     assert m.cargar(client, crudos, meta=3)[0] == 3
     assert m.cargar(client, crudos, meta=3)[0] == 0
     assert m.cargar(client, crudos, meta=10)[0] == 2
+
+
+def test_listado_informa_el_total_real_aunque_la_pagina_sea_chica(monkeypatch):
+    client = FakeSupabaseClient()
+    monkeypatch.setattr(avisos, "PAGINA", 2)
+    for i in range(5):
+        avisos.crear_externo(client, "ttra", avisos.validar_externo(
+            _externo(origen_url=f"{URL}-{i}")))
+    resultado = avisos.listar_publicas(client)
+    assert len(resultado["avisos"]) == 2 and resultado["hay_mas"] is True
+    assert resultado["total"] == 5
+
+
+def test_el_contador_del_tarjetero_usa_el_total_del_servidor():
+    base = RAIZ / "web" / "static"
+    tarjetero = (base / "tarjetero.js").read_text(encoding="utf-8")
+    assert "setTotalReal" in tarjetero and "(act + 1) + ' de ' + totalMostrado()" in tarjetero
+    assert "tarjetero.setTotalReal(datos.total)" in (base / "trabajo.js").read_text(encoding="utf-8")
