@@ -14,8 +14,14 @@
   var RESORTE = 0.16;
   var AMORTIGUACION = 0.78;
   var AVISO_FINAL = 3;    // tarjetas antes del final en las que pide más
+  var UMBRAL_RUEDA = 50;  // px de rueda o trackpad para pasar una tarjeta
+  var ESPERA_RUEDA = 220; // ms en los que se ignora la rueda después de pasar una
+  var ESPERA_GESTO = 250; // ms sin rueda que cierran un gesto
 
   function limitar(v, min, max) { return Math.max(min, Math.min(max, v)); }
+  // Con una ficha abierta (u otro diálogo modal) el tarjetero de atrás no responde a nada.
+  function hayDialogo() { return !!document.querySelector('dialog[open]'); }
+  var INTERACTIVO = 'a, button, input, textarea, select, summary';
 
   function crear(contenedor, opciones) {
     opciones = opciones || {};
@@ -85,6 +91,7 @@
           e.style.cssText = '';
           e.removeAttribute('aria-current');
           e.inert = false;
+          if (opciones.alAbrir) e.tabIndex = 0;
           return;
         }
         var d = pos - i, a = d * PASO, vis = true, op = 1, ty = 0, tz = 0;
@@ -104,6 +111,8 @@
         var activa = i === act;
         if (!activa && !e.inert && e.contains(document.activeElement)) contenedor.focus({ preventScroll: true });
         e.inert = !activa;
+        // La tarjeta del frente se puede enfocar y abrir con Enter o Espacio.
+        if (opciones.alAbrir) { if (activa) e.tabIndex = 0; else e.removeAttribute('tabindex'); }
         if (activa) e.setAttribute('aria-current', 'true'); else e.removeAttribute('aria-current');
       });
       if (forzar) els.forEach(function (e, i) { e.setAttribute('aria-label', (i + 1) + ' de ' + n); });
@@ -184,7 +193,7 @@
     var c0 = 0, x0 = 0, y0 = 0, p0 = 0, ultC = 0, ultT = 0, capturado = false, hubo = false, idPuntero = null, muestras = 0;
     var tactil = false, horizontal = false;
     function alBajar(ev) {
-      if (modoLista || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+      if (modoLista || hayDialogo() || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
       arrastrando = true; capturado = false; hubo = false; idPuntero = ev.pointerId; muestras = 0;
       tactil = ev.pointerType === 'touch' && !!(tactilMq && tactilMq.matches); horizontal = false;
       window.addEventListener('pointerup', alSoltar);
@@ -239,8 +248,57 @@
       if (hubo) { ev.stopPropagation(); ev.preventDefault(); hubo = false; }
     }
 
+    // Rueda del mouse o trackpad: el tarjetero es una subsección y pasa de a una tarjeta sin mover
+    // la página. Solo se frena el scroll si el tarjetero realmente puede moverse para ese lado; en
+    // la primera o la última tarjeta el evento sigue de largo y la página scrollea como siempre.
+    var ruedaAcum = 0, ruedaUlt = 0, ruedaHasta = 0;
+    function alRueda(ev) {
+      if (modoLista || arrastrando || ev.ctrlKey || !total() || hayDialogo()) return;
+      var escala = ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? (contenedor.clientHeight || 400) : 1;
+      var dy = ev.deltaY * escala, dx = ev.deltaX * escala;
+      if (!dy || Math.abs(dx) > Math.abs(dy)) return;
+      var dir = dy > 0 ? 1 : -1;
+      var desde = destino !== null ? destino : indice();
+      var objetivo = desde + dir;
+      if (objetivo < 0 || objetivo > total() - 1) { ruedaAcum = 0; return; }
+      ev.preventDefault();
+      var ahora = performance.now();
+      // Una pausa larga o un cambio de sentido arrancan un gesto nuevo.
+      if (ahora - ruedaUlt > ESPERA_GESTO || (ruedaAcum && (ruedaAcum > 0) !== (dir > 0))) ruedaAcum = 0;
+      ruedaUlt = ahora;
+      // Mientras gira la tarjeta se ignora la inercia del trackpad, así no pasa todas de un saque.
+      if (ahora < ruedaHasta) return;
+      ruedaAcum += dy;
+      if (Math.abs(ruedaAcum) < UMBRAL_RUEDA) return;
+      ruedaAcum = 0;
+      ruedaHasta = ahora + ESPERA_RUEDA;
+      irA(objetivo);
+    }
+
+    // Clic (sin arrastre: el clic que sigue a un arrastre lo frena sinClicDespuesDeArrastrar) o
+    // Enter/Espacio sobre una tarjeta: la abre. Las tarjetas de atrás son inert y no reciben el clic.
+    function abrir(tarjeta) {
+      var i = els.indexOf(tarjeta);
+      if (i < 0 || !opciones.alAbrir || hayDialogo()) return false;
+      if (!modoLista && i !== indice()) irA(i);
+      opciones.alAbrir(i, tarjeta, datos[i]);
+      return true;
+    }
+    function alClic(ev) {
+      if (!ev.target.closest || ev.target.closest(INTERACTIVO)) return;
+      var tarjeta = ev.target.closest('.tj-tarjeta');
+      if (tarjeta && contenedor.contains(tarjeta)) abrir(tarjeta);
+    }
+
     function alTeclear(ev) {
-      var n = total(), act = indice(), salto = null;
+      if (hayDialogo()) return;
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        if (!opciones.alAbrir || (ev.target.closest && ev.target.closest(INTERACTIVO))) return;
+        var elegida = (ev.target.closest && ev.target.closest('.tj-tarjeta')) || els[indice()];
+        if (elegida && abrir(elegida)) ev.preventDefault();
+        return;
+      }
+      var n = total(), act = destino !== null ? destino : indice(), salto = null;
       if (ev.key === 'ArrowUp') salto = act - 1;
       else if (ev.key === 'ArrowDown') salto = act + 1;
       else if (ev.key === 'PageUp') salto = act - 3;
@@ -249,6 +307,8 @@
       else if (ev.key === 'End') salto = n - 1;
       if (salto === null || !n) return;
       if (ev.target !== contenedor && ev.target.closest && ev.target.closest('input, textarea, select')) return;
+      salto = limitar(salto, 0, n - 1);
+      if (salto === act) return;   // en la punta la tecla queda libre y la página scrollea
       ev.preventDefault();
       irA(salto);
     }
@@ -276,6 +336,9 @@
     }
 
     contenedor.addEventListener('keydown', alTeclear);
+    contenedor.addEventListener('wheel', alRueda, { passive: false });
+    contenedor.addEventListener('click', alClic);
+    // anterior/siguiente son opcionales: la página ya no los usa (se pasa con rueda, arrastre o teclado).
     if (opciones.anterior) opciones.anterior.addEventListener('click', function () { irA(indice() - 1); });
     if (opciones.siguiente) opciones.siguiente.addEventListener('click', function () { irA(indice() + 1); });
 

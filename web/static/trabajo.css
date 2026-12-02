@@ -1,11 +1,12 @@
 /* Página /trabajo: isla color hueso dentro del sitio oscuro. */
 .trabajo-main { max-width: 720px; margin: auto; padding: 24px var(--ed-gutter, 16px) 120px; }
 .trabajo-isla {
+  --trj-maquina: ui-monospace, "Courier New", Courier, monospace;
   --hueso: #e4ded1; --papel: #fffdf6; --tinta: #1e1e1e; --rojo: #c0392b; --borde: #d9d2c0;
   background: var(--hueso); color: var(--tinta);
   border-radius: 14px; padding: 18px 16px 22px;
   overflow: hidden;
-  --alto-tarjeta: 460px;
+  --alto-tarjeta: 460px; --hueco: #d6cdb7;
 }
 @media (min-width: 600px) { .trabajo-isla { --alto-tarjeta: 340px; } }
 .trabajo-isla :is(a, button, input):focus-visible { outline: 2px solid var(--rojo); outline-offset: 3px; }
@@ -39,42 +40,44 @@ html[data-modo="classic"] .trabajo-isla .trabajo-buscador {
 .trabajo-migas:empty, .trabajo-subcategorias:empty { display: none; }
 .trabajo-subcategorias { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; }
 
-/* Tarjetero */
-.trabajo-tarjetero { margin-top: 8px; outline-offset: 2px; }
+/* Tarjetero: un escenario enmarcado que funciona como subsección (la rueda pasa las tarjetas adentro). */
+.trabajo-tarjetero { margin-top: 4px; outline-offset: 2px; }
+.trabajo-tarjetero-titulo { margin-bottom: 6px; }
+.trabajo-tarjetero-titulo:has(+ .trabajo-tarjetero:is(:empty, [data-vacio])) { display: none; }
 .tj-escenario.tj-arrastrando { user-select: none; -webkit-user-select: none; }
-.trabajo-tarjetero:focus-visible { outline: 2px solid var(--rojo); border-radius: 8px; }
+.trabajo-tarjetero:focus-visible { outline: 2px solid var(--rojo); border-radius: 12px; }
 .trabajo-tarjetero:empty, .trabajo-tarjetero[data-vacio] { display: none; }
 .tj-aviso { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 .trabajo-tarjetero { position: relative; }
-.tj-escenario { position: relative; height: calc(var(--alto-tarjeta) + 96px); overflow: hidden; touch-action: none; cursor: grab; }
+.tj-escenario {
+  position: relative; height: calc(var(--alto-tarjeta) + 96px); overflow: hidden; touch-action: none; cursor: grab;
+  background: var(--hueco); border: 1px solid #c9c0aa; border-radius: 12px;
+  box-shadow: inset 0 2px 10px rgba(70, 52, 20, .22), inset 0 -1px 0 rgba(255, 253, 246, .5);
+}
 .tj-escenario.tj-arrastrando { cursor: grabbing; }
 /* En el celular el dedo sobre el tarjetero no atrapa el scroll: lo vertical lo maneja el navegador
    y tarjetero.js gira las tarjetas solo con el deslizamiento horizontal. */
 @media (pointer: coarse) { .tj-escenario { touch-action: pan-y; } }
-.tj-eje { position: absolute; left: 0; right: 0; bottom: 14px; height: 0; perspective: 620px; perspective-origin: 50% -170px; }
+.tj-eje { position: absolute; left: 10px; right: 10px; bottom: 14px; height: 0; perspective: 620px; perspective-origin: 50% -170px; }
 .tj-tarjeta {
   position: absolute; left: 0; right: 0; bottom: 0; height: var(--alto-tarjeta);
   transform-origin: 50% 100%; backface-visibility: hidden; will-change: transform;
   box-sizing: border-box; overflow: hidden;
-  background: linear-gradient(#fffdf6, #f6f1e4);
-  border: 1px solid var(--borde); border-radius: 8px 8px 4px 4px;
 }
-/* Modo lista (movimiento reducido o sin pointer events): pila vertical simple. */
-.trabajo-tarjetero[data-lista] { display: grid; gap: 12px; }
+.tj-tarjeta[aria-current], .trabajo-tarjetero[data-lista] .tj-tarjeta { cursor: pointer; }
+.tj-arrastrando .tj-tarjeta { cursor: grabbing; }
+.tj-tarjeta:focus-visible { outline: 2px solid var(--rojo); outline-offset: 2px; }
+/* Modo lista (movimiento reducido o sin pointer events): pila vertical simple, con la misma ficha. */
+.trabajo-tarjetero[data-lista] { display: grid; gap: 12px; --hueco: var(--hueso); }
 .trabajo-tarjetero[data-lista] .tj-tarjeta { position: relative; height: auto; min-height: 150px; }
 .trabajo-tarjetero[data-lista] ~ .trabajo-controles { display: none; }
 
 .trabajo-vacio[hidden], .trabajo-cargando[hidden] { display: none; }
 .trabajo-cargando { margin: 18px 0; text-align: center; font-size: 15px; color: #4a463c; }
 .trabajo-vacio { margin: 18px 0; padding: 24px 12px; text-align: center; font-size: 15px; color: #4a463c; border: 1px dashed #b9b19c; border-radius: 10px; }
-.trabajo-controles { display: flex; justify-content: space-between; align-items: center; margin: 8px 0 0; }
+.trabajo-controles { display: flex; justify-content: center; align-items: center; min-height: 24px; margin: 8px 0 0; }
 .trabajo-tarjetero:is(:empty, [data-vacio]) ~ .trabajo-controles { display: none; }
-html[data-modo="classic"] .trabajo-isla .trabajo-flecha {
-  width: 44px; height: 44px; border: 1px solid var(--tinta); border-radius: 99px;
-  background: transparent; color: var(--tinta); font-size: 18px; cursor: pointer;
-}
-.trabajo-flecha[hidden] { display: none; }
-.trabajo-contador { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.trabajo-contador { font: 700 13px/1.2 var(--trj-maquina); letter-spacing: .08em; text-transform: uppercase; font-variant-numeric: tabular-nums; color: #3d3a31; }
 html[data-modo="classic"] .trabajo-isla .trabajo-publicar {
   display: block; width: 100%; min-height: 48px; margin: 16px 0 0;
   border: 0; border-radius: 10px; background: var(--rojo); color: #fff;
@@ -119,60 +122,147 @@ html[data-modo="classic"] .trabajo-isla .trabajo-estado-boton {
   background: transparent; color: var(--tinta); font-size: 14px; font-weight: 600;
 }
 
-/* Contenido de la tarjeta */
-.trj { color: var(--tinta); }
-.trj-cuerpo { display: flex; flex-direction: column; gap: 5px; box-sizing: border-box; height: 100%; padding: 14px 14px 8px; }
-.trj-info { display: flex; flex-direction: column; gap: 5px; flex: 1 1 auto; min-height: 0; overflow: hidden; }
+/* Contenido de la tarjeta: ficha de fichero vieja. Rótulos a máquina, renglones celestes,
+   un renglón rojo bajo la cabecera, el rubro como sello de goma y la ranura del Rolodex abajo. */
+.trj {
+  color: var(--tinta); --tinta-ficha: #2c2a25; --renglon: rgba(74, 108, 148, .22); --sello: #962217;
+  /* Cartulina crema con algo de grano y las manchas de los años. */
+  box-sizing: border-box; overflow: hidden;
+  background-color: #f7f0dc;
+  background-image:
+    radial-gradient(130% 90% at 0% 0%, rgba(255, 255, 250, .6), transparent 55%),
+    radial-gradient(90% 70% at 100% 100%, rgba(160, 118, 48, .14), transparent 62%),
+    radial-gradient(35% 25% at 88% 10%, rgba(160, 118, 48, .08), transparent 70%),
+    radial-gradient(18% 12% at 22% 78%, rgba(160, 118, 48, .06), transparent 70%),
+    radial-gradient(60% 40% at 50% 45%, rgba(255, 252, 240, .35), transparent 70%);
+  border: 1px solid #d2c7ab; border-radius: 5px 5px 7px 7px;
+  box-shadow: 0 1px 2px rgba(60, 45, 20, .18), 0 3px 8px rgba(60, 45, 20, .12);
+}
+/* Bordes gastados: sombra interna en una capa aparte, porque tarjetero.js pisa el box-shadow de la tarjeta. */
+.trj::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 22px rgba(140, 100, 40, .16), inset 0 0 2px rgba(140, 100, 40, .3);
+}
+.trj::after {
+  content: ""; position: absolute; left: 50%; bottom: 8px; width: 54px; height: 11px; margin-left: -27px;
+  border-radius: 99px; background: var(--hueco); pointer-events: none;
+  box-shadow: inset 0 2px 3px rgba(50, 36, 12, .45), 0 1px 0 rgba(255, 253, 246, .8);
+}
+.trj-cuerpo { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; height: 100%; padding: 6px 14px 26px; }
+.trj-info { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 0; overflow: hidden; padding-top: 6px; }
 .trj-info > * { flex-shrink: 0; }
 .trj-acciones, .trj-aviso-estado { flex-shrink: 0; }
 /* Dentro del tarjetero los textos largos se recortan para que la fila de contacto siempre se vea;
    en modo lista (o movimiento reducido) se muestra todo. */
-.trabajo-tarjetero:not([data-lista]) :is(.trj-rubro, .trj-nombre, .trj-zona, .trj-tag, .trj-aviso-estado) {
+.trabajo-tarjetero:not([data-lista]) :is(.trj-rubro, .trj-nombre, .trj-tag, .trj-aviso-estado, .trj-dato dd) {
   display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden;
 }
-.trabajo-tarjetero:not([data-lista]) :is(.trj-rubro, .trj-zona) { -webkit-line-clamp: 2; line-clamp: 2; }
-.trabajo-tarjetero:not([data-lista]) .trj-nombre { -webkit-line-clamp: 2; line-clamp: 2; }
-.trabajo-tarjetero:not([data-lista]) .trj-tag { -webkit-line-clamp: 2; line-clamp: 2; }
-.trabajo-tarjetero:not([data-lista]) .trj-aviso-estado { -webkit-line-clamp: 2; line-clamp: 2; }
+.trabajo-tarjetero:not([data-lista]) :is(.trj-rubro, .trj-nombre, .trj-tag, .trj-aviso-estado, .trj-dato dd) { -webkit-line-clamp: 2; line-clamp: 2; }
 .trabajo-tarjetero:not([data-lista]) .trj-tag-extra, .trabajo-tarjetero[data-lista] .trj-tag-mas { display: none; }
 .trabajo-tarjetero[data-lista] .trj-info { overflow: visible; }
 .trabajo-tarjetero[data-lista] .trj-cuerpo { height: auto; }
-.trj p, .trj ul, .trj h2 { margin: 0; }
-.trj-rubro { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--rojo); overflow-wrap: anywhere; }
-.trj-nombre { font: 700 26px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: 0; color: var(--tinta); overflow-wrap: anywhere; }
-.trj-zona { overflow-wrap: anywhere; display: flex; align-items: flex-start; gap: 3px; font-size: 13px; color: #5a5548; }
-.trj-pin { flex: none; margin-right: 3px; vertical-align: -2px; color: var(--rojo); }
-.trj-empresa { font-size: 14px; font-weight: 600; color: #2c2a25; overflow-wrap: anywhere; }
-.trj-datos { display: grid; gap: 2px; margin: 0; font-size: 14px; line-height: 1.35; color: #2c2a25; }
-.trj-dato { display: flex; gap: 6px; min-width: 0; }
-.trj-dato dt { flex: none; font-weight: 700; }
-.trj-dato dt::after { content: ":"; }
-.trj-dato dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.trj-vence { font-size: 12px; color: #6b6657; }
-.trabajo-tarjetero:not([data-lista]) :is(.trj-empresa, .trj-dato dd) {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+.trj p, .trj ul, .trj h2, .trj dl { margin: 0; }
+
+/* Rótulos a máquina de escribir */
+.trj-rotulo { font: 700 11px/26px var(--trj-maquina); letter-spacing: .12em; text-transform: uppercase; color: #57524a; }
+
+/* Cabecera: rótulo + sello arriba, título abajo y el renglón rojo que la cierra. */
+.trj-cabecera { display: flex; flex-direction: column; gap: 2px; padding-bottom: 6px; border-bottom: 2px solid rgba(192, 57, 43, .78); }
+.trj-cabecera-fila { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; min-height: 26px; }
+.trj-cabecera-fila .trj-rotulo { line-height: 22px; }
+.trj-rubro {
+  flex: 0 1 auto; max-width: 70%; margin: 7px 5px 2px auto; padding: 2px 7px;
+  border: 2px solid var(--sello); border-radius: 4px;
+  font: 700 11px/1.3 var(--trj-maquina); letter-spacing: .1em; text-transform: uppercase; text-align: center;
+  color: var(--sello); opacity: .9; mix-blend-mode: multiply; transform: rotate(-2.5deg); overflow-wrap: anywhere;
 }
-.trj-desc { font-size: 14px; line-height: 1.4; color: #2c2a25; overflow-wrap: anywhere; }
+.trj-nombre { font: 700 26px/1.02 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: 0; color: var(--tinta-ficha); overflow-wrap: anywhere; }
+
+/* Renglones: el cuerpo de la ficha, con las líneas cada 26 px y el texto apoyado encima. */
+.trj-renglones {
+  display: flex; flex-direction: column; flex-grow: 1; min-height: 0;
+  background-image: repeating-linear-gradient(to bottom, transparent 0 25px, var(--renglon) 25px 26px);
+}
+.trj-renglones > * { flex-shrink: 0; }
+.trj-datos { display: grid; font-size: 14px; line-height: 26px; color: var(--tinta-ficha); }
+.trj-dato { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.trj-dato dt { flex: 0 0 9.5ch; }
+.trj-dato dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+.trj-empresa dd { font-weight: 700; }
+.trj-pin { flex: none; margin-right: 4px; vertical-align: -2px; color: var(--sello); }
+.trj-desc { font-size: 14px; line-height: 26px; color: var(--tinta-ficha); overflow-wrap: anywhere; }
 .trabajo-tarjetero:not([data-lista]) .trj-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
-.trj-tags { display: flex; flex-wrap: wrap; gap: 4px; padding: 0; list-style: none; }
-.trj-tag { padding: 1px 7px; border: 1px solid #cfc8b8; border-radius: 10px; background: #f1ecdd; font-size: 11px; line-height: 1.35; color: #3d3a31; overflow-wrap: anywhere; }
-.trj-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: auto; padding-top: 6px; }
-html[data-modo="classic"] .trabajo-isla .trj-wa {
-  min-height: 44px; padding: 0 18px; border: 0; border-radius: 99px; background: #25D366; color: #06371a;
-  font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1; cursor: pointer; box-shadow: none; text-transform: none; letter-spacing: 0;
+@media (min-width: 600px) { .trabajo-tarjetero:not([data-lista]) .trj-desc { -webkit-line-clamp: 3; line-clamp: 3; } }
+.trj-tags { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 0 0; list-style: none; }
+.trj-tag {
+  padding: 1px 6px; border: 1px solid rgba(44, 42, 37, .42); border-radius: 2px; background: rgba(255, 253, 246, .6);
+  font-size: 12px; line-height: 18px; color: #3a372f; overflow-wrap: anywhere;
 }
-html[data-modo="classic"] .trabajo-isla .trj-mail {
-  min-height: 44px; padding: 0 18px; border: 1px solid var(--tinta); border-radius: 99px; background: transparent; color: var(--tinta);
-  font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1; cursor: pointer; box-shadow: none; text-transform: none; letter-spacing: 0;
+/* "Vence en N días": sello chico, punteado */
+.trj-vence {
+  align-self: flex-start; margin: 6px 0 2px 2px; padding: 1px 6px;
+  border: 1.5px dashed var(--sello); border-radius: 3px;
+  font: 700 11px/1.5 var(--trj-maquina); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--sello); transform: rotate(-2deg);
 }
+
+/* Botones "tipeados": borde de tinta, letra de máquina, siempre 44 px de alto. */
+.trj-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: auto; padding-top: 8px; }
+html[data-modo="classic"] :is(.trabajo-isla, .trj-pop) :is(.trj-wa, .trj-mail) {
+  min-height: 44px; padding: 0 14px; border: 1.5px solid var(--tinta-ficha); border-radius: 3px;
+  font: 700 13px/1 var(--trj-maquina); letter-spacing: .08em; text-transform: uppercase;
+  cursor: pointer; box-shadow: 0 1px 0 rgba(44, 42, 37, .25);
+}
+html[data-modo="classic"] :is(.trabajo-isla, .trj-pop) .trj-wa { background: var(--tinta-ficha); color: #fbf6e6; }
+html[data-modo="classic"] :is(.trabajo-isla, .trj-pop) .trj-mail { background: rgba(255, 253, 246, .55); color: var(--tinta-ficha); }
+html[data-modo="classic"] :is(.trabajo-isla, .trj-pop) .trj-wa:hover { background: #12110e; }
+html[data-modo="classic"] :is(.trabajo-isla, .trj-pop) .trj-mail:hover { background: rgba(44, 42, 37, .08); }
 .trj-wa:disabled, .trj-mail:disabled { opacity: .6; cursor: progress; }
-.trj-enlace { display: inline-flex; align-items: center; min-height: 44px; color: var(--tinta); font-size: 13px; font-weight: 600; text-underline-offset: 3px; }
-html[data-modo="classic"] .trabajo-isla .trj-reportar {
-  min-height: 44px; margin-left: auto; padding: 0 2px; border: 0; background: transparent; color: #6b6657;
-  font-family: inherit; font-size: 12px; line-height: 1; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; box-shadow: none; text-transform: none; letter-spacing: 0;
+.trj-enlace {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px; color: var(--tinta-ficha);
+  font: 700 12px/1 var(--trj-maquina); letter-spacing: .08em; text-transform: uppercase; text-underline-offset: 4px;
 }
-.trj-aviso-estado { min-height: 0; font-size: 12px; color: var(--rojo); }
+html[data-modo="classic"] :is(.trabajo-isla, .trj-pop) .trj-reportar {
+  min-height: 44px; margin-left: auto; padding: 0 2px; border: 0; background: transparent; color: #5f5a4c;
+  font: 400 11px/1 var(--trj-maquina); letter-spacing: .06em; text-transform: uppercase;
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer; box-shadow: none;
+}
+.trj-aviso-estado { min-height: 0; font-size: 12px; color: var(--sello); }
 .trj-aviso-estado:empty { display: none !important; }
+/* "Tocá para abrir": pista a máquina en el lugar de los botones (en el tarjetero no hay botones). */
+.trj-abrir {
+  flex-shrink: 0; margin-top: auto; padding-top: 8px;
+  font: 700 11px/26px var(--trj-maquina); letter-spacing: .12em; text-transform: uppercase; color: #57524a;
+}
+.trj-abrir::after { content: " \2192"; }
+
+/* Ficha abierta: diálogo modal con la misma ficha, grande, completa y centrada. */
+.trj-pop {
+  --trj-maquina: ui-monospace, "Courier New", Courier, monospace;
+  --tinta: #1e1e1e; --rojo: #c0392b; --hueco: #d6cdb7;
+  box-sizing: border-box; width: min(600px, calc(100vw - 24px)); max-width: none; max-height: min(90dvh, 820px);
+  margin: auto; padding: 0; border: 0; background: transparent; color: var(--tinta); overflow: visible;
+}
+.trj-pop[open] { display: flex; flex-direction: column; gap: 12px; }
+.trj-pop::backdrop { background: #10141859; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.trj-pop .trj-expandida {
+  position: relative; display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .45), 0 2px 6px rgba(0, 0, 0, .25);
+}
+/* Adentro scrollea solo el cuerpo; la ranura queda fija abajo y el contenido nunca pasa por encima. */
+.trj-pop .trj-cuerpo { height: auto; min-height: 0; flex: 0 1 auto; overflow-y: auto; overscroll-behavior: contain; padding: 16px 18px 10px; margin-bottom: 26px; }
+.trj-pop .trj-info { overflow: visible; }
+.trj-pop .trj-nombre { font-size: clamp(28px, 7vw, 36px); }
+.trj-pop .trj-tag-mas { display: none; }
+.trj-pop :is(a, button):focus-visible { outline: 2px solid var(--rojo); outline-offset: 3px; }
+.trj-pop-pie { flex: none; display: flex; justify-content: center; }
+html[data-modo="classic"] .trj-pop .trj-pop-cerrar {
+  min-width: 160px; min-height: 48px; padding: 0 22px; border: 1.5px solid #2c2a25; border-radius: 3px;
+  background: #f7f0dc; color: #2c2a25; font: 700 14px/1 var(--trj-maquina); letter-spacing: .12em; text-transform: uppercase;
+  cursor: pointer; box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+}
+html[data-modo="classic"] .trj-pop .trj-pop-cerrar:hover { background: #fffdf6; }
+.trj-pop .trj-pop-cerrar:focus-visible { outline: 2px solid #fffdf6; outline-offset: 3px; box-shadow: 0 0 0 5px #2c2a25; }
 
 /* Motivo del reporte (dentro del diálogo del sitio) */
 .ttra-dialogo .trj-motivo {

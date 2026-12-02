@@ -173,10 +173,28 @@
     }
   }
 
+  // Las tarjetas imitan una ficha de fichero: rótulos a máquina (en CSS) y renglones.
+  // Una fila "RÓTULO valor" de la ficha. El contenido entra con append (texto o nodos), nunca como HTML.
+  function dato(rotulo, clase, ...contenido) {
+    const fila = el("div", clase ? "trj-dato " + clase : "trj-dato");
+    const valor = el("dd");
+    valor.append(...contenido);
+    fila.append(el("dt", "trj-rotulo", rotulo), valor);
+    return fila;
+  }
+
   function lineaZona(t) {
-    const zona = el("p", "trj-zona");
-    zona.append(pin(), document.createTextNode(" " + t.zona));
-    return zona;
+    return dato("Zona", "trj-zona", pin(), t.zona);
+  }
+
+  // Cabecera de la ficha: rótulo chico, sello con el rubro y el título, cerrada por el renglón rojo.
+  function cabecera(rotulo, sello, titulo) {
+    const cab = el("div", "trj-cabecera");
+    const fila = el("div", "trj-cabecera-fila");
+    fila.append(el("span", "trj-rotulo", rotulo));
+    if (sello) fila.append(el("p", "trj-rubro", sello));
+    cab.append(fila, titulo);
+    return cab;
   }
 
   function avisoEstado() {
@@ -185,23 +203,38 @@
     return aviso;
   }
 
-  function crearTarjeta(t) {
+  // En el tarjetero la ficha solo informa y muestra cómo abrirla; los botones de contacto
+  // viven en la ficha abierta (expandida), así un toque nunca se confunde con un arrastre.
+  function pistaAbrir() {
+    return el("p", "trj-abrir", "Tocá para abrir");
+  }
+
+  function crearTarjeta(t, expandida) {
     const art = el("article", "trj");
     const cuerpo = el("div", "trj-cuerpo");
     const info = el("div", "trj-info");
     art.append(cuerpo);
-    const rotulo = etiquetaEspecialidad(t);
-    if (rotulo) info.append(el("p", "trj-rubro", rotulo));
-    info.append(el("h2", "trj-nombre", t.nombre || ""));
-    if (t.zona) info.append(lineaZona(t));
-    if (t.descripcion) info.append(el("p", "trj-desc", t.descripcion));
+    info.append(cabecera("Nombre", etiquetaEspecialidad(t), el("h2", "trj-nombre", t.nombre || "")));
+    const renglones = el("div", "trj-renglones");
+    if (t.zona) {
+      const datos = el("dl", "trj-datos");
+      datos.append(lineaZona(t));
+      renglones.append(datos);
+    }
+    if (t.descripcion) renglones.append(el("p", "trj-desc", t.descripcion));
 
     const tags = etiquetasDe(t.perfil);
     if (tags.length) {
+      renglones.append(el("p", "trj-rotulo", "Perfil"));
       const ul = el("ul", "trj-tags");
       tags.forEach((tag, i) => ul.append(el("li", i < MAX_TAGS ? "trj-tag" : "trj-tag trj-tag-extra", tag)));
       if (tags.length > MAX_TAGS) ul.append(el("li", "trj-tag trj-tag-mas", "+" + (tags.length - MAX_TAGS)));
-      info.append(ul);
+      renglones.append(ul);
+    }
+    info.append(renglones);
+    if (!expandida) {
+      cuerpo.append(info, pistaAbrir());
+      return art;
     }
 
     const aviso = avisoEstado();
@@ -228,26 +261,27 @@
     return dias === 1 ? "Vence en 1 día" : `Vence en ${dias} días`;
   }
 
-  function crearTarjetaAviso(t) {
+  function crearTarjetaAviso(t, expandida) {
     const art = el("article", "trj trj-de-aviso");
     const cuerpo = el("div", "trj-cuerpo");
     const info = el("div", "trj-info");
     art.append(cuerpo);
-    const rotulo = etiquetaEspecialidad(t);
-    if (rotulo) info.append(el("p", "trj-rubro", rotulo));
-    info.append(el("h2", "trj-nombre", t.puesto || ""));
-    if (t.empresa) info.append(el("p", "trj-empresa", t.empresa));
-    if (t.zona) info.append(lineaZona(t));
+    info.append(cabecera("Puesto", etiquetaEspecialidad(t), el("h2", "trj-nombre", t.puesto || "")));
+    const renglones = el("div", "trj-renglones");
     const datos = el("dl", "trj-datos");
+    if (t.empresa) datos.append(dato("Empresa", "trj-empresa", t.empresa));
+    if (t.zona) datos.append(lineaZona(t));
     [["Sueldo", t.sueldo], ["Horario", t.horario]].forEach(([rotuloDato, valor]) => {
-      if (!valor) return;
-      const fila = el("div", "trj-dato");
-      fila.append(el("dt", "", rotuloDato), el("dd", "", valor));
-      datos.append(fila);
+      if (valor) datos.append(dato(rotuloDato, "", valor));
     });
-    if (datos.childElementCount) info.append(datos);
+    if (datos.childElementCount) renglones.append(datos);
     const vence = textoVencimiento(t.vence_en);
-    if (vence) info.append(el("p", "trj-vence", vence));
+    if (vence) renglones.append(el("p", "trj-vence", vence));
+    info.append(renglones);
+    if (!expandida) {
+      cuerpo.append(info, pistaAbrir());
+      return art;
+    }
 
     const aviso = avisoEstado();
     const acciones = el("div", "trj-acciones");
@@ -257,6 +291,90 @@
     acciones.append(boton("Reportar", "trj-reportar", (ev) => reportar("avisos", t, aviso, ev.currentTarget)));
     cuerpo.append(info, acciones, aviso);
     return art;
+  }
+
+  // ---------- Ficha abierta: la tarjeta salta al frente en un <dialog> modal ----------
+  // showModal deja el fondo inert (sin clics, sin rueda, sin teclas) y el ::backdrop lo blurea.
+  // Se cierra solo con "Cerrar" o Escape: tocar afuera no la cierra (regla de los paneles flotantes).
+
+  const DURACION_FICHA = 280;
+  let fichaAbierta = null;
+
+  function sinMovimiento() {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  // FLIP: la ficha arranca encima de la tarjeta tocada y viaja (escala + traslado) hasta el centro.
+  // Al cerrar hace el camino inverso. Con movimiento reducido es solo un fundido.
+  function animarFicha(ficha, origen, abriendo) {
+    if (!ficha.animate) return Promise.resolve();
+    let cuadros = [{ opacity: 0 }, { opacity: 1 }];
+    const quieto = sinMovimiento();
+    if (!quieto && origen && origen.isConnected) {
+      const a = origen.getBoundingClientRect();
+      const b = ficha.getBoundingClientRect();
+      if (a.width && b.width) {
+        const dx = a.left + a.width / 2 - (b.left + b.width / 2);
+        const dy = a.top + a.height / 2 - (b.top + b.height / 2);
+        cuadros = [
+          { transform: `translate(${dx}px, ${dy}px) scale(${a.width / b.width})`, opacity: 0.5 },
+          { transform: "none", opacity: 1 },
+        ];
+      }
+    }
+    if (!abriendo) cuadros.reverse();
+    const anim = ficha.animate(cuadros, {
+      duration: quieto ? 150 : DURACION_FICHA,
+      easing: abriendo ? "cubic-bezier(.2, .8, .2, 1)" : "cubic-bezier(.4, 0, .8, .4)",
+      fill: abriendo ? "none" : "forwards",
+    });
+    return anim.finished.catch(() => {});
+  }
+
+  function abrirFicha(t, render, origen, respaldo) {
+    if (fichaAbierta || !t) return;
+    const dialogo = el("dialog", "trj-pop");
+    const ficha = render(t, true);
+    ficha.classList.add("trj-expandida");
+    const titulo = ficha.querySelector(".trj-nombre");
+    if (titulo) {
+      titulo.id = "trj-pop-titulo";
+      dialogo.setAttribute("aria-labelledby", titulo.id);
+    }
+    const pie = el("div", "trj-pop-pie");
+    const cerrarBoton = boton("Cerrar", "trj-pop-cerrar", () => cerrar());
+    pie.append(cerrarBoton);
+    dialogo.append(ficha, pie);
+
+    let cerrando = false;
+    async function cerrar() {
+      if (cerrando) return;
+      cerrando = true;
+      await animarFicha(ficha, origen, false);
+      if (dialogo.open) dialogo.close();
+    }
+    // Escape cierra (no hay nada escrito que perder), con la misma animación que "Cerrar".
+    dialogo.addEventListener("cancel", (ev) => {
+      ev.preventDefault();
+      cerrar();
+    });
+    dialogo.addEventListener("close", () => {
+      dialogo.remove();
+      fichaAbierta = null;
+      document.dispatchEvent(new Event("ttra:overlay-change"));
+      const foco = origen && origen.isConnected && !origen.inert ? origen : respaldo;
+      if (foco) foco.focus({ preventScroll: true });
+    });
+
+    document.body.append(dialogo);
+    fichaAbierta = dialogo;
+    // Se bloquea el scroll antes de que el foco nativo del diálogo pueda mover la página.
+    dialogo.dataset.opening = "";
+    document.dispatchEvent(new Event("ttra:overlay-change"));
+    dialogo.showModal();
+    delete dialogo.dataset.opening;
+    cerrarBoton.focus();
+    animarFicha(ficha, origen, true);
   }
 
   // ---------- Árbol de categorías (uno solo para las dos pestañas) ----------
@@ -575,8 +693,7 @@
         renderTarjeta: config.renderTarjeta,
         alLlegarAlFinal: () => { if (hayMas && !enCurso) pedir(pagina + 1); },
         contador: $(ids.contador),
-        anterior: $(ids.anterior),
-        siguiente: $(ids.siguiente),
+        alAbrir: (i, tarjeta, dato) => abrirFicha(dato, config.renderTarjeta, tarjeta, contenedor),
       });
       contenedor.setAttribute("aria-label", textos.region);
 
@@ -610,8 +727,7 @@
     ids: {
       buscador: "trabajo-buscador-laburo", migas: "trabajo-migas-laburo", subcategorias: "trabajo-subcategorias-laburo",
       tarjetero: "trabajo-tarjetero-laburo", cargando: "trabajo-cargando-laburo", vacio: "trabajo-vacio-laburo",
-      estado: "trabajo-estado-laburo", contador: "trabajo-contador-laburo", anterior: "trabajo-anterior-laburo",
-      siguiente: "trabajo-siguiente-laburo",
+      estado: "trabajo-estado-laburo", contador: "trabajo-contador-laburo",
     },
     textos: {
       mas: "Ver más avisos",
@@ -630,8 +746,8 @@
     ids: {
       buscador: "trabajo-buscador", migas: "trabajo-migas", subcategorias: "trabajo-subcategorias",
       tarjetero: "trabajo-tarjetero", cargando: "trabajo-cargando", vacio: "trabajo-vacio",
-      estado: "trabajo-estado", contador: "trabajo-contador", anterior: "trabajo-anterior",
-      siguiente: "trabajo-siguiente", filtros: "trabajo-filtros", filtrosBotones: "trabajo-filtros-botones",
+      estado: "trabajo-estado", contador: "trabajo-contador",
+      filtros: "trabajo-filtros", filtrosBotones: "trabajo-filtros-botones",
     },
     textos: {
       mas: "Ver más tarjetas",

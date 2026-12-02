@@ -390,8 +390,7 @@ def test_copy_de_cada_pestaña():
     assert re.search(r'id="trabajo-publicar">Cargar datos</button>', laburo)
     assert 'id="trabajo-cta-titulo"' in laburo
     assert "Todavía no hay avisos. Volvé pronto o cargá tus datos para que te encuentren." in laburo
-    for hook in ("migas", "subcategorias", "tarjetero", "estado", "cargando", "vacio",
-                 "anterior", "contador", "siguiente"):
+    for hook in ("migas", "subcategorias", "tarjetero", "estado", "cargando", "vacio", "contador"):
         assert f'id="trabajo-{hook}-laburo"' in laburo, hook
         assert f'id="trabajo-{hook}"' in empleado, hook
 
