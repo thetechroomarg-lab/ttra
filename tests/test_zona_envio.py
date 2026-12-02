@@ -159,8 +159,8 @@ def test_checkout_avisa_el_costo_de_envio_antes_de_confirmar():
 def test_checkout_fuera_de_zona_permite_cargar_pedido_y_coordinar_envio_aparte():
     from pathlib import Path
     js = (Path(appmod.__file__).parent / "static" / "landing.js").read_text()
-    assert "El pedido se carga ahora y te paso el costo del envío por separado." in js
-    assert 'resolver(ok);' in js
+    assert "El envío lo gestiono personalmente con vos por WhatsApp" in js
+    assert 'boton: "Aceptar"' in js
     assert 'window.open("https://wa.me/543512145217"' not in js
 
 
@@ -192,3 +192,32 @@ def test_los_descuentos_nunca_tocan_el_envio(monkeypatch):
     assert guardado["descuento_usd"] == 10
     assert guardado["total_usd"] == pytest.approx(990 + envio)
     assert guardado["detalle"][-1]["usd_subtotal"] == pytest.approx(envio)
+
+
+def test_pedido_se_guarda_aunque_la_base_no_tenga_la_columna_de_envio_pendiente(monkeypatch):
+    c, fake = _cliente(monkeypatch)
+    # Simula una base sin la migración: rechaza cualquier escritura con esa columna.
+    import web.pedidos as pedmod
+
+    real = pedmod._escribir_pedido
+    def con_fallo(escribir, datos):
+        def intento(d):
+            if "envio_pendiente_cotizacion" in d:
+                raise RuntimeError("column envio_pendiente_cotizacion does not exist")
+            return escribir(d)
+        return real(intento, datos)
+    monkeypatch.setattr(pedmod, "_escribir_pedido", con_fallo)
+    r = c.post("/api/pedidos", json=_pedido(RIO_CUARTO))
+    assert r.status_code == 200, r.text
+    assert len(fake.table("pedidos").select("*").execute().data) == 1
+
+
+def test_error_inesperado_en_checkout_queda_logueado(monkeypatch, caplog):
+    c, _ = _cliente(monkeypatch)
+    def roto(*a, **k):
+        raise RuntimeError("boom")
+    monkeypatch.setattr(appmod.pedidos, "guardar_pedido", roto)
+    with caplog.at_level("ERROR", logger="web"):
+        r = c.post("/api/pedidos", json=_pedido(RIO_CUARTO))
+    assert r.status_code == 500
+    assert any("checkout: ERROR" in m for m in caplog.messages)

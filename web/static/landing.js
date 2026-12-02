@@ -2408,7 +2408,7 @@ async function actualizarDetalleEnvio() {
     caja.replaceChildren(titulo, ...filasDesgloseEnvio(envio), totalEnvio(envio),
       notaEnvio(`Se suma al total al confirmar. Los descuentos no aplican al envío.${envio.desglose.estimado ? " Distancia estimada." : ""}`));
   } else if (envio?.zona === "consultar") {
-    caja.replaceChildren(titulo, notaEnvio(`Tu dirección queda a ${formatearKmEnvio(envio.distancia_km)} km de la Circunvalación. El pedido se puede cargar y te paso el costo del envío por separado.`));
+    caja.replaceChildren(titulo, notaEnvio(`Tu dirección queda a ${formatearKmEnvio(envio.distancia_km)} km de la Circunvalación. El pedido se carga igual y el envío lo gestiono con vos por WhatsApp.`));
   } else if (envio?.zona === "gratis") {
     caja.replaceChildren(titulo, notaEnvio("Envío sin cargo a esta dirección."));
   } else {
@@ -2469,7 +2469,18 @@ function pedirConfirmacionEnvio(envio) {
 // Devuelve los US$ de envío aceptados, o null si el cliente no sigue.
 async function confirmarCostoEnvio(coords) {
   const envio = await cotizarEnvio(coords);
-  if (!envio || !["con_cargo", "consultar"].includes(envio.zona)) return 0;
+  if (!envio) return 0;
+  if (envio.zona === "consultar") {
+    // Fuera de zona: solo se avisa (un único botón) y el pedido sigue. Nunca bloquea el checkout.
+    await avisar({
+      etiqueta: "Envío a coordinar",
+      titulo: "Tu envío lo coordino yo",
+      texto: "Tu domicilio queda fuera de mi zona de entrega en persona. El envío lo gestiono personalmente con vos por WhatsApp una vez que cargues el pedido.",
+      boton: "Aceptar",
+    });
+    return 0;
+  }
+  if (envio.zona !== "con_cargo") return 0;
   return (await pedirConfirmacionEnvio(envio)) ? envio.envio_usd : null;
 }
 

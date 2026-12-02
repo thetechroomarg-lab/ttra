@@ -1,7 +1,10 @@
+import logging
 import uuid
 from web import ganancia_servicio
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
+
+logger = logging.getLogger("web.pedidos")
 
 
 def decimal_monetario(valor):
@@ -76,6 +79,23 @@ def _unir_productos(actual, nuevo):
     return list(dict.fromkeys([*(actual or []), *(nuevo or [])]))
 
 
+def _escribir_pedido(escribir, datos):
+    """Guarda el pedido; nunca pierde la compra por la marca de envío pendiente.
+
+    La marca vive en una columna nueva. Si la base todavía no la tiene (migración
+    sin aplicar), se reintenta sin ella y queda registrado en el log: el cliente
+    termina su pedido igual.
+    """
+    try:
+        return escribir(datos)
+    except Exception:
+        if "envio_pendiente_cotizacion" not in datos:
+            raise
+        logger.exception("No se pudo guardar el pedido con envio_pendiente_cotizacion; reintento sin la marca")
+        sin_marca = {k: v for k, v in datos.items() if k != "envio_pendiente_cotizacion"}
+        return escribir(sin_marca)
+
+
 def guardar_pedido(
     client,
     cliente_id,
@@ -135,9 +155,13 @@ def guardar_pedido(
                 "direccion_entrega": direccion_entrega or pendiente.get("direccion_entrega"),
                 "lat": lat if lat is not None else pendiente.get("lat"),
                 "lng": lng if lng is not None else pendiente.get("lng"),
-                "envio_pendiente_cotizacion": envio_pendiente_cotizacion,
             }
-            client.table("pedidos").update(actualizado).eq("id", pendiente["id"]).execute()
+            if envio_pendiente_cotizacion:
+                actualizado["envio_pendiente_cotizacion"] = True
+            _escribir_pedido(
+                lambda datos: client.table("pedidos").update(datos).eq("id", pendiente["id"]).execute(),
+                actualizado,
+            )
             return ganancia_servicio.capturar_al_crear(client, {**pendiente, **actualizado})
 
     fila = {
@@ -157,9 +181,11 @@ def guardar_pedido(
         "lng": lng,
         "piso_entrega": piso_entrega or None,
         "depto_entrega": depto_entrega or None,
-        "envio_pendiente_cotizacion": bool(envio_pendiente_cotizacion),
     }
-    client.table("pedidos").insert(fila).execute()
+    if envio_pendiente_cotizacion:
+        fila["envio_pendiente_cotizacion"] = True
+    _escribir_pedido(lambda datos: client.table("pedidos").insert(datos).execute(), fila)
+    fila.setdefault("envio_pendiente_cotizacion", False)
     return ganancia_servicio.capturar_al_crear(client, fila)
 
 
