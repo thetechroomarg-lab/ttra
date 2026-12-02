@@ -2,12 +2,12 @@
 
 ## Qué es y dónde vive
 
-Una bolsa de trabajo dentro del sitio: cada cliente con cuenta puede publicar **una** tarjeta (rubro, datos, planilla de preguntas y CV en PDF) y cualquiera puede buscarlas y contactar por WhatsApp.
+Una bolsa de trabajo dentro del sitio, con dos pestañas en `/trabajo`: **Busco Laburo** (tarjetas de candidatos: cada cliente con cuenta publica **una**, con rubro, datos, planilla de preguntas y CV en PDF) y **Busco Empleado** (avisos de empleo: hasta **3 activos** por cuenta, con puesto, empresa, zona, sueldo, horario, WhatsApp y mail de contacto). Cualquiera puede buscar y contactar; para publicar hace falta cuenta (el modal de login se abre ahí mismo).
 
 - Pública: `/trabajo` (la sección) y el módulo `#ttra-laburante` del home, entre "Estoy cerca" y "Estrés?".
 - Panel de moderación: `/admin/trabajo` (se entra con la sesión del admin de `/admin/clientes`).
-- Código: `web/laburantes.py`, `web/rutas_trabajo.py`, `web/trabajo_*.py`, `web/paginas_trabajo_admin.py`; frontend `web/static/trabajo*.{html,css,js}`, `tarjetero.js`. Tabla completa en `CLAUDE.md`.
-- Base: `supabase/migrations/20261201_laburantes.sql` (tablas `laburantes` y `laburantes_reportes`, bucket privado `cvs-laburantes`).
+- Código: `web/laburantes.py`, `web/rutas_trabajo.py`, `web/avisos.py`, `web/rutas_avisos.py`, `web/trabajo_*.py`, `web/paginas_trabajo_admin.py`; frontend `web/static/trabajo*.{html,css,js}`, `tarjetero.js`, `login-dialog.css`. Tabla completa en `CLAUDE.md`.
+- Base: `supabase/migrations/20261201_laburantes.sql` (tablas `laburantes` y `laburantes_reportes`, bucket privado `cvs-laburantes`) y `supabase/migrations/20261202_avisos_y_vencimiento.sql` (tablas `avisos_empleo` y `avisos_reportes`, y `laburantes.vence_en`).
 
 ## Antes de desplegar (manual, en este orden)
 
@@ -16,16 +16,22 @@ Una bolsa de trabajo dentro del sitio: cada cliente con cuenta puede publicar **
    select count(*) from laburantes;
    ```
    Tiene que devolver `0` (sin error). Después, en Storage, tiene que existir el bucket `cvs-laburantes` y figurar como **privado**.
-2. **Variables de entorno (Railway).**
+2. **Migración de avisos y vencimiento.** Después, pegar y correr `supabase/migrations/20261202_avisos_y_vencimiento.sql`. Es solo aditiva e idempotente (crea `avisos_empleo` y `avisos_reportes`, y agrega `laburantes.vence_en`; las tarjetas ya publicadas vencen a los 60 días desde que corrés la migración). Se corre **una sola vez** en la base compartida y **antes** de desplegar el código: sin ella `/api/trabajo/avisos` y las tarjetas (que leen `vence_en`) dan error. No hay nada que programar. Para comprobar:
+   ```sql
+   select count(*) from avisos_empleo;
+   select count(*) from laburantes where vence_en is null;
+   ```
+   La primera tiene que devolver `0` y la segunda `0`.
+3. **Variables de entorno (Railway).**
    - `SESSION_SECRET`: ya existe (firma la sesión).
    - `RESEND_API_KEY`: ya existe (mail de reporte).
    - `TRABAJO_AVISO_EMAIL`: opcional. A dónde llegan los avisos de reportes. Si no está, usa `thetechroomarg@gmail.com`.
    **Orden importante:** si el código sale antes que la migración, la página `/trabajo` carga (es un archivo estático) pero las APIs `/api/trabajo/*` dan error 500 (faltan las tablas y el bucket): se ve "No pude cargar las tarjetas…" y publicar falla. Como staging y producción comparten base, las tablas tienen que existir antes de desplegar cualquiera de los dos.
-3. Desplegar como siempre (rama a `staging`, probar, y recién ahí `main`). Nada de push sin que lo pidas.
+4. Desplegar como siempre (rama a `staging`, probar, y recién ahí `main`). Nada de push sin que lo pidas.
 
-## Vencimiento de las tarjetas
+## Vencimiento de tarjetas y avisos
 
-Cada tarjeta vence a los 60 días de publicada (`laburantes.vence_en`) y deja de verse sola, sin mails ni rutinas. La persona la renueva desde "Mi tarjeta" y vuelve a tener 60 días. Las columnas `confirmada_en`, `ultimo_recordatorio_en` y `recordatorios_enviados` quedan en la base pero ya no se usan.
+Cada **tarjeta** vence a los 60 días de publicada (`laburantes.vence_en`) y cada **aviso** a los 30 (`avisos_empleo.vence_en`). Dejan de verse solos, sin mails ni rutinas (no hay recordatorios). La persona renueva desde "Mi tarjeta" o desde "Mis publicaciones" en su perfil, y vuelve a tener 60 o 30 días. También puede pausar y volver a mostrar, o borrar. Las columnas `confirmada_en`, `ultimo_recordatorio_en` y `recordatorios_enviados` quedan en la base pero ya no se usan.
 
 ## Cómo moderar (`/admin/trabajo`)
 
@@ -35,6 +41,14 @@ Cada tarjeta vence a los 60 días de publicada (`laburantes.vence_en`) y deja de
   - **Mostrar** la vuelve a publicar (si ya había vencido, la persona tiene que renovarla desde "Mi tarjeta").
   - **Borrar** elimina tarjeta y CV, sin vuelta atrás.
 - **Otros**: las tarjetas que eligieron "Otros" como rubro y escribieron su oficio a mano; mirá esa lista de vez en cuando por si conviene sumar un rubro nuevo en `web/trabajo_categorias.json`.
+
+## Moderación de avisos (`/admin/trabajo`)
+
+La misma página tiene el apartado de avisos: reportes sin resolver y la lista completa con su estado. **Ocultar**, **Mostrar** y **Borrar** funcionan como con las tarjetas. "Mostrar" sobre un aviso ya vencido no le extiende el plazo: el dueño lo renueva desde "Mis publicaciones". El contacto (WhatsApp y mail) no aparece en la lista pública ni en el admin; se entrega solo por el POST de contacto, con límite por IP.
+
+## Crear cuenta desde `/trabajo` (confirmación por mail)
+
+Quien toca "Cargar datos" o "Crear aviso de empleo" sin sesión ve el modal de login (o de alta) sin salir de `/trabajo`; al entrar, vuelve al panel que quería. La acción pendiente se guarda 30 minutos en `sessionStorage` de **esa pestaña**. Si el alta exige confirmar el mail, el enlace del mail se abre en **otra** pestaña (`sessionStorage` no se comparte) y entra por `/`: la persona tiene que volver a `/trabajo` (la pestaña original sigue con el modal abierto) para continuar. Si confirma desde otro dispositivo, cae en el home y tiene que volver a `/trabajo` a mano.
 
 ## Datos personales y privacidad
 
@@ -66,12 +80,17 @@ Probar con una cuenta de prueba, en celular y en compu:
 7. Desde otra sesión, tocar WhatsApp en la tarjeta: abre `wa.me` con el teléfono.
 8. Tocar "CV": abre el PDF; el enlace deja de andar pasados 5 minutos.
 9. Reportar la tarjeta: confirmar que llega el mail y que aparece en `/admin/trabajo`.
-9. Desde el admin: ocultar (desaparece de `/trabajo`), mostrar, resolver el reporte.
-10. Desde "Mi tarjeta": editar, ocultar, mostrar y "¡Conseguí trabajo!" (borra la tarjeta).
-11. Con otra cuenta de prueba: borrarla y confirmar en Supabase (Storage › `cvs-laburantes`) que el CV desapareció.
-12. Activar "reducir movimiento" en el sistema y recargar el home y `/trabajo`: no tiene que haber animaciones.
-13. En compu: se ve el fondo de fotos; en el celular (pestaña Red de las herramientas del navegador) no se descarga ninguna foto de `trabajo-fondos/`.
-14. Con el dedo sobre el tarjetero: deslizar en **vertical** tiene que hacer scroll de la página (las tarjetas no se mueven) y deslizar en **horizontal** (hacia la izquierda para avanzar) tiene que girar las tarjetas sin mover la página. Los botones ↑/↓ y el teclado siguen andando. Con mouse el comportamiento no cambia: arrastrar en vertical gira las tarjetas.
+10. Desde el admin: ocultar (desaparece de `/trabajo`), mostrar, resolver el reporte.
+11. Desde "Mi tarjeta": editar, ocultar, mostrar y "¡Conseguí trabajo!" (borra la tarjeta).
+12. Con otra cuenta de prueba: borrarla y confirmar en Supabase (Storage › `cvs-laburantes`) que el CV desapareció.
+13. Activar "reducir movimiento" en el sistema y recargar el home y `/trabajo`: no tiene que haber animaciones.
+14. En compu: se ve el fondo de fotos; en el celular (pestaña Red de las herramientas del navegador) no se descarga ninguna foto de `trabajo-fondos/`.
+15. Con el dedo sobre el tarjetero: deslizar en **vertical** tiene que hacer scroll de la página (las tarjetas no se mueven) y deslizar en **horizontal** (hacia la izquierda para avanzar) tiene que girar las tarjetas sin mover la página. Los botones ↑/↓ y el teclado siguen andando. Con mouse el comportamiento no cambia: arrastrar en vertical gira las tarjetas.
+16. Pestañas de `/trabajo`: alternar Busco Laburo / Busco Empleado con clic, teclado (flechas) y `/trabajo#empleo`; cada buscador filtra su propia lista.
+17. Sin sesión, tocar "Cargar datos" y "Crear aviso de empleo": se abre el modal de login (sin navegar); tras entrar, se abre el panel correcto en la pestaña correcta.
+18. Crear un aviso de prueba: aparece en Busco Empleado; WhatsApp y Mail del aviso abren el contacto y la lista pública (`/api/trabajo/avisos`) no trae teléfono ni mail.
+19. Perfil › "Mis publicaciones": editar, pausar, volver a mostrar, renovar y borrar un aviso; renovar la tarjeta.
+20. Desde el admin: ocultar y mostrar un aviso, reportarlo y resolver el reporte.
 
 Para ensayar sin tocar datos reales: `.venv/bin/python scripts/dev_trabajo_fake.py` (base falsa en memoria; instrucciones en el encabezado del script).
 
@@ -93,6 +112,9 @@ Por orden de importancia:
 12. Las 10 capas del fondo pueden quedar decodificadas (~6,8 MB cada una, 1600×1067×4 bytes; la 07 ~5,7 MB) en máquinas modestas.
 
 ## Cómo deshacer u ocultar la función
+
+- **Código nuevo, base vieja:** volver al deploy anterior es seguro: la migración `20261202` solo agrega tablas y una columna, y el código viejo las ignora. No hace falta revertirla (`avisos_empleo` y `avisos_reportes` pueden quedar; `laburantes.vence_en` tiene valor por defecto).
+- **Ocultar solo los avisos:** ocultarlos todos desde `/admin/trabajo` o borrar el apartado de avisos de `web/static/trabajo.html`.
 
 - Sacar el módulo del home: borrar la sección `#ttra-laburante` de `web/static/index.html` (y, si querés, los dos scripts/estilos `trabajo-home`). Hace falta un redeploy para que se note.
 - La página `/trabajo` sigue pública y accesible por URL (y por buscadores) aunque saques el módulo del home.

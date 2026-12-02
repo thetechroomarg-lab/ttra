@@ -9,7 +9,7 @@ Ramas: `main` = producción, `staging` = staging (Railway despliega cada una en 
 ## Reglas de trabajo
 
 - Antes de leer un archivo grande, buscá con `grep -n`. Ver "Dónde está cada cosa".
-- Todo cambio en `web/` se verifica con `.venv/bin/python -m pytest tests/ -q` (1393 tests, ~1 min).
+- Todo cambio en `web/` se verifica con `.venv/bin/python -m pytest tests/ -q` (1493 tests, ~1 min).
 - Para levantar la app o sacar screenshots, usar la skill `run-ttra-web`.
 - Para precios y presupuestos, usar la skill `Precios`. Para cargar clientes/pedidos, `pedido`.
 
@@ -29,7 +29,9 @@ Ramas: `main` = producción, `staging` = staging (Railway despliega cada una en 
 | `cuentas.py` `domicilios.py` | Alta/login de clientes, contraseñas, domicilios. |
 | `pedidos.py` `entregas.py` `recibos.py` | Modelo de pedido, agenda de entregas (hora Argentina), PDF de recibo. |
 | `laburantes.py` | Sección del laburante: tarjetas (crear/editar/listar/borrar), CV en bucket privado, estados y reportes. |
-| `rutas_trabajo.py` | Rutas de `/trabajo`: API pública, `/api/trabajo/mi-tarjeta`, `/admin/trabajo` y enlaces de los mails. |
+| `rutas_trabajo.py` | Rutas de `/trabajo`: API pública, `/api/trabajo/mi-tarjeta`, `/admin/trabajo`. |
+| `avisos.py` | Avisos de empleo ("Busco Empleado"): validación, crear/editar/renovar/ocultar/borrar, lista pública sin contacto, reportes. Vencen a los 30 días, máx. 3 activos por cuenta. |
+| `rutas_avisos.py` | Rutas de los avisos: `/api/trabajo/avisos` (pública), `/api/trabajo/mis-avisos` (de la cuenta) y `/admin/trabajo/avisos/*`. |
 | `trabajo_categorias.py` `trabajo_categorias.json` | Árbol grupo › rubro › especialidad y su validación. |
 | `trabajo_formulario.py` | Preguntas de la planilla del formulario y su validación. |
 | `paginas_trabajo_admin.py` | Página HTML `/admin/trabajo` (moderación). |
@@ -50,6 +52,10 @@ Datos que lee la app: `web/productos.json`, `web/costos.json`, `web/proveedores.
 | `trabajo.html` `trabajo.css` `trabajo.js` | La página `/trabajo`: buscador, filtros y tarjetas. |
 | `tarjetero.js` | El tarjetero (pila de tarjetas con arrastre). |
 | `trabajo-publicar.js` | Panel de 5 pasos para cargar/editar la tarjeta propia. |
+| `trabajo-sesion.js` | Cuenta obligatoria en `/trabajo`: modal de login, acción pendiente (30 min en `sessionStorage`) y retorno al panel correcto. |
+| `trabajo-avisos.js` | Pestaña Busco Empleado (lista, tarjetero de avisos) y panel para crear/editar un aviso. |
+| `login-dialog.css` | Estilos del modal de login que usa `/trabajo` (única fuente; `site-header.css` y `plan-canje-pagina.css` tienen copias). |
+| `perfil.js` + `index.html` | Apartado "Mis publicaciones" del perfil: tarjeta y avisos propios, con renovar, pausar y borrar. |
 | `trabajo-fondo.js` `trabajo-fondo.css` `trabajo-fondos/` | Fondo de fotos desenfocadas, solo desktop. Créditos en `CREDITOS.txt`. |
 | `trabajo-home.js` `trabajo-home.css` | Módulo del laburante en el home (`#ttra-laburante` en `index.html`). |
 | `login.*` `perfil.*` `catalogo.*` | Pantallas propias, cada una con su js/css/html. |
@@ -61,7 +67,7 @@ Datos que lee la app: `web/productos.json`, `web/costos.json`, `web/proveedores.
 
 ## Tests
 
-`tests/` — 1393 tests, corren en ~1 min sin red (Supabase va mockeado en `tests/fakes_supabase.py`).
+`tests/` — 1493 tests, corren en ~1 min sin red (Supabase va mockeado en `tests/fakes_supabase.py`).
 Los `test_app_*.py` parchean `web.app.get_client`, así que **cualquier módulo nuevo que use Supabase
 debe resolverlo a través de `web.app`**, no importando `get_client` directo (ver `paginas_admin.py`).
 Los `test_app_landing.py` afirman sobre el **texto** de `landing.js`, no lo ejecutan.

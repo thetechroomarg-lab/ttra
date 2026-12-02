@@ -451,3 +451,10 @@ def test_js_no_usa_innerhtml_con_datos_de_aviso():
     # Lo que viene del servidor solo entra como texto (helper el() con textContent).
     assert "nodo.textContent = texto" in js
     assert not re.search(r"\.href = (t|datos)\.", js)
+
+
+def test_nota_bajo_las_pestanas_es_neutra():
+    from pathlib import Path
+    html = (Path(__file__).resolve().parent.parent / "web" / "static" / "trabajo.html").read_text(encoding="utf-8")
+    assert "Cada publicación la hace su dueña o dueño." in html
+    assert "Cada tarjeta la publica" not in html

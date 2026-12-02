@@ -1,7 +1,8 @@
 """Servidor de prueba de la Sección del laburante, con base de datos FALSA.
 
 Usa una base en memoria (nada toca producción, no se manda ningún mail) y carga
-12 tarjetas de ejemplo. Sirve para ver y probar /trabajo sin riesgo: la app
+12 tarjetas de candidatos y 9 avisos de empleo de ejemplo (uno de ellos ya vencido,
+para comprobar que no sale en la lista pública). Sirve para ver y probar /trabajo sin riesgo: la app
 normal lee web/.env, que apunta a la base de producción.
 
 Cómo usarlo (desde la raíz del repo):
@@ -15,17 +16,21 @@ Variables opcionales:
 
 URLs:
     /                 home (con el módulo del laburante)
-    /trabajo          la sección
-    /dev-login        entra como un cliente de prueba y va a /trabajo
+    /trabajo          la sección, con las pestañas Busco Laburo / Busco Empleado
+    /trabajo#empleo   abre directo la pestaña de avisos
+    /dev-login        entra como el cliente de prueba (dueño de 3 avisos) y va a /trabajo
+    /dev-login2       entra como el segundo cliente de prueba (2 avisos, sin tarjeta) y va a /trabajo
     /dev-logout       cierra esa sesión
     /dev-admin        entra al panel como admin (sin clave) y va a /admin/trabajo
     /dev-correos      JSON con los mails que la app "mandó" (quedan capturados)
-    /dev-envejecer    vence todas las tarjetas (para ver cómo se renuevan)
+    /dev-envejecer    vence todas las tarjetas y todos los avisos (para ver cómo se renuevan)
 
+Los límites de login se guardan en un archivo temporal, no en web/.security/.
 Todo lo que empieza con /dev- existe solo en este script y desaparece al cerrarlo.
 """
 import os
 import sys
+import tempfile
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -55,6 +60,21 @@ def _ejemplos(ruta):
     ]
 
 
+def _avisos(ruta):
+    """(dueño: 0 cliente de prueba, 1 segundo cliente, 2 cuenta ajena; puesto, empresa, zona, sueldo, horario, ruta, vencido)."""
+    return [
+        (0, "Barista de turno mañana", "Café Los Nogales", "Nueva Córdoba", "$850.000 por mes", "Lunes a sábado de 7 a 13", ruta("Gastronomía"), False),
+        (0, "Electricista de obra", "Instalaciones Medina", "Alta Gracia", "$1.100.000 por mes", "Lunes a viernes de 8 a 17", ruta("Oficios y construcción"), False),
+        (0, "Vendedor/a de local", "Moda Centro", "Centro, Córdoba", "$780.000 + comisión", "Turno tarde, 6 horas", ruta("Ventas y atención al cliente"), False),
+        (1, "Asistente administrativo", "Estudio Contable Ferreyra", "Cerro de las Rosas", "$900.000 por mes", "Lunes a viernes de 9 a 16", ruta("Administración y contabilidad"), False),
+        (1, "Desarrollador/a backend junior", "Sierras Software", "Remoto desde Córdoba", "US$ 800 por mes", "Flexible, 6 horas", ruta("Tecnología y software"), False),
+        (2, "Diseñador/a gráfico/a", "Imprenta Güemes", "Güemes, Córdoba", "$850.000 por mes", "Lunes a viernes de 9 a 15", ruta("Diseño y creatividad"), False),
+        (2, "Enfermero/a para clínica", "Clínica Del Sol", "Nueva Córdoba", "Según convenio", "Turno noche, 12 horas", ruta("Salud y bienestar"), False),
+        (2, "Cadete con moto propia", "Farmacia Alberdi", "Alberdi, Córdoba", "$700.000 + viáticos", "Lunes a sábado de 10 a 16", ruta("Logística y transporte"), False),
+        (2, "Community manager (aviso vencido)", "Agencia Boreal", "Barrio Jardín", "$800.000 por mes", "Medio tiempo", ruta("Marketing y comunicación"), True),
+    ]
+
+
 def armar():
     """Arma la app con base falsa. Devuelve (app, cliente_falso).
 
@@ -69,7 +89,7 @@ def armar():
     import web.supabase_client as supabase_client
     from tests.fakes_supabase import FakeSupabaseClient
     from tests.helpers_trabajo import FakeStorageTrabajo
-    from web import cuentas, email_util, laburantes, trabajo_categorias
+    from web import avisos, cuentas, email_util, laburantes, trabajo_categorias
     from web.ui_helpers import admin_session_version
 
     fake = FakeSupabaseClient()
@@ -85,7 +105,8 @@ def armar():
     email_util.enviar_email = _enviar
 
     cuentas.registrar_cliente(fake, "Persona", "De Prueba", "3511234567", "prueba@example.com", "ClavePrueba123")
-    cliente_id = fake.table("clientes")._filas[0]["id"]
+    cuentas.registrar_cliente(fake, "Segunda", "Persona", "3517654321", "segunda@example.com", "ClavePrueba456")
+    cliente_id, cliente2_id = (f["id"] for f in fake.table("clientes")._filas[:2])
 
     grupos = {g["nombre"]: g for g in trabajo_categorias.cargar_arbol()}
 
@@ -99,8 +120,22 @@ def armar():
             "grupo": g, "rubro": r, "especialidad": e, "otros_texto": None,
             "linkedin": linkedin, "github": github, "perfil": perfil}, PDF)
 
+    for n, (dueno, puesto, empresa, zona, sueldo, horario, (g, r, e), vencido) in enumerate(_avisos(ruta)):
+        fila = avisos.crear(fake, (cliente_id, cliente2_id, str(uuid.uuid4()))[dueno], {
+            "puesto": puesto, "empresa": empresa, "zona": zona, "sueldo": sueldo, "horario": horario,
+            "whatsapp": f"351555{n:04d}", "email_contacto": f"rrhh{n}@example.com",
+            "grupo": g, "rubro": r, "especialidad": e, "otros_texto": None, "consentimiento": True})
+        if vencido:
+            for f in fake.table("avisos_empleo")._filas:
+                if f["id"] == fila["id"]:
+                    f["vence_en"] = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()
+
     async def dev_login(request):
         request.session["cliente_id"] = cliente_id
+        return RedirectResponse("/trabajo")
+
+    async def dev_login2(request):
+        request.session["cliente_id"] = cliente2_id
         return RedirectResponse("/trabajo")
 
     async def dev_logout(request):
@@ -121,10 +156,12 @@ def armar():
         ayer = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
         for fila in fake.table("laburantes")._filas:
             fila["vence_en"] = ayer
+        for fila in fake.table("avisos_empleo")._filas:
+            fila["vence_en"] = ayer
         return JSONResponse({"ok": True, "vence_en": ayer})
 
     nuevas = [Route(f"/dev-{n}", f) for n, f in (
-        ("login", dev_login), ("logout", dev_logout), ("admin", dev_admin),
+        ("login", dev_login), ("login2", dev_login2), ("logout", dev_logout), ("admin", dev_admin),
         ("correos", dev_correos), ("envejecer", dev_envejecer))]
     for r in nuevas:
         r.es_dev = True
@@ -140,6 +177,8 @@ def quitar_rutas_dev(app):
 if __name__ == "__main__":
     os.chdir(ROOT)
     os.environ["SESSION_HTTPS_ONLY"] = "0"  # cookie de sesión por http://localhost
+    # El límite de login se guarda en SQLite: va a un archivo temporal (se lee al importar web.app).
+    os.environ.setdefault("LOGIN_RATE_LIMIT_DB", os.path.join(tempfile.mkdtemp(prefix="ttra-dev-"), "login-limits.sqlite3"))
     host = os.environ.get("DEV_HOST", "127.0.0.1")
     puerto = int(os.environ.get("DEV_PORT", "8010"))
     app, _ = armar()

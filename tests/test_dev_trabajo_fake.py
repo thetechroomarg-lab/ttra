@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -46,3 +48,27 @@ def test_no_deja_get_client_reemplazado_al_terminar(monkeypatch):
         assert appmod.get_client is not original
         dev_trabajo_fake.quitar_rutas_dev(app)
     assert appmod.get_client is original
+
+
+def test_api_de_avisos_con_ejemplos_y_sin_el_vencido(servidor_falso):
+    app, fake = servidor_falso
+    filas = fake.table("avisos_empleo")._filas
+    assert len(filas) >= 9
+    assert len({f["grupo"] for f in filas}) >= 8
+    vencidos = [f for f in filas if f["vence_en"] < datetime.now(timezone.utc).isoformat()]
+    assert len(vencidos) == 1
+    r = TestClient(app).get("/api/trabajo/avisos")
+    assert r.status_code == 200
+    avisos = r.json()["avisos"]
+    assert len(avisos) == len(filas) - 1
+    assert vencidos[0]["id"] not in {a["id"] for a in avisos}
+    for a in avisos:
+        assert "whatsapp" not in a and "email_contacto" not in a
+
+
+def test_hay_segundo_cliente_y_envejecer_vence_tambien_los_avisos(servidor_falso):
+    app, fake = servidor_falso
+    assert len(fake.table("clientes")._filas) == 2
+    c = TestClient(app)
+    assert c.get("/dev-envejecer").status_code == 200
+    assert c.get("/api/trabajo/avisos").json()["avisos"] == []
