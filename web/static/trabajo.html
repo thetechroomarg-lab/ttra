@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es" data-modo="classic">
+<head>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZPQR91G145"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-ZPQR91G145');
+  </script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sección del laburante · The Tech Room Arg</title>
+  <meta name="description" content="Gente buscando trabajo. Elegí un rubro, mirá los perfiles y escribiles directo.">
+  <script>try { if (localStorage.getItem('ttra_classic_theme') === 'light') document.documentElement.dataset.classicTheme = 'light'; } catch {}</script>
+  <!-- Marca "fondo pendiente" antes del primer pintado (evita crema con el tema claro). Mismas condiciones que modoDeseado() de trabajo-fondo.js: mantenerlas en sincronía. Salvaguarda: a los 4 s se retira sola. -->
+  <script>(function () { try { var r = document.documentElement, c = navigator.connection; if (matchMedia('(min-width: 1024px)').matches && !(c && c.saveData) && !matchMedia('(prefers-reduced-data: reduce)').matches) { r.classList.add('trabajo-fondo-pendiente'); setTimeout(function () { r.classList.remove('trabajo-fondo-pendiente'); }, 4000); } } catch (e) {} })();</script>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="preload" href="/fonts/geist-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/classic.css">
+  <link rel="stylesheet" href="/classic-editorial.css">
+  <link rel="stylesheet" href="/site-pages.css">
+  <link rel="stylesheet" href="/pizarra.css">
+  <link rel="stylesheet" href="/classic-interaction.css">
+  <link rel="stylesheet" href="/carrito.css">
+  <link rel="stylesheet" href="/login-dialog.css">
+  <link rel="stylesheet" href="/trabajo.css">
+  <link rel="stylesheet" href="/trabajo-fondo.css">
+  <!-- Limitación conocida: con ahorro de datos igual se baja la primera foto (es el costo de precargarla). -->
+  <link rel="preload" as="image" href="/trabajo-fondos/fondo-01-refineria-noche.webp" media="(min-width: 1024px)">
+  <noscript><style>.trabajo-cargando { display: none; }</style></noscript>
+</head>
+<body class="ttra-page trabajo-page">
+  <div id="trabajo-fondo" class="trabajo-fondo" aria-hidden="true"></div>
+  <header class="ttra-page-header">
+    <a class="ttra-page-brand" href="/" aria-label="The Tech Room Arg">THE<br>TECH<br>ROOM<br>ARG<span>.</span></a>
+    <div class="ttra-page-actions"><a href="/login.html" class="catalog-login">Ingresar</a></div>
+  </header>
+  <main class="trabajo-main">
+    <section class="trabajo-isla" aria-labelledby="trabajo-titulo">
+      <a class="trabajo-volver" href="/">← Volver al inicio</a>
+      <h1 class="trabajo-titulo" id="trabajo-titulo">Sección del laburante</h1>
+      <div class="trabajo-pestanas" role="tablist" aria-label="Qué buscás">
+        <button type="button" class="trabajo-pestana" role="tab" id="tab-laburo" aria-selected="true" aria-controls="panel-laburo" tabindex="0">Busco Laburo</button>
+        <button type="button" class="trabajo-pestana" role="tab" id="tab-empleado" aria-selected="false" aria-controls="panel-empleado" tabindex="-1">Busco Empleado</button>
+      </div>
+      <div class="trabajo-panel" role="tabpanel" id="panel-laburo" aria-labelledby="tab-laburo">
+        <input class="trabajo-buscador" id="trabajo-buscador-laburo" type="search" placeholder="Buscá laburo que encaje con vos" aria-label="Buscá laburo que encaje con vos" autocomplete="off">
+        <h2 class="trabajo-subtitulo">Filtrá por categorías</h2>
+        <nav class="trabajo-migas" id="trabajo-migas-laburo" aria-label="Ruta de rubros de los avisos"></nav>
+        <div class="trabajo-subcategorias" id="trabajo-subcategorias-laburo"></div>
+        <h2 class="trabajo-subtitulo trabajo-tarjetero-titulo" id="trabajo-tarjetero-titulo-laburo">Tarjetero de empleos</h2>
+        <div class="trabajo-tarjetero" id="trabajo-tarjetero-laburo"></div>
+        <h2 class="trabajo-subtitulo trabajo-deslizar">Deslizá para buscar tu nuevo laburo</h2>
+        <div class="trabajo-estado" id="trabajo-estado-laburo" role="status" hidden></div>
+        <p class="trabajo-cargando" id="trabajo-cargando-laburo" role="status">Cargando avisos…</p>
+        <p class="trabajo-vacio" id="trabajo-vacio-laburo" hidden>Todavía no hay avisos. Volvé pronto o cargá tus datos para que te encuentren.</p>
+        <div class="trabajo-controles">
+          <span class="trabajo-contador" id="trabajo-contador-laburo" aria-hidden="true"></span>
+        </div>
+        <h2 class="trabajo-subtitulo" id="trabajo-cta-titulo">Cargá tus datos así alguien puede darte laburo</h2>
+        <button type="button" class="trabajo-publicar" id="trabajo-publicar">Cargar datos</button>
+      </div>
+      <div class="trabajo-panel" role="tabpanel" id="panel-empleado" aria-labelledby="tab-empleado" hidden>
+        <input class="trabajo-buscador" id="trabajo-buscador" type="search" placeholder="Buscá a quien necesitás" aria-label="Buscá a quien necesitás" autocomplete="off">
+        <details class="trabajo-filtros" id="trabajo-filtros">
+          <summary>Más filtros</summary>
+          <div class="trabajo-filtros-botones" id="trabajo-filtros-botones"></div>
+        </details>
+        <h2 class="trabajo-subtitulo">Filtrá por categorías</h2>
+        <nav class="trabajo-migas" id="trabajo-migas" aria-label="Ruta de rubros"></nav>
+        <div class="trabajo-subcategorias" id="trabajo-subcategorias"></div>
+        <h2 class="trabajo-subtitulo trabajo-tarjetero-titulo" id="trabajo-tarjetero-titulo">Tarjetero de candidatos</h2>
+        <div class="trabajo-tarjetero" id="trabajo-tarjetero"></div>
+        <h2 class="trabajo-subtitulo trabajo-deslizar">Deslizá para buscar tu nuevo empleado</h2>
+        <div class="trabajo-estado" id="trabajo-estado" role="status" hidden></div>
+        <p class="trabajo-cargando" id="trabajo-cargando" role="status">Cargando tarjetas…</p>
+        <p class="trabajo-vacio" id="trabajo-vacio" hidden>Todavía no hay candidatos cargados. Volvé pronto.</p>
+        <div class="trabajo-controles">
+          <span class="trabajo-contador" id="trabajo-contador" aria-hidden="true"></span>
+        </div>
+        <h2 class="trabajo-subtitulo" id="trabajo-cta-titulo-empleado">Publicá lo que necesitás</h2>
+        <button type="button" class="trabajo-publicar" id="trabajo-crear-aviso">Crear aviso de empleo</button>
+      </div>
+      <p class="trabajo-nota">Cada publicación la hace su dueña o dueño. Contactalos directo y cuidate como en cualquier trato entre particulares.</p>
+      <noscript><p class="trabajo-noscript">Necesito JavaScript para mostrarte las tarjetas.</p></noscript>
+    </section>
+  </main>
+  <script src="/dialogo-confirmar.js"></script>
+  <script src="/tarjetero.js"></script>
+  <script src="/trabajo-fondo.js" defer></script>
+  <script src="/scroll-lock.js" defer></script>
+  <script src="/trabajo-sesion.js" defer></script>
+  <script src="/trabajo.js" defer></script>
+  <script src="/trabajo-publicar.js" defer></script>
+  <script src="/trabajo-avisos.js" defer></script>
+</body>
+</html>

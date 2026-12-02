@@ -7838,4 +7838,9 @@ install_comparison_routes(app, lambda request: _catalogo_autorizado(request), PR
 from web.ganancia_routes import router as ganancia_router
 app.include_router(ganancia_router)
 
+from web.rutas_trabajo import router as trabajo_router
+app.include_router(trabajo_router)
+from web.rutas_avisos import router as avisos_router
+app.include_router(avisos_router)
+
 app.mount("/", PublicStaticFiles(directory=str(BASE / "static"), html=False), name="static")

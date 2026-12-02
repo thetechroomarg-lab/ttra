@@ -416,3 +416,24 @@ html[data-modo="classic"] .ttra-pz-flecha:focus-visible { outline: 2px solid var
   html[data-modo="classic"] .ttra-pz-nav { grid-template-columns: 50% minmax(0, 1fr); column-gap: 2px; grid-template-rows: var(--pz-prod-h) 1fr; }
   html[data-modo="classic"] .ttra-pz-flecha { margin: 0 14px 14px; }
 }
+
+/* Mismo ancho para todos los módulos de la home: el de Explorar, Plan Canje y
+   Garantías (contenido de hasta 1240 px, centrado, 12 px de margen en pantallas
+   chicas). Laburante, Sobre mí, Estrés y Black Hole ocupaban casi todo el ancho. */
+html[data-modo="classic"] :is(.ttra-laburante, .ttra-about, .ttra-grid-hover, .ttra-blackhole) {
+  box-sizing: border-box;
+  width: min(1240px, calc(100% - 24px));
+  margin-inline: auto;
+}
+
+/* Separación única entre un módulo de la home y el siguiente: --home-gap.
+   Cada módulo pone el espacio ARRIBA y ninguno abajo, así la distancia entre dos
+   módulos seguidos es siempre la misma (antes iba de 25 a 135 px según el par). */
+html[data-modo="classic"] { --home-gap: 70px; }
+@media (max-width: 700px) { html[data-modo="classic"] { --home-gap: 40px; } }
+html[data-modo="classic"] :is(.ttra-collection, .ttra-canje-home, .ttra-garantias) {
+  padding-block: var(--home-gap) 0;
+}
+html[data-modo="classic"] :is(.ttra-about, .ttra-laburante, .ttra-grid-hover, .ttra-blackhole) {
+  margin-block: var(--home-gap) 0;
+}

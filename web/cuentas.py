@@ -1,3 +1,4 @@
+import logging
 import re
 import secrets
 import string
@@ -19,6 +20,9 @@ class EmailNoConfirmadoError(Exception):
 
 class PasswordActualIncorrectaError(Exception):
     pass
+
+
+log = logging.getLogger(__name__)
 
 
 def normalizar_celular(celular):
@@ -311,6 +315,21 @@ def eliminar_cliente(client, cliente_id):
     filas = client.table("clientes").select("*").eq("id", cliente_id).execute().data
     if not filas:
         raise ValueError(f"No existe un cliente con id {cliente_id}")
+
+    # El borrado de la cuenta en Supabase no toca los archivos de Storage:
+    # el CV de la bolsa de trabajo se saca acá. Import local por el ciclo
+    # cuentas <-> laburantes. Si falla, la cuenta igual se borra.
+    from web import laburantes
+    try:
+        laburantes.borrar_de_cliente(client, cliente_id)
+    except Exception:
+        log.exception("No se pudo borrar la tarjeta ni el CV del cliente %s", cliente_id)
+    # Los avisos de empleo se borran a mano: no se depende solo del cascade de la base.
+    from web import avisos
+    try:
+        avisos.borrar_de_cliente(client, cliente_id)
+    except Exception:
+        log.exception("No se pudieron borrar los avisos del cliente %s", cliente_id)
 
     auth_id = filas[0].get("auth_id")
     if auth_id:
