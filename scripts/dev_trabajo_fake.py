@@ -133,6 +133,13 @@ def armar():
                 if f["id"] == fila["id"]:
                     f["vence_en"] = (datetime.now(timezone.utc) - timedelta(days=2)).isoformat()
 
+    # Un aviso externo (link al original, sin contacto propio) para ver su botón "Ir al aviso".
+    avisos.crear_externo(fake, str(uuid.uuid4()), avisos.validar_externo({
+        "puesto": "Moza/o (aviso externo)", "empresa": "La Lita Resto", "zona": "Córdoba",
+        "origen_fuente": "La Voz Empleos", "origen_url": "https://empleos.clasificadoslavoz.com.ar/aviso/mozao-7",
+        "grupo": "Gastronomía", "rubro": "Atención de salón", "especialidad": "Otros",
+        "otros_texto": "Moza/o"}))
+
     async def dev_login(request):
         request.session["cliente_id"] = cliente_id
         return RedirectResponse("/trabajo")
