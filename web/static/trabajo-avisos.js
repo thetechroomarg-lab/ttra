@@ -76,23 +76,6 @@
       return c;
     };
 
-    function nivel() {
-      if (!f.grupo) return "grupo";
-      if (f.grupo === OTROS) return "completo";
-      if (!f.rubro) return "rubro";
-      if (f.rubro === OTROS) return "completo";
-      if (!f.especialidad) return "especialidad";
-      return "completo";
-    }
-    function rubrosDe(grupo) {
-      const g = categorias.find((x) => x.nombre === grupo);
-      return g ? g.rubros.map((r) => r.nombre) : [];
-    }
-    function especialidadesDe(grupo, rubro) {
-      const g = categorias.find((x) => x.nombre === grupo);
-      const r = g && g.rubros.find((x) => x.nombre === rubro);
-      return r ? r.especialidades : [];
-    }
     const hayOtros = () => f.grupo === OTROS || f.rubro === OTROS || f.especialidad === OTROS;
 
     // ----- Paso 1: datos del puesto -----
@@ -140,31 +123,18 @@
         grupoOpciones = null;
         otros = null;
         delete campos.otros_texto;
-        const n = nivel();
+        const n = P.nivelRuta(f);
         if (n !== "completo") {
           const camino = [f.grupo, f.rubro].filter(Boolean).join(" › ");
           if (camino) contenido.append(el("p", "tp-ruta", camino));
-          let opciones;
-          if (n === "grupo") opciones = categorias.map((g) => g.nombre);
-          else {
-            const lista = n === "rubro" ? rubrosDe(f.grupo) : especialidadesDe(f.grupo, f.rubro);
-            opciones = [...lista.filter((x) => x !== OTROS), OTROS];
-          }
           contenido.append(el("p", "tp-ayuda", n === "grupo" ? "¿De qué es el puesto?" : n === "rubro" ? "¿En qué rubro?" : "¿Qué especialidad?"));
-          grupoOpciones = el("div", "tp-opciones");
+          grupoOpciones = P.botonesRuta(f, categorias, () => {
+            tocar();
+            quitarError(rubro, errorRubro);
+            pintarRubro(true);
+          });
           grupoOpciones.setAttribute("role", "group");
           grupoOpciones.setAttribute("aria-labelledby", rotulo.id);
-          opciones.forEach((nombre) => {
-            grupoOpciones.append(boton_(nombre, "tp-opcion", () => {
-              tocar();
-              f.otros_texto = "";
-              if (n === "grupo") { f.grupo = nombre; f.rubro = ""; f.especialidad = ""; }
-              else if (n === "rubro") { f.rubro = nombre; f.especialidad = ""; }
-              else f.especialidad = nombre;
-              quitarError(rubro, errorRubro);
-              pintarRubro(true);
-            }));
-          });
           contenido.append(grupoOpciones);
         } else {
           contenido.append(el("p", "tp-ruta tp-ruta-final", [f.grupo, f.rubro, f.especialidad].filter(Boolean).join(" › ")));
@@ -210,7 +180,7 @@
         const fallos = [];
         if (normalizarTelefono(f.whatsapp).length !== 10) fallos.push({ elemento: wa.entrada, error: wa.error, texto: P.ERROR_TELEFONO });
         if (!mailValido(f.email_contacto.trim())) fallos.push({ elemento: mail.entrada, error: mail.error, texto: ERROR_MAIL });
-        if (nivel() !== "completo") {
+        if (P.nivelRuta(f) !== "completo") {
           fallos.push({ elemento: grupoOpciones.querySelector(".tp-opcion"), error: errorRubro, texto: "Elegí el rubro del puesto.", bloque: grupoOpciones });
         } else if (otros && !f.otros_texto.trim()) {
           fallos.push({ elemento: otros.entrada, error: otros.error, texto: "Contame qué buscás." });

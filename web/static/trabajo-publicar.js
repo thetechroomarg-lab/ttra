@@ -295,6 +295,53 @@
     return { caja, entrada, error };
   }
 
+  // ---------- Rubro en cascada: grupo › rubro › especialidad (también lo usa trabajo-avisos.js) ----------
+
+  // En qué nivel está la ruta de f: "grupo", "rubro", "especialidad" o "completo".
+  function nivelRuta(f) {
+    if (!f.grupo) return "grupo";
+    if (f.grupo === OTROS) return "completo";
+    if (!f.rubro) return "rubro";
+    if (f.rubro === OTROS) return "completo";
+    if (!f.especialidad) return "especialidad";
+    return "completo";
+  }
+
+  // Las opciones del nivel actual, con "Otros" siempre al final (los grupos van como vienen).
+  function opcionesRuta(f, categorias) {
+    const n = nivelRuta(f);
+    if (n === "completo") return [];
+    if (n === "grupo") return categorias.map((g) => g.nombre);
+    const g = categorias.find((x) => x.nombre === f.grupo);
+    let lista = g ? g.rubros.map((r) => r.nombre) : [];
+    if (n === "especialidad") {
+      const r = g && g.rubros.find((x) => x.nombre === f.rubro);
+      lista = r ? r.especialidades : [];
+    }
+    return [...lista.filter((x) => x !== OTROS), OTROS];
+  }
+
+  // Aplica la opción elegida en el nivel n y limpia lo que cuelga de él.
+  function elegirRuta(f, n, nombre) {
+    f.otros_texto = "";
+    if (n === "grupo") { f.grupo = nombre; f.rubro = ""; f.especialidad = ""; }
+    else if (n === "rubro") { f.rubro = nombre; f.especialidad = ""; }
+    else f.especialidad = nombre;
+  }
+
+  // Botones del nivel actual; al tocar uno se aplica y se avisa con alElegir.
+  function botonesRuta(f, categorias, alElegir) {
+    const n = nivelRuta(f);
+    const caja = el("div", "tp-opciones");
+    opcionesRuta(f, categorias).forEach((nombre) => {
+      caja.append(boton_(nombre, "tp-opcion", () => {
+        elegirRuta(f, n, nombre);
+        alElegir();
+      }));
+    });
+    return caja;
+  }
+
   // ---------- Formulario por pasos ----------
 
   function datosIniciales(editando) {
@@ -324,23 +371,7 @@
     const tocar = () => { sucio = true; };
     const esTecnologia = () => f.grupo === TECNOLOGIA;
 
-    function nivel() {
-      if (!f.grupo) return "grupo";
-      if (f.grupo === OTROS) return "completo";
-      if (!f.rubro) return "rubro";
-      if (f.rubro === OTROS) return "completo";
-      if (!f.especialidad) return "especialidad";
-      return "completo";
-    }
-    function rubrosDe(grupo) {
-      const g = categorias.find((x) => x.nombre === grupo);
-      return g ? g.rubros.map((r) => r.nombre) : [];
-    }
-    function especialidadesDe(grupo, rubro) {
-      const g = categorias.find((x) => x.nombre === grupo);
-      const r = g && g.rubros.find((x) => x.nombre === rubro);
-      return r ? r.especialidades : [];
-    }
+    const nivel = () => nivelRuta(f);
 
     const campo = (objeto, clave, opciones) => campoPanel(objeto, clave, opciones, tocar);
 
@@ -351,24 +382,7 @@
       if (n !== "completo") {
         const camino = [f.grupo, f.rubro].filter(Boolean).join(" › ");
         if (camino) cuerpo.append(el("p", "tp-ruta", camino));
-        let opciones;
-        if (n === "grupo") opciones = categorias.map((g) => g.nombre);
-        else {
-          const lista = n === "rubro" ? rubrosDe(f.grupo) : especialidadesDe(f.grupo, f.rubro);
-          opciones = [...lista.filter((x) => x !== OTROS), OTROS];
-        }
-        const caja = el("div", "tp-opciones");
-        opciones.forEach((nombre) => {
-          caja.append(boton_(nombre, "tp-opcion", () => {
-            tocar();
-            f.otros_texto = "";
-            if (n === "grupo") { f.grupo = nombre; f.rubro = ""; f.especialidad = ""; }
-            else if (n === "rubro") { f.rubro = nombre; f.especialidad = ""; }
-            else f.especialidad = nombre;
-            render();
-          }));
-        });
-        cuerpo.append(caja);
+        cuerpo.append(botonesRuta(f, categorias, () => { tocar(); render(); }));
         validar = () => false;
         return n === "grupo" ? "¿A qué te dedicás?" : n === "rubro" ? "¿En qué rubro?" : "¿Qué especialidad?";
       }
@@ -848,6 +862,7 @@
   window.TrabajoPanel = {
     el, boton: boton_, pedir, mensajeDe, crearPanel, enfocarPrimero, campo: campoPanel,
     ponerError, quitarError, chequear, soloDigitos, normalizarTelefono, ERROR_RED, ERROR_TELEFONO, OTROS,
+    nivelRuta, opcionesRuta, elegirRuta, botonesRuta,
   };
   cargarMiTarjeta();
 })();

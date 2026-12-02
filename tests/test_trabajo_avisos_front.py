@@ -74,3 +74,18 @@ def test_trabajo_avisos_compara_el_id_como_texto():
 def test_boton_crear_aviso_pasa_por_la_sesion():
     js = _static("trabajo.js")
     assert 'TrabajoSesion.asegurar(botonAviso, { tab: "empleado", accion: "crear-aviso" })' in js
+
+
+def test_la_cascada_de_rubro_se_comparte_y_no_se_copia():
+    publicar = _static("trabajo-publicar.js")
+    avisos = _static("trabajo-avisos.js")
+    exportado = re.search(r"window\.TrabajoPanel = \{(.*?)\};", publicar, re.S).group(1)
+    for pieza in ("nivelRuta", "opcionesRuta", "elegirRuta", "botonesRuta"):
+        assert re.search(rf"\bfunction {pieza}\(", publicar), pieza
+        assert re.search(rf"\b{pieza}\b", exportado), pieza
+    # El panel de avisos usa las piezas compartidas y no repite el árbol.
+    for copia in ("function nivel(", "function rubrosDe(", "function especialidadesDe(", "categorias.find("):
+        assert copia not in avisos, copia
+    assert "nivelRuta(f)" in avisos and "botonesRuta(" in avisos
+    # La tarjeta también pasa por las piezas compartidas.
+    assert "nivelRuta(f)" in publicar and "botonesRuta(" in publicar
