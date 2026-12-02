@@ -52,10 +52,12 @@
     if (!intencion) return;
     if ((await hayCuenta()) !== true) return;
     if (!leer()) return;
-    borrar();
     const T = window.Trabajo || {};
-    if (T.activarPestaña) T.activarPestaña(intencion.tab);
-    if (T.ejecutarAccion) T.ejecutarAccion(intencion.accion, intencion.id);
+    // Si los demás scripts todavía no cargaron, la intención se conserva.
+    if (!T.activarPestaña || !T.ejecutarAccion) return false;
+    borrar();
+    T.activarPestaña(intencion.tab);
+    T.ejecutarAccion(intencion.accion, intencion.id);
   }
 
   async function asegurar(disparador, intencion) {
@@ -77,8 +79,11 @@
 
   window.TrabajoSesion = { asegurar, reanudar };
 
-  // Retorno por navegación completa (por ejemplo, al confirmar el mail): los
-  // scripts diferidos ya corrieron cuando se dispara DOMContentLoaded.
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", reanudar);
-  else reanudar();
+  // Retorno por navegación completa: DOMContentLoaded se dispara después de
+  // todos los scripts diferidos; si algo faltara, se reintenta una vez en load.
+  async function alCargar() {
+    if ((await reanudar()) === false) window.addEventListener("load", reanudar, { once: true });
+  }
+  if (document.readyState === "complete") alCargar();
+  else document.addEventListener("DOMContentLoaded", alCargar, { once: true });
 })();

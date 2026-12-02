@@ -59,3 +59,19 @@ def test_destino_interno_seguro_conserva_hash_y_rechaza_externos():
     out = subprocess.run(["node", "-e", codigo], capture_output=True, text=True, timeout=30)
     assert out.returncode == 0, out.stderr
     assert out.stdout.strip() == '["https://ttra.test/trabajo#empleado",null,null,null,null]'
+
+
+def test_trabajo_html_carga_los_estilos_del_modal_de_login():
+    html = _t("trabajo.html")
+    assert "/login-dialog.css" in html and "/scroll-lock.js" in html
+    assert ".ttra-login-dialog" in _t("login-dialog.css")
+    assert "::backdrop" in _t("login-dialog.css") and "blur(" in _t("login-dialog.css")
+
+
+def test_reanudar_espera_a_los_demas_scripts_sin_perder_la_intencion():
+    js = _t("trabajo-sesion.js")
+    assert 'addEventListener("DOMContentLoaded"' in js
+    assert 'readyState === "loading"' not in js
+    assert 'addEventListener("load", reanudar' in js
+    # la intención se borra solo después de comprobar que las acciones existen
+    assert js.index("!T.ejecutarAccion") < js.index("    borrar();\n    T.activar")
