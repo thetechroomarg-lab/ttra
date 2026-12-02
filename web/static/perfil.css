@@ -215,3 +215,13 @@ html #panel-perfil #btn-ver-mi-red { margin-top: 8px; }
 #seccion-saldo-favor > h2 { margin-top: 16px; }
 .saldo-favor-monto { margin: 0 0 6px; font: 700 28px/1.1 var(--rc-font); color: var(--rc-green-bright); }
 .saldo-favor-ayuda { margin: 0; font-size: 13px; line-height: 1.5; color: var(--rc-green-dim); }
+
+/* Mis publicaciones: una fila por tarjeta o aviso, con sus acciones. */
+#seccion-publicaciones > h2 { margin-top: 16px; }
+.perfil-publicaciones { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.perfil-publicacion { display: flex; flex-direction: column; gap: 4px; padding: 10px 14px;
+  border: 1px solid rgba(175, 175, 165, .35); border-radius: 10px; }
+.perfil-publicacion-estado { font-size: 12px; opacity: .75; }
+.perfil-publicacion .item-domicilio-acciones { flex-wrap: wrap; justify-content: flex-start; margin-top: 4px; }
+.perfil-publicaciones-vacio { margin: 0 0 12px; font-size: 13px; }
+.perfil-publicaciones-vacio.oculto, #perfil-publicaciones-error:empty { display: none; }

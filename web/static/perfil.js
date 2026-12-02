@@ -516,6 +516,120 @@ if (btnTerminosCerrarLocal && typeof mostrarModalTerminosMayorista !== "function
   });
 }
 
+// --- Mis publicaciones: tarjeta de candidato y avisos de la cuenta.
+const CLAVE_INTENCION_TRABAJO = "ttra_trabajo_intencion";
+
+function textoEstadoPublicacion(p) {
+  if (p.estado === "oculta") return p.ocultada_por === "admin" ? "Oculta por moderación" : "Pausada";
+  if (p.estado === "vencida") return "Vencida";
+  const vence = Date.parse(p.vence_en);
+  if (Number.isNaN(vence)) return "Publicada";
+  const dias = Math.ceil((vence - Date.now()) / 86400000);
+  if (dias < 1) return "Publicada · vence hoy";
+  return `Publicada · vence en ${dias} ${dias === 1 ? "día" : "días"}`;
+}
+
+function irAEditarPublicacion(intencion, tab) {
+  try {
+    sessionStorage.setItem(CLAVE_INTENCION_TRABAJO, JSON.stringify({ ...intencion, t: Date.now() }));
+  } catch { /* sin sessionStorage igual se navega */ }
+  location.href = `/trabajo#${tab}`;
+}
+
+function mostrarErrorPublicaciones(texto) {
+  document.getElementById("perfil-publicaciones-error").textContent = texto || "";
+}
+
+async function accionPublicacion(boton, url, opciones, textoError) {
+  boton.disabled = true;
+  mostrarErrorPublicaciones("");
+  try {
+    const r = await fetch(url, { credentials: "same-origin", ...opciones });
+    if (!r.ok) {
+      const d = await r.json().catch(() => ({}));
+      mostrarErrorPublicaciones(d.error || textoError);
+      boton.disabled = false;
+      return;
+    }
+  } catch {
+    mostrarErrorPublicaciones(textoError);
+    boton.disabled = false;
+    return;
+  }
+  cargarPublicaciones();
+}
+
+function botonPublicacion(texto, alClick) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = texto;
+  b.addEventListener("click", () => alClick(b));
+  return b;
+}
+
+function itemPublicacion(p, esTarjeta) {
+  const base = esTarjeta ? "/api/trabajo/mi-tarjeta" : `/api/trabajo/mis-avisos/${encodeURIComponent(p.id)}`;
+  const item = document.createElement("div");
+  item.className = "perfil-publicacion";
+  const titulo = document.createElement("strong");
+  titulo.className = "perfil-publicacion-titulo";
+  titulo.textContent = esTarjeta ? `Mi tarjeta · ${p.nombre || ""}` : `${p.puesto || ""} · ${p.empresa || ""}`;
+  const estado = document.createElement("span");
+  estado.className = "perfil-publicacion-estado";
+  estado.textContent = textoEstadoPublicacion(p);
+  const acciones = document.createElement("div");
+  acciones.className = "item-domicilio-acciones";
+  const moderada = p.estado === "oculta" && p.ocultada_por === "admin";
+  if (!moderada) {
+    acciones.append(botonPublicacion("Renovar", (b) =>
+      accionPublicacion(b, `${base}/renovar`, { method: "POST" }, "No pude renovarla.")));
+    const pausada = p.estado === "oculta";
+    acciones.append(botonPublicacion(pausada ? "Mostrar" : "Pausar", (b) =>
+      accionPublicacion(b, `${base}/visibilidad`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ visible: pausada }),
+      }, "No pude cambiar la visibilidad.")));
+  }
+  acciones.append(botonPublicacion("Editar", () => {
+    if (esTarjeta) irAEditarPublicacion({ tab: "laburo", accion: "editar-tarjeta" }, "laburo");
+    else irAEditarPublicacion({ tab: "laburo", accion: "editar-aviso", id: String(p.id) }, "laburo");
+  }));
+  acciones.append(botonPublicacion("Borrar", async (b) => {
+    const acepta = await window.TTRAConfirmar({
+      titulo: esTarjeta ? "¿Conseguiste trabajo?" : "¿Borrar este aviso?",
+      texto: esTarjeta ? "Voy a borrar tu tarjeta y tu CV." : `${p.puesto || ""} · ${p.empresa || ""}`,
+      aceptar: "Borrar",
+    });
+    if (!acepta) return;
+    if (esTarjeta) accionPublicacion(b, `${base}/conseguido`, { method: "POST" }, "No pude borrarla.");
+    else accionPublicacion(b, base, { method: "DELETE" }, "No pude borrarlo.");
+  }));
+  item.append(titulo, estado, acciones);
+  return item;
+}
+
+async function cargarPublicaciones() {
+  const lista = document.getElementById("perfil-publicaciones-lista");
+  const vacio = document.getElementById("perfil-publicaciones-vacio");
+  if (!lista || !vacio) return;
+  try {
+    const r = await fetch("/api/trabajo/mis-publicaciones", { credentials: "same-origin" });
+    if (!r.ok) throw new Error("http");
+    const datos = await r.json();
+    const avisos = Array.isArray(datos.avisos) ? datos.avisos : [];
+    lista.replaceChildren();
+    if (datos.tarjeta) lista.append(itemPublicacion(datos.tarjeta, true));
+    avisos.forEach((a) => lista.append(itemPublicacion(a, false)));
+    vacio.classList.toggle("oculto", Boolean(datos.tarjeta) || avisos.length > 0);
+  } catch {
+    lista.replaceChildren();
+    vacio.classList.add("oculto");
+    mostrarErrorPublicaciones("No pude cargar tus publicaciones.");
+  }
+}
+// --- fin Mis publicaciones
+
 async function cargarPerfil() {
   const errorEl = document.getElementById("perfil-error");
   try {
@@ -538,6 +652,7 @@ async function cargarPerfil() {
     mostrarSaldoFavor(datos);
     mostrarTarjetaFidelidad(datos);
     mostrarReferidos(datos);
+    cargarPublicaciones();
   } catch {
     errorEl.textContent = "No pude conectar, probá de nuevo en un momento";
   }
