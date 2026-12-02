@@ -24,7 +24,8 @@ CAMPOS_PUBLICOS = ("id", "puesto", "empresa", "zona", "sueldo", "horario", "grup
 # Portales de los que se toman avisos externos: el link solo puede apuntar a estos dominios.
 HOSTS_ORIGEN = ("empleos.clasificadoslavoz.com.ar", "www.randstad.com.ar", "ar.jooble.org",
                 "ar.jobsora.com", "ar.computrabajo.com", "www.bumeran.com.ar",
-                "www.zonajobs.com.ar")
+                "www.zonajobs.com.ar", "ar.linkedin.com", "www.linkedin.com", "ar.indeed.com",
+                "empleo.adecco.com.ar")
 FUENTE_MAX = 60
 URL_MAX = 300
 ESTADOS = laburantes.ESTADOS
