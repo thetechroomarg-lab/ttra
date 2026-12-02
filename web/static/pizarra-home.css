@@ -437,3 +437,9 @@ html[data-modo="classic"] :is(.ttra-collection, .ttra-canje-home, .ttra-garantia
 html[data-modo="classic"] :is(.ttra-about, .ttra-laburante, .ttra-grid-hover, .ttra-blackhole) {
   margin-block: var(--home-gap) 0;
 }
+
+/* El hero también respeta los 12px laterales que tienen el resto de los módulos
+   (antes, por debajo de 1264px de pantalla, llegaba de borde a borde). */
+@media (min-width: 701px) {
+  html[data-modo="classic"] .ttra-hero { width: min(1240px, calc(100% - 24px)); max-width: none; margin-inline: auto; }
+}

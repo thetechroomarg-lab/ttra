@@ -126,9 +126,7 @@ html[data-modo="classic"] .ttra-theme:hover { background: var(--rc-bg-panel-2); 
 /* Hero and original CSS device study: no external imagery or animation libraries. */
 html[data-modo="classic"] .ttra-scroll-stage { position: relative; isolation: isolate; background: var(--rc-bg); }
 html[data-modo="classic"] .ttra-hero { position: relative; z-index: 0; display: grid; grid-template-columns: 1.05fr 1fr; min-height: 680px; padding: 36px var(--ed-gutter) 40px; gap: clamp(24px, 4vw, 72px); transform: scale(var(--section-scale, 1)); transform-origin: center top; filter: brightness(var(--section-brightness, 1)) blur(var(--section-blur, 0px)); }
-@media (min-width: 701px) and (min-height: 620px) and (prefers-reduced-motion: no-preference) {
-  html[data-modo="classic"] .ttra-hero { position: sticky; top: 0; }
-}
+
 html[data-modo="classic"] .ttra-hero-copy { display: flex; flex-direction: column; align-items: flex-start; padding: 40px 0 0; }
 html[data-modo="classic"] .ttra-eyebrow { margin: 0 0 30px; font: 600 10px/1.6 var(--rc-font); letter-spacing: .14em; text-transform: uppercase; }
 html[data-modo="classic"] .ttra-hero h2 { margin: 0 0 28px; color: var(--rc-green-bright); font: 500 clamp(58px, 7.5vw, 126px)/.95 var(--rc-font); letter-spacing: -.075em; }
@@ -802,4 +800,52 @@ html.ttra-fisher-zooming #ttra-header-cat-portal, html.ttra-fisher-zooming #ttra
   html[data-modo="classic"] .ttra-fisher-man :is(.ttra-fire-red, .ttra-fire-yellow, .ttra-fire-glow, .ttra-fire-spark) { animation: none; }
   .ttra-fisher-bubble, .ttra-fisher-bubble.is-open { transform: none; transition: opacity .3s; transition-delay: 0s; }
   html[data-modo] button.ttra-fisher-back, html[data-modo] button.ttra-fisher-back.is-open { transform: translate(-50%, 0); transition: opacity .3s; transition-delay: 0s; }
+}
+
+/* Franja de reseñas de Google: primera fila de la sección de categorías, con su mismo marco y ancho. */
+.ttra-resenas { display: none; }
+html[data-modo="classic"] .ttra-resenas {
+  display: flex; align-items: center; gap: 14px;
+  margin-bottom: var(--home-gap); padding: 14px 16px;
+  border: 8px solid var(--pz-frame); border-radius: 4px;
+  background: var(--pz-board); color: var(--pz-plate);
+  box-shadow: 0 22px 48px #00000080;
+  text-decoration: none;
+  transition: background-color .15s ease, scale .16s var(--pz-ease);
+}
+html[data-modo="classic"] .ttra-resenas-logo { flex: none; display: flex; font: 500 30px/1 'Product Sans', 'Google Sans', Arial, Helvetica, sans-serif; letter-spacing: -.045em; }
+html[data-modo="classic"] .ttra-resenas-logo i { font-style: normal; }
+html[data-modo="classic"] .ttra-resenas-logo i:is(:nth-child(1), :nth-child(4)) { color: #4285f4; }
+html[data-modo="classic"] .ttra-resenas-logo i:is(:nth-child(2), :nth-child(6)) { color: #ea4335; }
+html[data-modo="classic"] .ttra-resenas-logo i:nth-child(3) { color: #fbbc04; }
+html[data-modo="classic"] .ttra-resenas-logo i:nth-child(5) { color: #34a853; }
+html[data-modo="classic"] .ttra-resenas-centro { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+html[data-modo="classic"] .ttra-resenas-estrellas { display: flex; flex: none; gap: 2px; }
+html[data-modo="classic"] .ttra-resenas-estrellas svg { flex: none; width: 17px; height: 17px; fill: var(--pz-amber); }
+html[data-modo="classic"] .ttra-resenas-frase { font: 700 19px/1.05 var(--pz-font); letter-spacing: .03em; text-transform: uppercase; text-wrap: balance; }
+html[data-modo="classic"] .ttra-resenas .ttra-circle-arrow { flex: 0 0 26px; width: 26px; height: 26px; overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+html[data-modo="classic"] .ttra-resenas .ttra-circle-arrow path { transition: translate .25s var(--pz-ease); }
+html[data-modo="classic"] .ttra-resenas:active { scale: .985; }
+html[data-modo="classic"] .ttra-resenas:focus-visible { outline: 2px solid var(--pz-amber); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  html[data-modo="classic"] .ttra-resenas:hover { background: #151514; }
+  html[data-modo="classic"] .ttra-resenas:hover .ttra-circle-arrow path { translate: 1.5px -1.5px; }
+}
+@media (max-width: 700px) {
+  html[data-modo="classic"] .ttra-resenas { flex-wrap: wrap; row-gap: 12px; }
+  html[data-modo="classic"] .ttra-resenas .ttra-circle-arrow { margin-left: auto; }
+  html[data-modo="classic"] .ttra-resenas-centro { display: contents; }
+  html[data-modo="classic"] .ttra-resenas-frase { order: 3; flex-basis: 100%; }
+}
+@media (min-width: 701px) {
+  html[data-modo="classic"] .ttra-resenas { max-width: 1240px; margin: 0 auto var(--home-gap); padding: 18px 24px; gap: 28px; border-width: 12px; }
+  html[data-modo="classic"] .ttra-resenas-logo { font-size: 40px; }
+  html[data-modo="classic"] .ttra-resenas-centro { flex-direction: row; align-items: center; gap: 24px; }
+  html[data-modo="classic"] .ttra-resenas-estrellas svg { width: 22px; height: 22px; }
+  html[data-modo="classic"] .ttra-resenas-frase { font-size: 28px; }
+  html[data-modo="classic"] .ttra-resenas .ttra-circle-arrow { flex-basis: 34px; width: 34px; height: 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-modo="classic"] .ttra-resenas { transition: background-color .15s ease; }
+  html[data-modo="classic"] .ttra-resenas .ttra-circle-arrow path { transition: none; }
 }
