@@ -289,7 +289,7 @@
     const aviso = avisoEstado();
     const acciones = el("div", "trj-acciones");
     if (t.origen_url) {
-      const ver = boton("Ver aviso original", "trj-wa", () => contactar("avisos", t, "enlace", ver, aviso));
+      const ver = boton("Ir al aviso", "trj-wa", () => contactar("avisos", t, "enlace", ver, aviso));
       acciones.append(ver);
       if (t.origen_fuente) info.append(el("p", "trj-vence", "Publicado en " + t.origen_fuente));
     } else {
