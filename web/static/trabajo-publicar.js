@@ -120,7 +120,8 @@
 
   // ---------- Panel ----------
 
-  function crearPanel() {
+  // volverA: el botón que recibe el foco al cerrar (por defecto, el de la tarjeta).
+  function crearPanel(volverA) {
     const dialog = el("dialog", "ttra-oferta-cargador ttra-dialogo tp-panel");
     dialog.setAttribute("aria-labelledby", "tp-titulo");
     const cab = el("div", "tp-cab");
@@ -163,7 +164,7 @@
         dialog.close();
         dialog.remove();
         abierto = false;
-        boton.focus();
+        (volverA || boton).focus();
       },
     };
     // Escape no cierra y tocar afuera tampoco: solo ✕ y los botones del panel.
@@ -197,6 +198,101 @@
     const primero = tactil ? null : panel.cuerpo.querySelector("input:not([type=hidden]), textarea, [role=radio][tabindex='0'], button");
     (primero || panel.titulo).focus?.();
     panel.cuerpo.scrollTop = 0;
+  }
+
+  // ---------- Campos y errores (también los usa trabajo-avisos.js) ----------
+
+  // Errores en línea: aria-invalid + aria-describedby apuntando al mensaje.
+  function ponerError(elemento, nodoError, texto) {
+    nodoError.textContent = texto;
+    nodoError.hidden = false;
+    elemento.setAttribute("aria-invalid", "true");
+    elemento.setAttribute("aria-describedby", [elemento.dataset.ayudaId, nodoError.id].filter(Boolean).join(" "));
+  }
+  function quitarError(elemento, nodoError) {
+    nodoError.textContent = "";
+    nodoError.hidden = true;
+    elemento.removeAttribute("aria-invalid");
+    if (elemento.dataset.ayudaId) elemento.setAttribute("aria-describedby", elemento.dataset.ayudaId);
+    else elemento.removeAttribute("aria-describedby");
+  }
+  // Aplica los fallos y lleva el foco al primero. Devuelve true si no hubo ninguno.
+  function chequear(fallos) {
+    fallos.forEach(({ elemento, error, texto }) => ponerError(elemento, error, texto));
+    if (fallos.length) fallos[0].elemento.focus();
+    return fallos.length === 0;
+  }
+
+  // Campo de texto con etiqueta, ayuda, contador y error en línea. alTocar avisa que hubo cambios.
+  function campoPanel(objeto, clave, { id, etiqueta, ayuda, max, tipo = "text", multilinea, obligatorio, modo, autocompletar, digitos }, alTocar) {
+    const caja = el("div", "tp-campo");
+    const rotulo = el("label", "tp-rotulo", obligatorio ? `${etiqueta} (obligatorio)` : etiqueta);
+    rotulo.htmlFor = id;
+    const entrada = multilinea ? el("textarea", "tp-entrada") : el("input", "tp-entrada");
+    if (!multilinea) entrada.type = tipo;
+    if (multilinea) entrada.rows = 4;
+    entrada.id = id;
+    entrada.value = objeto[clave] || "";
+    if (max && !digitos) entrada.maxLength = max;
+    if (modo) entrada.inputMode = modo;
+    if (autocompletar) entrada.autocomplete = autocompletar;
+    if (digitos) {
+      entrada.inputMode = "numeric";
+      entrada.pattern = "[0-9]*";
+      entrada.maxLength = TELEFONO_MAX;
+      entrada.value = soloDigitos(objeto[clave]);
+      objeto[clave] = entrada.value;
+      // Deja pasar solo dígitos; pegar y soltar se limpian aparte.
+      entrada.addEventListener("beforeinput", (e) => {
+        if (e.inputType === "insertText" && e.data && /\D/.test(e.data)) e.preventDefault();
+      });
+      const insertar = (texto) => {
+        const limpio = soloDigitos(texto);
+        if (limpio) entrada.setRangeText(limpio, entrada.selectionStart, entrada.selectionEnd, "end");
+        entrada.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      entrada.addEventListener("paste", (e) => { e.preventDefault(); insertar(e.clipboardData && e.clipboardData.getData("text")); });
+      entrada.addEventListener("drop", (e) => { e.preventDefault(); insertar(e.dataTransfer && e.dataTransfer.getData("text")); });
+      entrada.addEventListener("input", () => {
+        const pos = entrada.selectionStart ?? entrada.value.length;
+        const antes = entrada.value.slice(0, pos).replace(/\D/g, "").length;
+        const limpio = soloDigitos(entrada.value);
+        if (limpio !== entrada.value) {
+          entrada.value = limpio;
+          const nueva = Math.min(antes, limpio.length);
+          entrada.setSelectionRange(nueva, nueva);
+        }
+      }, true);
+    }
+    caja.append(rotulo);
+    if (ayuda) {
+      const a = el("p", "tp-ayuda", ayuda);
+      a.id = `${id}-ayuda`;
+      entrada.dataset.ayudaId = a.id;
+      entrada.setAttribute("aria-describedby", a.id);
+      caja.append(a);
+    }
+    caja.append(entrada);
+    const pie = el("div", "tp-campo-pie");
+    const error = el("p", "tp-campo-error");
+    error.id = `${id}-error`;
+    error.hidden = true;
+    pie.append(error);
+    let contador = null;
+    if (max) {
+      contador = el("span", "tp-contador");
+      pie.append(contador);
+    }
+    caja.append(pie);
+    const contar = () => { if (contador) contador.textContent = `${entrada.value.length}/${max}`; };
+    contar();
+    entrada.addEventListener("input", () => {
+      objeto[clave] = entrada.value;
+      if (alTocar) alTocar();
+      contar();
+      if (!error.hidden) quitarError(entrada, error);
+    });
+    return { caja, entrada, error };
   }
 
   // ---------- Formulario por pasos ----------
@@ -246,98 +342,7 @@
       return r ? r.especialidades : [];
     }
 
-    // Errores en línea: aria-invalid + aria-describedby apuntando al mensaje.
-    function ponerError(elemento, nodoError, texto) {
-      nodoError.textContent = texto;
-      nodoError.hidden = false;
-      elemento.setAttribute("aria-invalid", "true");
-      elemento.setAttribute("aria-describedby", [elemento.dataset.ayudaId, nodoError.id].filter(Boolean).join(" "));
-    }
-    function quitarError(elemento, nodoError) {
-      nodoError.textContent = "";
-      nodoError.hidden = true;
-      elemento.removeAttribute("aria-invalid");
-      if (elemento.dataset.ayudaId) elemento.setAttribute("aria-describedby", elemento.dataset.ayudaId);
-      else elemento.removeAttribute("aria-describedby");
-    }
-    // Aplica los fallos y lleva el foco al primero. Devuelve true si no hubo ninguno.
-    function chequear(fallos) {
-      fallos.forEach(({ elemento, error, texto }) => ponerError(elemento, error, texto));
-      if (fallos.length) fallos[0].elemento.focus();
-      return fallos.length === 0;
-    }
-
-    // Campo de texto con etiqueta, ayuda, contador y error en línea.
-    function campo(objeto, clave, { id, etiqueta, ayuda, max, tipo = "text", multilinea, obligatorio, modo, autocompletar, digitos }) {
-      const caja = el("div", "tp-campo");
-      const rotulo = el("label", "tp-rotulo", obligatorio ? `${etiqueta} (obligatorio)` : etiqueta);
-      rotulo.htmlFor = id;
-      const entrada = multilinea ? el("textarea", "tp-entrada") : el("input", "tp-entrada");
-      if (!multilinea) entrada.type = tipo;
-      if (multilinea) entrada.rows = 4;
-      entrada.id = id;
-      entrada.value = objeto[clave] || "";
-      if (max && !digitos) entrada.maxLength = max;
-      if (modo) entrada.inputMode = modo;
-      if (autocompletar) entrada.autocomplete = autocompletar;
-      if (digitos) {
-        entrada.inputMode = "numeric";
-        entrada.pattern = "[0-9]*";
-        entrada.maxLength = TELEFONO_MAX;
-        entrada.value = soloDigitos(objeto[clave]);
-        objeto[clave] = entrada.value;
-        // Deja pasar solo dígitos; pegar y soltar se limpian aparte.
-        entrada.addEventListener("beforeinput", (e) => {
-          if (e.inputType === "insertText" && e.data && /\D/.test(e.data)) e.preventDefault();
-        });
-        const insertar = (texto) => {
-          const limpio = soloDigitos(texto);
-          if (limpio) entrada.setRangeText(limpio, entrada.selectionStart, entrada.selectionEnd, "end");
-          entrada.dispatchEvent(new Event("input", { bubbles: true }));
-        };
-        entrada.addEventListener("paste", (e) => { e.preventDefault(); insertar(e.clipboardData && e.clipboardData.getData("text")); });
-        entrada.addEventListener("drop", (e) => { e.preventDefault(); insertar(e.dataTransfer && e.dataTransfer.getData("text")); });
-        entrada.addEventListener("input", () => {
-          const pos = entrada.selectionStart ?? entrada.value.length;
-          const antes = entrada.value.slice(0, pos).replace(/\D/g, "").length;
-          const limpio = soloDigitos(entrada.value);
-          if (limpio !== entrada.value) {
-            entrada.value = limpio;
-            const nueva = Math.min(antes, limpio.length);
-            entrada.setSelectionRange(nueva, nueva);
-          }
-        }, true);
-      }
-      caja.append(rotulo);
-      if (ayuda) {
-        const a = el("p", "tp-ayuda", ayuda);
-        a.id = `${id}-ayuda`;
-        entrada.dataset.ayudaId = a.id;
-        entrada.setAttribute("aria-describedby", a.id);
-        caja.append(a);
-      }
-      caja.append(entrada);
-      const pie = el("div", "tp-campo-pie");
-      const error = el("p", "tp-campo-error");
-      error.id = `${id}-error`;
-      error.hidden = true;
-      pie.append(error);
-      let contador = null;
-      if (max) {
-        contador = el("span", "tp-contador");
-        pie.append(contador);
-      }
-      caja.append(pie);
-      const contar = () => { if (contador) contador.textContent = `${entrada.value.length}/${max}`; };
-      contar();
-      entrada.addEventListener("input", () => {
-        objeto[clave] = entrada.value;
-        tocar();
-        contar();
-        if (!error.hidden) quitarError(entrada, error);
-      });
-      return { caja, entrada, error };
-    }
+    const campo = (objeto, clave, opciones) => campoPanel(objeto, clave, opciones, tocar);
 
     // ----- Paso 1: rubro -----
     function pasoRubro() {
@@ -839,5 +844,10 @@
 
   boton.addEventListener("click", () => abrir());
   window.Trabajo = Object.assign(window.Trabajo || {}, { abrirPublicar: abrir, ejecutarAccion });
+  // Piezas del panel que reutiliza el de avisos (trabajo-avisos.js).
+  window.TrabajoPanel = {
+    el, boton: boton_, pedir, mensajeDe, crearPanel, enfocarPrimero, campo: campoPanel,
+    ponerError, quitarError, chequear, soloDigitos, normalizarTelefono, ERROR_RED, ERROR_TELEFONO, OTROS,
+  };
   cargarMiTarjeta();
 })();
