@@ -2,6 +2,7 @@
 import re
 import uuid
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlsplit
 
 from web import laburantes
 from web.cuentas import normalizar_celular
@@ -18,7 +19,14 @@ HORARIO_MAX = 80
 EMAIL_MAX = 120
 OTROS_TEXTO_MAX = laburantes.OTROS_TEXTO_MAX
 CAMPOS_PUBLICOS = ("id", "puesto", "empresa", "zona", "sueldo", "horario", "grupo",
-                   "rubro", "especialidad", "otros_texto", "vence_en")
+                   "rubro", "especialidad", "otros_texto", "vence_en", "origen_url",
+                   "origen_fuente")
+# Portales de los que se toman avisos externos: el link solo puede apuntar a estos dominios.
+HOSTS_ORIGEN = ("empleos.clasificadoslavoz.com.ar", "www.randstad.com.ar", "ar.jooble.org",
+                "ar.jobsora.com", "ar.computrabajo.com", "www.bumeran.com.ar",
+                "www.zonajobs.com.ar")
+FUENTE_MAX = 60
+URL_MAX = 300
 ESTADOS = laburantes.ESTADOS
 ORIGENES = laburantes.ORIGENES
 
@@ -84,6 +92,51 @@ def validar_datos(datos: dict) -> dict:
         "grupo": grupo, "rubro": rubro, "especialidad": especialidad,
         "otros_texto": otros_texto,
     }
+
+
+def validar_externo(datos: dict) -> dict:
+    """Aviso tomado de otro portal: sin contacto propio, con link al aviso original."""
+    if not isinstance(datos, dict):
+        raise AvisoError("Datos inválidos.")
+    puesto = _texto(datos, "puesto", "puesto", PUESTO_MAX)
+    zona = _texto(datos, "zona", "zona", ZONA_MAX)
+    fuente = _texto(datos, "origen_fuente", "fuente", FUENTE_MAX)
+    url = _texto(datos, "origen_url", "link del aviso", URL_MAX)
+    partes = urlsplit(url)
+    if partes.scheme != "https" or partes.hostname not in HOSTS_ORIGEN or partes.username:
+        raise AvisoError("El link del aviso tiene que ser https de un portal conocido.")
+    opcionales = {}
+    for clave, maximo in (("empresa", EMPRESA_MAX), ("sueldo", SUELDO_MAX),
+                          ("horario", HORARIO_MAX)):
+        valor = datos.get(clave)
+        valor = valor.strip() if isinstance(valor, str) else ""
+        if len(valor) > maximo:
+            raise AvisoError(f"{clave.capitalize()}: máximo {maximo} caracteres.")
+        opcionales[clave] = valor
+    otros = datos.get("otros_texto")
+    if isinstance(otros, str) and len(otros.strip()) > OTROS_TEXTO_MAX:
+        raise AvisoError(f"Lo que buscás: máximo {OTROS_TEXTO_MAX} caracteres.")
+    try:
+        grupo, rubro, especialidad, otros_texto = validar_ruta(
+            datos.get("grupo"), datos.get("rubro"), datos.get("especialidad"), otros)
+    except CategoriaInvalida as e:
+        raise AvisoError(str(e))
+    return {
+        "puesto": puesto, "zona": zona, **opcionales, "whatsapp": "", "email_contacto": "",
+        "grupo": grupo, "rubro": rubro, "especialidad": especialidad,
+        "otros_texto": otros_texto, "origen_url": url, "origen_fuente": fuente,
+    }
+
+
+def crear_externo(client, cliente_id: str, datos: dict) -> dict:
+    """Alta de un aviso externo ya validado. No cuenta para el máximo por cuenta."""
+    ahora = _ahora()
+    fila = {
+        **datos, "id": str(uuid.uuid4()), "cliente_id": cliente_id,
+        "estado": "publicada", "ocultada_por": None, "creado_en": ahora,
+        "actualizado_en": ahora, "vence_en": _vence_en(),
+    }
+    return _una(_tabla(client).insert(fila).execute()) or fila
 
 
 def _vence_en(desde=None) -> str:
@@ -196,6 +249,8 @@ def aviso_publico(fila: dict) -> dict:
 
 
 def contacto_de(fila: dict) -> dict:
+    if fila.get("origen_url"):
+        return {"enlace": fila["origen_url"]}
     return {"whatsapp": "https://wa.me/549" + fila["whatsapp"],
             "mail": "mailto:" + fila["email_contacto"]}
 
