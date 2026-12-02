@@ -510,6 +510,7 @@
           nuevas.forEach((t) => vistas.add(t.id));
           tarjetero.agregarTarjetas(nuevas);
         }
+        tarjetero.setTotalReal(datos.total);
         if (n === 0 && !tarjetas.length) {
           if (hayFiltros()) mostrarEstado("Sin resultados", "Limpiar filtros", limpiarFiltros);
           else vacio.hidden = false;
