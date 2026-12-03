@@ -5,7 +5,7 @@ from html import escape
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
-from web import avisos, email_util, laburantes
+from web import avisos, email_util, laburantes, mail_simple
 from web.rutas_trabajo import (
     _AVISO_EMAIL, _CONTACTO, _REPORTE, _SIN_CACHE, _app, _error, _es_admin, _id_valido,
     _limitado, _pagina, _sin_sesion)
@@ -71,7 +71,7 @@ async def reportar(aviso_id: str, request: Request):
     try:
         email_util.enviar_email(
             _AVISO_EMAIL, "Reporte de un aviso de empleo",
-            f"<p>Aviso <b>{escape(aviso_id)}</b> reportado.</p><p>{escape(motivo.strip())}</p>")
+            mail_simple.html_mensaje("Moderación", "Reporte de un aviso", cuerpo_html=mail_simple.parrafo("Aviso <b>" + escape(aviso_id) + "</b> reportado:") + mail_simple.parrafo(escape(motivo.strip())), boton=("https://thetechroomarg.com/admin/trabajo", "Abrir moderación"), motivo="se reportó una publicación", con_sticker=False))
     except Exception:
         log.exception("No se pudo avisar del reporte del aviso %s", aviso_id)
     return {"ok": True}

@@ -3,6 +3,9 @@ de la web (ver web/static/classic.css — carbón, blanco/crema, rojo coral,
 tipografía Nunito). Usa estilos inline para degradar razonablemente en
 clientes de mail que ignoran CSS embebido."""
 import html
+import json
+from functools import lru_cache
+from pathlib import Path
 from urllib.parse import urlencode, urlparse
 
 from web.reglas import WHATSAPP
@@ -22,11 +25,32 @@ _ROJO = "#ff6b5e"
 _FUENTE = "'Nunito', 'Segoe UI', system-ui, sans-serif"
 
 
+_INDICE_IMAGENES = Path(__file__).resolve().parent.parent / "static" / "catalog-images" / "index.json"
+_ALTO_IMAGEN = 150
 _ALTO_NOMBRE = 58
 _ALTO_COLORES = 34
 _ALTO_USD = 22
 _ALTO_PESOS = 34
 _ALTO_BOTON = 46
+
+
+@lru_cache(maxsize=1)
+def _indice_imagenes():
+    try:
+        return json.loads(_INDICE_IMAGENES.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def imagen_producto(nombre, colores, base_url):
+    """URL absoluta de la foto del banco de imágenes (por nombre y, si hay, color) o None."""
+    opciones = _indice_imagenes().get(nombre) or []
+    opciones = [o for o in opciones if isinstance(o, dict) and str(o.get("src", "")).startswith("/")]
+    if not opciones:
+        return None
+    por_color = {str(o.get("color", "")).strip().lower(): o for o in opciones}
+    elegida = next((por_color[c.strip().lower()] for c in colores or [] if c.strip().lower() in por_color), opciones[0])
+    return f"{base_url.rstrip('/')}{elegida['src']}"
 
 
 def _fila_fija(alto, contenido, padding_top=0):
@@ -46,6 +70,13 @@ def _tarjeta_producto(producto, base_url):
     texto_colores = html.escape(", ".join(colores)) if colores else "&nbsp;"
     link = f"{base_url.rstrip('/')}/?{urlencode({'producto': slug(producto.get('nombre', ''))})}"
 
+    src = imagen_producto(producto.get("nombre", ""), colores, base_url)
+    fila_imagen = _fila_fija(
+        _ALTO_IMAGEN,
+        f'<a href="{link}"><img src="{html.escape(src, quote=True)}" alt="{nombre}" width="200" height="{_ALTO_IMAGEN - 10}" '
+        f'style="display:block; margin:0 auto; width:100%; max-width:200px; height:{_ALTO_IMAGEN - 10}px; '
+        f'object-fit:contain; border:0;"></a>',
+    ) if src else ""
     fila_nombre = _fila_fija(
         _ALTO_NOMBRE,
         f'<p style="margin:0; font-family:{_FUENTE}; font-size:15px; font-weight:800; color:{_BLANCO};">{nombre}</p>',
@@ -74,6 +105,7 @@ def _tarjeta_producto(producto, base_url):
          style="background:{_PANEL}; border:1px solid #3a3a3a; border-radius:6px;">
     <tr><td style="padding:16px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+        {fila_imagen}
         {fila_nombre}
         {fila_colores}
         {fila_usd}

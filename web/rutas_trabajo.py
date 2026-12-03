@@ -9,7 +9,7 @@ from html import escape
 from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
-from web import cuentas, email_util, laburantes, trabajo_categorias, trabajo_formulario
+from web import cuentas, email_util, laburantes, mail_simple, trabajo_categorias, trabajo_formulario
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -158,7 +158,7 @@ async def reportar(tarjeta_id: str, request: Request):
     try:
         email_util.enviar_email(
             _AVISO_EMAIL, "Reporte de una tarjeta de la bolsa de trabajo",
-            f"<p>Tarjeta <b>{escape(tarjeta_id)}</b> reportada.</p><p>{escape(motivo.strip())}</p>")
+            mail_simple.html_mensaje("Moderación", "Reporte de una tarjeta", cuerpo_html=mail_simple.parrafo("Tarjeta <b>" + escape(tarjeta_id) + "</b> reportada:") + mail_simple.parrafo(escape(motivo.strip())), boton=("https://thetechroomarg.com/admin/trabajo", "Abrir moderación"), motivo="se reportó una publicación", con_sticker=False))
     except Exception:
         log.exception("No se pudo avisar del reporte de la tarjeta %s", tarjeta_id)
     return {"ok": True}
