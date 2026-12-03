@@ -90,14 +90,16 @@ def test_admin_envia_mail_rich_text_personalizado_y_seguro(monkeypatch):
     assert respuesta.status_code == 200
     cuerpo_ana = next(cuerpo for email, _asunto, cuerpo in enviados if email == "ana@x.com")
     cuerpo_bruno = next(cuerpo for email, _asunto, cuerpo in enviados if email == "bruno@x.com")
-    assert cuerpo_ana.startswith("<p>Hola Ana,</p>")
-    assert cuerpo_bruno.startswith("<p>Hola Bruno,</p>")
+    assert cuerpo_ana.startswith("<!doctype html>")
+    assert "Hola, Ana." in cuerpo_ana
+    assert "Hola, Bruno." in cuerpo_bruno
+    assert "Hola, Bruno." not in cuerpo_ana
     assert "<strong>Oferta especial</strong>" in cuerpo_ana
-    assert "<p>Texto en otro párrafo</p>" in cuerpo_ana
+    assert "Texto en otro párrafo</p>" in cuerpo_ana
     assert "<ul><li>Un beneficio</li></ul>" in cuerpo_ana
     assert "<script" not in cuerpo_ana
     assert "alert('no')" not in cuerpo_ana
-    assert cuerpo_ana.endswith("<p>Saludos,<br>Vlad.</p>")
+    assert "Saludos, Vlad." in cuerpo_ana
 
 
 def test_admin_elimina_varias_cuentas_seleccionadas(monkeypatch):

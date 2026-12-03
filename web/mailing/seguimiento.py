@@ -3,6 +3,10 @@ import os
 from datetime import datetime, timedelta, timezone
 
 from web import email_util, entregas
+from web.mail_simple import html_mensaje, parrafo
+
+# Ficha de The Tech Room Arg en Google Maps: ahí dejan la reseña.
+URL_RESENIA_GOOGLE = "https://maps.app.goo.gl/crMrcybmq8RqQNBq9"
 
 DIAS_HASTA_SEGUIMIENTO = 7
 # Pasado este plazo ya no se manda: evita mailear pedidos viejos (ej. la
@@ -37,11 +41,18 @@ def _descripcion_pedido(pedido):
 
 
 def _html_seguimiento(nombre, producto):
-    return (
-        f"<p>Hola {html.escape(nombre)},</p>"
-        f"<p>Hace una semana te entregué {html.escape(producto)}. "
-        "¿Qué te pareció todo? Respondé este mail y contame, me sirve mucho tu opinión.</p>"
-        "<p>Saludos,<br>The Tech Room Arg</p>"
+    nombre = (nombre or "").strip()
+    return html_mensaje(
+        "Tu opinión", "¿Qué te pareció tu compra?",
+        saludo=f"Hola, {html.escape(nombre)}." if nombre else "Hola.",
+        cuerpo_html=parrafo(
+            f"Hace una semana te entregué {html.escape(producto)}. Si te gustó la atención y el producto, "
+            "me ayudás un montón dejando tu reseña en Google: te lleva un minuto y es lo que más "
+            "me sirve para que más gente confíe en mí."),
+        boton=(URL_RESENIA_GOOGLE, "Dejar mi reseña"),
+        cierre="Si algo no estuvo bien, respondé este mail y lo resuelvo.",
+        motivo="hace una semana te entregué una compra",
+        preheader="Contame qué te pareció tu compra, en un minuto",
     )
 
 

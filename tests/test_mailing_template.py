@@ -103,10 +103,17 @@ def test_template_hibrido_incluye_hero_alt_precio_cta_y_baja():
 
 
 def test_template_sin_hero_sigue_siendo_valido():
-    producto = _producto(nombre="IPHONE 16 128GB", usd=800)
+    producto = _producto(nombre="PRODUCTO SIN FOTO EN EL BANCO", usd=800)
     html = template.armar_html([producto])
     assert "<img" not in html
     assert producto["nombre"] in html
+
+
+def test_card_de_producto_usa_la_imagen_del_banco():
+    producto = _producto(nombre="IPHONE 15 128GB", usd=800)
+    producto["colores"] = ["Blue"]
+    html = template.armar_html([producto], base_url="https://thetechroomarg.com")
+    assert 'src="https://thetechroomarg.com/catalog-images/c68f4c3470cc7c39.webp"' in html
 
 
 def test_template_acepta_data_uri_de_imagen_para_preview_local():

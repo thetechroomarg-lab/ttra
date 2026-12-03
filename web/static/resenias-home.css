@@ -1,0 +1,22 @@
+/* Carrusel de reseñas reales de Google (home, Classic). Muestra 3 cards a la vez
+   (2 en tablet, 1 en celular) y avanza solo. Usa los tokens de la pizarra. */
+html[data-modo="classic"] .ttra-resenias { padding: 0 var(--ed-gutter) 50px; position: relative; z-index: 2; background: var(--rc-bg); }
+html[data-modo="classic"] .ttra-resenias[hidden] { display: none; }
+html[data-modo="classic"] .ttra-resenias .ttra-section-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+html[data-modo="classic"] .ttra-resenias-meta { color: var(--pz-dim, #a8a8a8); font: 700 14px/1 var(--pz-font, sans-serif); letter-spacing: .06em; text-transform: uppercase; text-decoration: none; }
+html[data-modo="classic"] .ttra-resenias-meta:hover { color: var(--pz-amber, #ffb81c); }
+html[data-modo="classic"] .ttra-resenias-ventana { overflow: hidden; }
+html[data-modo="classic"] .ttra-resenias-pista { --por-vista: 3; --sep: 12px; display: flex; gap: var(--sep); transition: transform .7s var(--ed-ease, ease); will-change: transform; }
+html[data-modo="classic"] .ttra-resena {
+  flex: 0 0 calc((100% - (var(--por-vista) - 1) * var(--sep)) / var(--por-vista));
+  box-sizing: border-box; min-height: 210px; padding: 20px 22px;
+  display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+  background: var(--pz-board, #262626); color: var(--pz-plate, #fff);
+}
+html[data-modo="classic"] .ttra-resena-estrellas { color: var(--pz-amber, #ffb81c); font-size: 20px; letter-spacing: 3px; }
+html[data-modo="classic"] .ttra-resena-texto { margin: 0; font: 600 18px/1.35 var(--pz-font, sans-serif); display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+html[data-modo="classic"] .ttra-resena-pie { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; color: var(--pz-dim, #a8a8a8); font: 700 14px/1.2 var(--pz-font, sans-serif); letter-spacing: .05em; text-transform: uppercase; }
+html[data-modo="classic"] .ttra-resena-autor { color: var(--pz-plate, #fff); }
+@media (max-width: 900px) { html[data-modo="classic"] .ttra-resenias-pista { --por-vista: 2; } }
+@media (max-width: 600px) { html[data-modo="classic"] .ttra-resenias { padding-inline: 12px; } html[data-modo="classic"] .ttra-resenias-pista { --por-vista: 1; } }
+@media (prefers-reduced-motion: reduce) { html[data-modo="classic"] .ttra-resenias-pista { transition: none; } }

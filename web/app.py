@@ -33,6 +33,7 @@ from web import listado_whatsapp, cadetes, canjes, paginas_canjes, pagos_entrega
 from web.login_rate_limit import LoginAttemptStore
 from web.ui_helpers import _clientes_admin_activo, admin_session_version
 from web.email_util import EnvioEmailError, enviar_email
+from web import mail_simple, resenias
 from web.mailing import assets as mailing_assets, campanias, destinatarios, envio as mailing_envio, servicio as mailing_servicio, template as mailing_template
 from web.productos import resolver_proveedor
 from web.supabase_client import get_client
@@ -1079,7 +1080,13 @@ def _primer_nombre_cliente(cliente):
 def _html_mailing_para_cliente(mensaje_html: str, cliente):
     primer_nombre = html.escape(_primer_nombre_cliente(cliente))
     contenido = mensaje_html.replace("{primer nombre}", primer_nombre)
-    return f"<p>Hola {primer_nombre},</p>{contenido}<p>Saludos,<br>Vlad.</p>"
+    contenido = contenido.replace("<p>", f'<p style="margin:0 0 14px;font:400 16px/1.6 Geist,Helvetica,Arial,sans-serif;color:#a8a8a8">')
+    return mail_simple.html_mensaje(
+        "Novedades", "Novedades de The Tech Room Arg", saludo=f"Hola, {primer_nombre}.",
+        cuerpo_html=f'<div style="font:400 16px/1.6 Geist,Helvetica,Arial,sans-serif;color:#a8a8a8">{contenido}</div>',
+        cierre="Saludos, Vlad.", motivo="sos cliente de The Tech Room Arg",
+        preheader="Novedades de The Tech Room Arg",
+    )
 
 
 _LOGIN_MAX_INTENTOS = 8
@@ -1327,10 +1334,15 @@ def admin_clientes_resetear_password(cliente_id: str, request: Request):
         enviar_email(
             resultado["email"],
             "Tu nueva contraseña — The Tech Room Arg",
-            f"<p>Se generó una nueva contraseña para tu cuenta:</p>"
-            f"<p style='font-size:18px;font-weight:bold'>{html.escape(resultado['password'])}</p>"
-            f"<p>Usala para ingresar en thetechroomarg.com y, si querés, cambiala después "
-            f"desde tu cuenta.</p>",
+            mail_simple.html_mensaje(
+                "Cuenta", "Tu nueva contraseña",
+                cuerpo_html=mail_simple.parrafo("Se generó una nueva contraseña para tu cuenta:")
+                + f'<p style="margin:0 0 14px;font:700 24px/1.2 \'Geist Mono\',Menlo,Consolas,monospace;'
+                  f'letter-spacing:1px;color:#ffffff;word-break:break-all">{html.escape(resultado["password"])}</p>'
+                + mail_simple.parrafo("Usala para ingresar y, si querés, cambiala después desde tu cuenta."),
+                boton=("https://thetechroomarg.com/login.html", "Entrar a mi cuenta"),
+                motivo="se generó una nueva contraseña para tu cuenta",
+            ),
         )
     except EnvioEmailError:
         return JSONResponse(
@@ -1744,34 +1756,43 @@ def admin_clientes_mailing_oferta(cliente_id: str, entrada: MailingOfertaIn, req
     bloques_producto = []
     for nombre, precios in productos_oferta_detalle:
         link_producto = _public_producto_mailing_url(request, nombre, codigo)
+        lineas = "".join(
+            f'<p style="margin:2px 0 0;font:400 14px/1.5 Geist,Helvetica,Arial,sans-serif;color:#a8a8a8">{texto}</p>'
+            for texto in (
+                f"USD billete: U$D {precios['usd_promo']}",
+                f"Dólar banco USA: U$D {precios['banco_usa_promo']}",
+                f"USDT: U$D {precios['usdt_promo']}",
+                f"Pesos contado: $ {_formatear_entero_ar(precios['pesos_promo'])}",
+                f"Transferencia en pesos: $ {_formatear_entero_ar(precios['transferencia_promo'])}",
+            )
+        )
         bloques_producto.append(
-            "<li>"
-            f"<strong>{html.escape(nombre)}</strong><br>"
-            f"Promo especial: U$D {_DESCUENTO_MAILING_USD} de descuento.<br>"
-            f"USD billete: U$D {precios['usd_promo']}<br>"
-            f"Dólar banco USA: U$D {precios['banco_usa_promo']}<br>"
-            f"USDT: U$D {precios['usdt_promo']}<br>"
-            f"Pesos contado: $ {_formatear_entero_ar(precios['pesos_promo'])}<br>"
-            f"Transferencia en pesos: $ {_formatear_entero_ar(precios['transferencia_promo'])}<br>"
-            f'<a href="{html.escape(link_producto)}" '
-            "style=\"display:inline-block;margin-top:8px;padding:10px 14px;background:#c8102e;"
-            "color:#fff;text-decoration:none;border-radius:8px;font-weight:700\">"
-            "Abrir este producto en el carrito con mi descuento"
-            "</a>"
-            "</li>"
+            '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" '
+            'style="border-collapse:collapse;margin:0 0 14px;background:#262626;border:1px solid #3a3a3a">'
+            '<tr><td style="padding:18px 20px">'
+            f'<p style="margin:0;font:800 17px/1.3 Geist,Helvetica,Arial,sans-serif;color:#ffffff">{html.escape(nombre)}</p>'
+            f'<p style="margin:6px 0 8px;font:700 14px/1.4 Geist,Helvetica,Arial,sans-serif;color:#ff6b5e">'
+            f'Promo especial: U$D {_DESCUENTO_MAILING_USD} de descuento</p>'
+            f'{lineas}'
+            f'<p style="margin:14px 0 0"><a href="{html.escape(link_producto)}" style="display:inline-block;'
+            'padding:11px 16px;background:#ff6b5e;color:#101010;text-decoration:none;font:800 14px/1 '
+            'Geist,Helvetica,Arial,sans-serif">Abrir con mi descuento &#8599;</a></p>'
+            '</td></tr></table>'
         )
 
-    items_html = "".join(bloques_producto)
-    html_mail = (
-        f"<p>Hola {html.escape(nombre_cliente)},</p>"
-        f"<p>Estuve viendo que miraste estos productos en The Tech Room Arg y te ofrezco "
-        f"un descuento de U$D {_DESCUENTO_MAILING_USD} por producto si avanzás hoy:</p>"
-        f"<ul>{items_html}</ul>"
-        f"<p>Tu código de descuento es: <strong>{html.escape(codigo)}</strong></p>"
-        f"<p>Podés cargarlo directamente en el checkout del carrito y se van a descontar "
-        f"U$D {_DESCUENTO_MAILING_USD} por cada producto incluido en este mail.</p>"
-        f"<p>Si te interesa alguno, respondé este mail y te armo la propuesta.</p>"
-        f"<p>Saludos,<br>The Tech Room Arg</p>"
+    html_mail = mail_simple.html_mensaje(
+        "Descuento", "Lo que viste tiene descuento",
+        saludo=f"Hola, {html.escape(nombre_cliente)}.",
+        cuerpo_html=mail_simple.parrafo(
+            f"Estuve viendo que miraste estos productos en The Tech Room Arg y te ofrezco un descuento de "
+            f"U$D {_DESCUENTO_MAILING_USD} por producto si avanzás hoy."),
+        bloques_extra=mail_simple.bloque_html("".join(bloques_producto) + mail_simple.parrafo(
+            f"Tu código de descuento es <strong style=\"color:#ffffff\">{html.escape(codigo)}</strong>. "
+            f"Cargalo en el checkout del carrito y se descuentan U$D {_DESCUENTO_MAILING_USD} por cada "
+            "producto incluido en este mail.")),
+        cierre="Si te interesa alguno, respondé este mail y te armo la propuesta.",
+        motivo="miraste productos en la web",
+        preheader=f"U$D {_DESCUENTO_MAILING_USD} de descuento por producto, solo si avanzás hoy",
     )
     try:
         enviar_email(
@@ -7880,5 +7901,12 @@ from web.rutas_trabajo import router as trabajo_router
 app.include_router(trabajo_router)
 from web.rutas_avisos import router as avisos_router
 app.include_router(avisos_router)
+
+@app.get("/api/resenias")
+def api_resenias():
+    datos = resenias.publicas(PRODUCTOS_PATH.with_name("resenias-google.json"),
+                              os.environ.get("GOOGLE_PLACES_API_KEY"))
+    return JSONResponse(datos, headers={"Cache-Control": "public, max-age=600"})
+
 
 app.mount("/", PublicStaticFiles(directory=str(BASE / "static"), html=False), name="static")
