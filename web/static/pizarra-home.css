@@ -94,7 +94,7 @@ html[data-modo="classic"] :is(#ttra-collection-title, #ttra-garantias-title, .tt
 
 /* ---- Categorías: filas del tablero, foto chica, conteo en paleta ---- */
 /* The scroll hand-off between sections blurred and scaled them; boards stay crisp. */
-html[data-modo="classic"] :is(.ttra-collection, .ttra-garantias) { transform: none; filter: none; }
+html[data-modo="classic"] :is(.ttra-collection, .ttra-garantias, .ttra-resenias) { transform: none; filter: none; }
 html[data-modo="classic"] .ttra-collection { padding-inline: 12px; }
 html[data-modo="classic"] .ttra-collection-grid {
   grid-template-columns: 1fr; gap: 2px;
