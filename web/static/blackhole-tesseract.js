@@ -8,6 +8,8 @@
   const FOTOS = 72;        // cuántas fotos viven a la vez en el espacio
   const LAT_CORTE = 1.5;     // cuánto se corre de costado (izquierda/derecha/arriba/abajo) mientras se adelanta
   const DZ_CORTE = 4;        // cuánto se adelanta el sujeto recortado hacia la cámara
+  const PULSOS = 150;        // bolas de energía que corren por las aristas (flujo de información)
+  const VEL_PULSO = [6, 13]; // celdas por segundo: van a toda velocidad
   const ANCHO_TEX = 512;   // las fotos se bajan a este ancho antes de subirlas a la GPU
 
   // ---- matemática mínima (matrices column-major) ----
@@ -87,6 +89,29 @@ void main() {
   float g = exp(-d * d * 5.0) * (1.0 - smoothstep(0.7, 1.0, d));
   gl_FragColor = vec4(uTinte * g * exp(-vD / 34.0), 1.0);
 }`;
+  // Pulsos de energía: puntos con estela corta, el brillo (k) también define el tamaño.
+  const VERT_PULSOS = `attribute vec3 a;
+attribute float k;
+uniform mat4 uVP;
+uniform vec3 uCam;
+uniform float uEscala;
+varying float vD;
+varying float vK;
+void main() {
+  vD = distance(a, uCam);
+  vK = k;
+  gl_PointSize = clamp(240.0 * uEscala * (0.4 + 0.6 * k) / max(vD, 1.0), 2.0, 22.0);
+  gl_Position = uVP * vec4(a, 1.0);
+}`;
+  const FRAG_PULSOS = `precision mediump float;
+uniform vec3 uTinte;
+varying float vD;
+varying float vK;
+void main() {
+  float d = length(gl_PointCoord - 0.5) * 2.0;
+  float g = exp(-d * d * 4.5) * (1.0 - smoothstep(0.75, 1.0, d));
+  gl_FragColor = vec4(uTinte * g * vK * exp(-vD / 70.0), 1.0);
+}`;
   const VERT_FOTO = `attribute vec3 a;
 attribute vec2 b;
 uniform mat4 uVP;
@@ -143,6 +168,7 @@ void main() {
         const sh = gl.createShader(tipo);
         gl.shaderSource(sh, fuente);
         gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) console.warn('tesseract shader:', gl.getShaderInfoLog(sh));
         gl.attachShader(p, sh);
       }
       gl.linkProgram(p);
@@ -152,6 +178,8 @@ void main() {
     const pFoto = programa(VERT_FOTO, FRAG_FOTO);
     const pNodos = programa(VERT_NODOS, FRAG_NODOS);
     const pCorte = programa(VERT_CORTE, FRAG_CORTE);
+    const pPulsos = programa(VERT_PULSOS, FRAG_PULSOS);
+    const locPulsos = { a: gl.getAttribLocation(pPulsos, 'a'), k: gl.getAttribLocation(pPulsos, 'k'), vp: gl.getUniformLocation(pPulsos, 'uVP'), cam: gl.getUniformLocation(pPulsos, 'uCam'), escala: gl.getUniformLocation(pPulsos, 'uEscala'), tinte: gl.getUniformLocation(pPulsos, 'uTinte') };
     const loc = {
       lineas: { a: gl.getAttribLocation(pLineas, 'a'), o: gl.getAttribLocation(pLineas, 'o'), s: gl.getAttribLocation(pLineas, 's'), ancho: gl.getUniformLocation(pLineas, 'uAncho'), vp: gl.getUniformLocation(pLineas, 'uVP'), cam: gl.getUniformLocation(pLineas, 'uCam'), tinte: gl.getUniformLocation(pLineas, 'uTinte'), gan: gl.getUniformLocation(pLineas, 'uGanancia') },
       corte: { a: gl.getAttribLocation(pCorte, 'a'), b: gl.getAttribLocation(pCorte, 'b'), vp: gl.getUniformLocation(pCorte, 'uVP'), cam: gl.getUniformLocation(pCorte, 'uCam'), off: gl.getUniformLocation(pCorte, 'uOff'), tex: gl.getUniformLocation(pCorte, 'uTex'), blur: gl.getUniformLocation(pCorte, 'uBlur'), nit: gl.getUniformLocation(pCorte, 'uNit'), alfa: gl.getUniformLocation(pCorte, 'uAlfa') },
@@ -361,6 +389,63 @@ void main() {
       gl.viewport(0, 0, w, h);
     }
 
+    // ---- Pulsos: cada bola recorre una arista del entramado y en cada nodo sigue por otra (sin volver atrás). ----
+    // Se reciclan cerca de la cámara para que siempre haya flujo a la vista, aunque el viaje cruce todo el espacio.
+    const ESTELA = [0, 0.16, 0.34, 0.55];     // distancia detrás de la cabeza, en celdas
+    const BRILLO = [1, 0.5, 0.26, 0.12];
+    const reducidoMov = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const pulsos = [];
+    const bufPulsos = gl.createBuffer();
+    const datosPulsos = new Float32Array(PULSOS * ESTELA.length * 4);
+    const entre = (a, b) => a + Math.random() * (b - a);
+    function elegirRumbo(pu) {
+      const opciones = [];
+      for (let ax = 0; ax < 3; ax++) for (const sg of [-1, 1]) {
+        if (pu.ax === ax && pu.sg === -sg) continue;   // nunca vuelve por donde vino
+        const destino = pu.idx[ax] + sg;
+        if (destino < n0 || destino > n1) continue;
+        opciones.push([ax, sg]);
+      }
+      const [ax, sg] = opciones[Math.floor(Math.random() * opciones.length)] || [0, pu.idx[0] < 0 ? 1 : -1];
+      pu.antAx = pu.ax; pu.antSg = pu.sg;
+      pu.ax = ax; pu.sg = sg;
+    }
+    function reubicar(pu, centro) {
+      const base = (v) => Math.max(n0, Math.min(n1, Math.round(v / S + 0.5)));
+      pu.idx = [base(centro[0]) + Math.round(entre(-3, 3)), base(centro[1]) + Math.round(entre(-3, 3)), base(centro[2]) + Math.round(entre(-3, 3))]
+        .map((v) => Math.max(n0, Math.min(n1, v)));
+      pu.ax = 0; pu.sg = 1; pu.antAx = -1; pu.antSg = 0;
+      elegirRumbo(pu);
+      pu.p = Math.random();
+      pu.v = entre(VEL_PULSO[0], VEL_PULSO[1]);
+    }
+    for (let i = 0; i < PULSOS; i++) { const pu = {}; reubicar(pu, [0, 0, 0]); pulsos.push(pu); }
+    const nodoMundo = (idx, ax, desp) => {
+      const q = [(idx[0] - 0.5) * S, (idx[1] - 0.5) * S, (idx[2] - 0.5) * S];
+      q[ax] += desp;
+      return q;
+    };
+    function actualizarPulsos(dt, centro) {
+      let n = 0;
+      for (const pu of pulsos) {
+        pu.p += pu.v * dt * (reducidoMov ? 0.4 : 1);
+        while (pu.p >= 1) { pu.idx[pu.ax] += pu.sg; pu.p -= 1; elegirRumbo(pu); }
+        if (Math.hypot(pu.idx[0] * S - centro[0], pu.idx[1] * S - centro[1], pu.idx[2] * S - centro[2]) > 48) reubicar(pu, centro);
+        for (let t = 0; t < ESTELA.length; t++) {
+          const atras = ESTELA[t];
+          let pos;
+          if (atras <= pu.p) pos = nodoMundo(pu.idx, pu.ax, pu.sg * (pu.p - atras) * S);
+          else if (pu.antAx >= 0) {
+            // La estela dobra la esquina: sigue por la arista anterior, hacia atrás desde el nodo de salida.
+            pos = nodoMundo(pu.idx, pu.antAx, -pu.antSg * (atras - pu.p) * S);
+          } else pos = nodoMundo(pu.idx, pu.ax, 0);
+          datosPulsos[n++] = pos[0]; datosPulsos[n++] = pos[1]; datosPulsos[n++] = pos[2]; datosPulsos[n++] = BRILLO[t];
+        }
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, bufPulsos);
+      gl.bufferData(gl.ARRAY_BUFFER, datosPulsos, gl.DYNAMIC_DRAW);
+    }
+
     let previo = 0;
     let parar = false;
     function frame(ahora) {
@@ -537,6 +622,20 @@ void main() {
       gl.bindBuffer(gl.ARRAY_BUFFER, bufNodos);
       gl.vertexAttribPointer(loc.nodos.a, 3, gl.FLOAT, false, 0, 0);
       gl.drawArrays(gl.POINTS, 0, nNodos);
+
+      // Pulsos de energía: sutiles, azul-blanco para distinguirse del ámbar de las aristas.
+      actualizarPulsos(dt, cam.pos);
+      gl.useProgram(pPulsos);
+      gl.uniformMatrix4fv(locPulsos.vp, false, vp);
+      gl.uniform3fv(locPulsos.cam, cam.pos);
+      gl.uniform1f(locPulsos.escala, canvas.height / 900);
+      gl.uniform3f(locPulsos.tinte, 0.55, 0.85, 1.0);
+      gl.enableVertexAttribArray(locPulsos.a);
+      gl.enableVertexAttribArray(locPulsos.k);
+      gl.vertexAttribPointer(locPulsos.a, 3, gl.FLOAT, false, 16, 0);
+      gl.vertexAttribPointer(locPulsos.k, 1, gl.FLOAT, false, 16, 12);
+      gl.drawArrays(gl.POINTS, 0, PULSOS * ESTELA.length);
+      gl.disableVertexAttribArray(locPulsos.k);
     }
     requestAnimationFrame(frame);
     return { detener() { parar = true; canvas.remove(); } };
