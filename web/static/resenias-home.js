@@ -62,9 +62,9 @@
       var meta = document.getElementById('ttra-resenias-meta');
       if (meta && datos.puntaje) {
         meta.textContent = datos.puntaje.toFixed(1).replace('.', ',') + ' ★ en Google' + (datos.total ? ' · ' + datos.total + ' reseñas' : '');
-        meta.href = datos.url || meta.href;
       }
-      seccion.hidden = false;
+      pista.parentElement.hidden = false;
+      if (meta && datos.puntaje) meta.hidden = false;
       mover(); iniciar();
       seccion.addEventListener('mouseenter', function () { pausado = true; });
       seccion.addEventListener('mouseleave', function () { pausado = false; });
