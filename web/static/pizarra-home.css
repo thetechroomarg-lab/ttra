@@ -165,7 +165,7 @@ html[data-modo="classic"] .ttra-collection-grid .ttra-category-brands:focus-visi
   html[data-modo="classic"] .ttra-collection-grid .ttra-category-brands:hover { background: #f7f6f0; }
 }
 @media (min-width: 701px) {
-  html[data-modo="classic"] .ttra-collection-grid .ttra-category-brands { grid-column: 1 / -1; }
+  /* Ya no ocupa toda la fila: comparte la última con Merchandising (4 filas de 2 columnas). */
   html[data-modo="classic"] .ttra-collection-grid .ttra-brands-lista { font-size: 17px; }
 }
 /* LISTADO WHATSAPP: fila solo para mayoristas, esmalte como la búsqueda por marca. */

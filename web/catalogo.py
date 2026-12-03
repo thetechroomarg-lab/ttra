@@ -9,6 +9,7 @@ SECCIONES = [
     "Notebooks y Macbooks",
     "Gaming",
     "Electro",
+    "Merchandising",
 ]
 
 _CELULARES_CATEGORIAS = {
@@ -102,6 +103,9 @@ _ACCESORIO_DE_EQUIPO = re.compile(r"(?i)\bmochila\b|\bpencil\b|magic\s+keyboard|
 
 def _seccion_de(producto):
     nombre = producto.get("nombre", "")
+    # Merchandising propio (web/merchandising.py): sección aparte, sin pasar por las reglas de nombre.
+    if producto.get("categoria") == "Merchandising":
+        return "Merchandising"
     # Categoría "Electro" explícita (pestañas Hogar y Deco / Cafeteras del proveedor):
     # va a Electro sin mirar el nombre.
     if producto.get("categoria") == "Electro":
@@ -193,6 +197,8 @@ _MARCA_POR_CATEGORIA = {
 
 def marca_de(producto):
     categoria = producto.get("categoria", "")
+    if categoria == "Merchandising":
+        return "Otras marcas"
     nombre = producto.get("nombre", "")
     # El pipeline manda todo reloj a "Apple - Watch" (Xiaomi, Haylou, ...):
     # ahí solo es Apple si el nombre lo dice.

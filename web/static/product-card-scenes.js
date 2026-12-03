@@ -260,7 +260,45 @@ export function createProductCardScenes(entries) {
     return {model:p,radius:1.35,halfHeight:1.45,yaw:-.55,tilt:.06,
       animate(time){p.rotation.set(this.tilt,this.yaw+time*.34,0);blades.rotation.y=time*9;}};
   }
-  const makers={phone,tablet,laptop,controller,blender,headphones,magnifier};
+  // Remera negra: silueta extruida con volumen suave, cuello acanalado y el logo en el pecho.
+  function tshirt(entry) {
+    const p=new T.Group();
+    const s=new T.Shape();
+    s.moveTo(-.30,.86);
+    s.lineTo(-.66,.78);s.lineTo(-1.12,.34);s.lineTo(-.93,.08);s.lineTo(-.68,.26);
+    s.lineTo(-.68,-.92);s.lineTo(.68,-.92);s.lineTo(.68,.26);
+    s.lineTo(.93,.08);s.lineTo(1.12,.34);s.lineTo(.66,.78);s.lineTo(.30,.86);
+    s.quadraticCurveTo(.0,.50,-.30,.86);
+    const geo=own(new T.ExtrudeGeometry(s,{depth:.10,bevelEnabled:true,bevelThickness:.07,bevelSize:.05,bevelSegments:4,curveSegments:24}));
+    geo.translate(0,0,-.05);
+    const pos=geo.attributes.position;
+    for(let i=0;i<pos.count;i++){ // panza leve: el centro se infla, los bordes no
+      const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+      const k=Math.max(0,1-(x*x/1.2+Math.pow(y+.05,2)/1.7));
+      pos.setZ(i,z+Math.sign(z)*.09*k);
+    }
+    geo.computeVertexNormals();
+    const cloth=own(new T.MeshPhysicalMaterial({color:0x0c0c0e,roughness:.92,metalness:0,sheen:1,sheenRoughness:.6,sheenColor:new T.Color(0x3a3a40)}));
+    mesh(p,geo,cloth);
+    // Cuello: cinta acanalada siguiendo el escote.
+    const neck=new T.QuadraticBezierCurve3(new T.Vector3(-.30,.86,.08),new T.Vector3(0,.50,.14),new T.Vector3(.30,.86,.08));
+    mesh(p,own(new T.TubeGeometry(neck,24,.035,8,false)),cloth);
+    const neckBack=new T.QuadraticBezierCurve3(new T.Vector3(-.30,.86,-.08),new T.Vector3(0,.50,-.14),new T.Vector3(.30,.86,-.08));
+    mesh(p,own(new T.TubeGeometry(neckBack,24,.035,8,false)),cloth);
+    // Logo THE TECH ROOM ARG. en el pecho (estampa blanca sobre negro).
+    const logo=texture((c,w,h)=>{
+      c.clearRect(0,0,w,h);c.fillStyle='#f4f4f0';c.textAlign='center';c.textBaseline='middle';
+      c.font='900 '+Math.round(h*.2)+'px Arial, Helvetica, sans-serif';
+      ['THE','TECH','ROOM'].forEach((t,i)=>c.fillText(t,w/2,h*(.18+i*.2)));
+      c.fillText('ARG',w/2-h*.03,h*.78);c.fillStyle='#ff6b5e';c.fillText('.',w/2+h*.27,h*.78);
+    });
+    const print=own(new T.MeshStandardMaterial({map:logo,transparent:true,roughness:.8,metalness:0,depthWrite:false}));
+    const plano=own(new T.PlaneGeometry(.52,.52));
+    mesh(p,plano,print,0,.18,.22);
+    p.position.y=.02;p.scale.setScalar(.98);
+    return {model:p,radius:1.38,halfHeight:1.12,yaw:-.45,tilt:.02};
+  }
+  const makers={phone,tablet,laptop,controller,blender,headphones,magnifier,tshirt};
   // Neutral studio reflections keep dark finishes legible through the full turn.
   const studio=new T.Scene();studio.background=new T.Color(0x646970);
   const studioMaterial=new T.MeshBasicMaterial({color:0xffffff});const studioGeometry=new T.PlaneGeometry(4,7);

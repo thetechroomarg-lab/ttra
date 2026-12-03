@@ -13,7 +13,7 @@ def stock_aislado(tmp_path, monkeypatch):
 
 
 def test_stock_inicial_es_75_l_y_15_xl():
-    assert remeras.leer_stock() == {"S": 0, "M": 0, "L": 75, "XL": 15}
+    assert remeras.leer_stock() == {"S": 0, "M": 0, "L": 75, "XL": 15, "XXL": 0}
 
 
 def test_descontar_y_fijar_stock():

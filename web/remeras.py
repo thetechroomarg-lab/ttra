@@ -16,8 +16,10 @@ import threading
 from decimal import Decimal
 from pathlib import Path
 
-TALLES = ("S", "M", "L", "XL")
-STOCK_INICIAL = {"S": 0, "M": 0, "L": 75, "XL": 15}
+TALLES = ("S", "M", "L", "XL")             # talles que se regalan
+TALLES_STOCK = TALLES + ("XXL",)          # talles con stock (la remera de la tienda llega hasta XXL)
+STOCK_INICIAL = {"S": 0, "M": 0, "L": 75, "XL": 15, "XXL": 0}
+NOMBRE_VENTA = "Remera The Tech Room Arg 100% Algodón Peinado"  # la remera que se vende (merchandising)
 GANANCIA_LIMPIA_MINIMA_USD = Decimal("60")
 COSTO_ENTREGA_USD = Decimal("15")
 NOMBRE_BASE = "Remera The Tech Room Arg"
@@ -48,6 +50,15 @@ def talles_del_detalle(detalle):
     return [t for t in (talle_de_item(i) for i in detalle or []) if t]
 
 
+def talles_vendidos(detalle):
+    """Un talle por cada remera VENDIDA (merchandising) del detalle; el talle va en `color`."""
+    resultado = []
+    for item in detalle or []:
+        if (item or {}).get("nombre") == NOMBRE_VENTA and item.get("color") in TALLES_STOCK:
+            resultado += [item["color"]] * int(item.get("cantidad") or 0)
+    return resultado
+
+
 def item_regalo(talle):
     return {
         "nombre": nombre_item(talle), "color": None, "cantidad": 1,
@@ -61,7 +72,7 @@ def leer_stock():
         crudo = json.loads(ruta.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         crudo = {}
-    return {t: max(int(crudo.get(t, STOCK_INICIAL[t]) or 0), 0) for t in TALLES}
+    return {t: max(int(crudo.get(t, STOCK_INICIAL[t]) or 0), 0) for t in TALLES_STOCK}
 
 
 def _escribir(stock):
@@ -73,7 +84,7 @@ def _escribir(stock):
 
 
 def fijar_stock(talle, cantidad):
-    if talle not in TALLES or int(cantidad) < 0:
+    if talle not in TALLES_STOCK or int(cantidad) < 0:
         raise ValueError("Talle o cantidad inválidos.")
     with _TRABA:
         stock = leer_stock()
@@ -98,18 +109,18 @@ def descontar(talles):
 def reservadas(client):
     """Remeras ya pedidas cuyo recibo todavía no se envió."""
     filas = client.table("pedidos").select("*").is_("recibo_enviado_en", "null").execute().data or []
-    cuenta = {t: 0 for t in TALLES}
+    cuenta = {t: 0 for t in TALLES_STOCK}
     for fila in filas:
         if fila.get("borrado_en"):
             continue
-        for talle in talles_del_detalle(fila.get("detalle")):
+        for talle in talles_del_detalle(fila.get("detalle")) + talles_vendidos(fila.get("detalle")):
             cuenta[talle] += 1
     return cuenta
 
 
 def disponibles(client):
     stock, pedidas = leer_stock(), reservadas(client)
-    return {t: max(stock[t] - pedidas[t], 0) for t in TALLES}
+    return {t: max(stock[t] - pedidas[t], 0) for t in TALLES_STOCK}
 
 
 def ganancia_limpia(detalle, costos, descuento_usd=0):
@@ -117,7 +128,7 @@ def ganancia_limpia(detalle, costos, descuento_usd=0):
     margen = Decimal("0")
     for item in detalle or []:
         proveedor = item.get("proveedor")
-        if proveedor in ("envío", PROVEEDOR_REGALO) or talle_de_item(item):
+        if proveedor in ("envío", PROVEEDOR_REGALO, "merch") or talle_de_item(item):
             continue
         if proveedor == "stock propio" and item.get("nombre") not in costos:
             continue  # cargador promocional: precio fijo, no suma ganancia
@@ -140,6 +151,6 @@ def merece_remera(detalle, costos, descuento_usd=0):
 def oferta(client):
     """Talles con su disponibilidad, o None si no queda ninguno para regalar."""
     libres = disponibles(client)
-    if not any(libres.values()):
+    if not any(libres[t] for t in TALLES):
         return None
     return {"talles": [{"talle": t, "disponible": libres[t] > 0} for t in TALLES]}

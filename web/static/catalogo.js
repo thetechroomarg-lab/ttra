@@ -4,7 +4,7 @@ const MARCAS = [
 ];
 
 const SECCIONES = [
-  "Celulares", "Accesorios Celulares", "Tablets", "Notebooks y Macbooks", "Gaming", "Electro",
+  "Celulares", "Accesorios Celulares", "Tablets", "Notebooks y Macbooks", "Gaming", "Electro", "Merchandising",
 ];
 
 function pintarCarrousel() {
@@ -590,13 +590,15 @@ function tarjetaProducto(p, indice = 0) {
   // "Color único": todas las cards se agregan al carrito de la misma manera.
   const opciones = sinColores ? ["Color único"] : p.colores;
   const elegirColor = true;
-  const etiqueta = condicionProducto(p) === "usado" ? "variante" : "color";
+  const esTalle = p.variante === "Talle"; // remera: S a XXL; los talles sin stock se ven pero no se eligen
+  const sinStock = new Set(Array.isArray(p.sin_stock) ? p.sin_stock : []);
+  const etiqueta = esTalle ? "talle" : condicionProducto(p) === "usado" ? "variante" : "color";
   // Cada usado es su propia card (una sola variante): color y batería a la vista, sin selector.
   const usadoUnico = etiqueta === "variante" && !sinColores && opciones.length === 1;
-  const colores = usadoUnico ? `<p class="catalog-color-usado">${colorYBateriaHtml(opciones[0])}</p>` : `<label for="catalog-color-${indice}">${etiqueta === "variante" ? "Color y % de batería:" : "Colores disponibles:"}</label>
+  const colores = usadoUnico ? `<p class="catalog-color-usado">${colorYBateriaHtml(opciones[0])}</p>` : `<label for="catalog-color-${indice}">${etiqueta === "talle" ? "Talle:" : etiqueta === "variante" ? "Color y % de batería:" : "Colores disponibles:"}</label>
        <select id="catalog-color-${indice}" required>
-         <option value="" disabled selected hidden>Elegí una opción de color</option>
-         ${opciones.map((color) => `<option value="${escapeHtml(color).replaceAll('"', '&quot;')}">${escapeHtml(color)}</option>`).join('')}
+         <option value="" disabled selected hidden>${etiqueta === "talle" ? "Elegí un talle" : "Elegí una opción de color"}</option>
+         ${opciones.map((color) => `<option value="${escapeHtml(color).replaceAll('"', '&quot;')}"${sinStock.has(color) ? " disabled" : ""}>${escapeHtml(color)}${sinStock.has(color) ? " (sin stock)" : ""}</option>`).join('')}
        </select>`;
   return `
     <div class="card" data-product-index="${indice}">
@@ -613,7 +615,7 @@ function tarjetaProducto(p, indice = 0) {
         ${colores}
         <div class="catalog-product-links">${botonFotoHtml(p)}${botonEspecificacionesHtml(p)}${botonCompartirHtml()}${typeof TTRAComparar !== "undefined" ? TTRAComparar.buttonHtml() : ""}</div>
         <button class="btn-agregar" type="button" ${elegirColor && !usadoUnico ? 'disabled' : ''}>Agregar al carrito</button>
-        <p class="catalog-card-status" role="status">${elegirColor && !usadoUnico ? (etiqueta === 'variante' ? 'Elegí una variante para agregar.' : 'Elegí un color para agregar.') : ''}</p>
+        <p class="catalog-card-status" role="status">${elegirColor && !usadoUnico ? (etiqueta === 'talle' ? 'Elegí un talle para agregar.' : etiqueta === 'variante' ? 'Elegí una variante para agregar.' : 'Elegí un color para agregar.') : ''}</p>
       </div>
     </div>
   `;

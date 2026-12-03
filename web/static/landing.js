@@ -1839,7 +1839,7 @@ function descuentoMailingAplicado(carrito) {
   let transferencia = 0;
 
   carrito.forEach((it) => {
-    if (it.promo || (!conTope && !productosElegibles.has(it.nombre)) || !it.usd) return;
+    if (it.promo || it.merch || (!conTope && !productosElegibles.has(it.nombre)) || !it.usd) return;
     const descuentoUsdUnit = Math.min(Number(descuento.descuento_usd_por_item) || 0, Number(it.usd) || 0);
     if (descuentoUsdUnit <= 0) return;
     cantidad += it.cantidad;
@@ -1994,7 +1994,8 @@ function calcularDescuento(carrito) {
 
 function calcularDescuentoMinorista(carrito) {
   // El cargador de premio promocional no cuenta para el descuento por cantidad.
-  const productos = carrito.filter((it) => !it.promo);
+  // Tampoco cuenta el merchandising propio: no tiene descuento por cantidad.
+  const productos = carrito.filter((it) => !it.promo && !it.merch);
   const cantidadTotal = productos.reduce((n, it) => n + it.cantidad, 0);
   const porUnidad = descuentoPorUnidad(cantidadTotal);
   if (porUnidad === 0) return null;

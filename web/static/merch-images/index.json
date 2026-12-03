@@ -1,0 +1,55 @@
+{
+ "Pad para mouse The Tech Room Arg 20x20": [
+  {
+   "color": "Negro",
+   "src": "/merch-images/pad.webp",
+   "fija": true
+  }
+ ],
+ "Llavero The Tech Room Arg 3D": [
+  {
+   "color": "Verde",
+   "src": "/merch-images/llavero-verde.webp",
+   "fija": true
+  },
+  {
+   "color": "Azul",
+   "src": "/merch-images/llavero-azul.webp",
+   "fija": true
+  }
+ ],
+ "Abanico The Tech Room Arg": [
+  {
+   "color": "Negro",
+   "src": "/merch-images/abanico.webp",
+   "fija": true
+  }
+ ],
+ "Remera The Tech Room Arg 100% Algodón Peinado": [
+  {
+   "color": "S",
+   "src": "/merch-images/remera.webp",
+   "fija": true
+  },
+  {
+   "color": "M",
+   "src": "/merch-images/remera.webp",
+   "fija": true
+  },
+  {
+   "color": "L",
+   "src": "/merch-images/remera.webp",
+   "fija": true
+  },
+  {
+   "color": "XL",
+   "src": "/merch-images/remera.webp",
+   "fija": true
+  },
+  {
+   "color": "XXL",
+   "src": "/merch-images/remera.webp",
+   "fija": true
+  }
+ ]
+}

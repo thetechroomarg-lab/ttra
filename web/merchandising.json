@@ -1,0 +1,47 @@
+{
+  "_nota": "Merchandising propio. Vive aparte del catálogo: las actualizaciones de productos.json, costos y manifest no lo tocan. Precios en USD; pesos y transferencia se calculan con la cotización vigente.",
+  "productos": [
+    {
+      "id": "remera",
+      "nombre": "Remera The Tech Room Arg 100% Algodón Peinado",
+      "usd": 20,
+      "variante": "Talle",
+      "talles": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "XXL"
+      ],
+      "descripcion": "100% algodón peinado. Talles S a XXL."
+    },
+    {
+      "id": "pad",
+      "nombre": "Pad para mouse The Tech Room Arg 20x20",
+      "usd": 7,
+      "descripcion": "20x20 cm, goma eva con impresión sobre tela antideslizante.",
+      "colores": [
+        "Negro"
+      ]
+    },
+    {
+      "id": "llavero",
+      "nombre": "Llavero The Tech Room Arg 3D",
+      "usd": 3,
+      "colores": [
+        "Verde",
+        "Azul"
+      ],
+      "descripcion": "Impreso en 3D en plástico de alto impacto."
+    },
+    {
+      "id": "abanico",
+      "nombre": "Abanico The Tech Room Arg",
+      "usd": 15,
+      "descripcion": "Alto impacto con tela sublimada TTRA.",
+      "colores": [
+        "Negro"
+      ]
+    }
+  ]
+}
