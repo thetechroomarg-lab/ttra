@@ -12,3 +12,4 @@ Shared direction: one landscape 3:2 background for a technology store category c
 - `gaming.webp`: Realistic AAA-style open-world game scene, lone explorer seen from behind on a rocky path overlooking a lush mountain valley, waterfalls and monumental stone ruins, golden sun through mist. No HUD, text or weapons.
 - `concert.webp`: Live concert photographed within the audience, crowd silhouettes and raised hands, distant band on stage, amber and magenta beams through haze, authentic concert atmosphere.
 - `kitchen.webp`: Modern bright home kitchen in Córdoba, Argentina, stone countertop with a softly out-of-focus espresso machine and toaster, warm daylight through a window, wide environmental composition with an empty softly lit centre. No text, logos or people.
+- `parque.webp`: Sunny tree-lined city park in Córdoba, Argentina, path, lawn and benches, warm afternoon light, soft focus (card Merchandising).

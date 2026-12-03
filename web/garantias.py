@@ -54,7 +54,10 @@ def clave_para_nombre(nombre):
 
 def claves_para_detalle(detalle):
     """Garantías del pedido sin repetir, en el orden de las cards."""
-    claves = {clave_para_nombre(item.get("nombre")) for item in (detalle or [])}
+    from . import merchandising  # el merchandising propio no lleva garantía de producto
+    nombres_merch = merchandising.nombres()
+    claves = {clave_para_nombre(item.get("nombre")) for item in (detalle or [])
+              if item.get("nombre") not in nombres_merch}
     return [clave for clave in ORDEN if clave in claves]
 
 

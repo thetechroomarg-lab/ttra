@@ -104,6 +104,7 @@ const CATEGORIAS_BOTONES = [
   { clave: "Gaming", etiqueta: "Gaming" },
   { clave: "Electro", etiqueta: "Electro" },
   { clave: "Accesorios Celulares", etiqueta: "Accesorios" },
+  { clave: "Merchandising", etiqueta: "Merchandising" },
   { clave: BUSQUEDA_MARCA_CLAVE, etiqueta: "Búsqueda por Marca" },
 ];
 

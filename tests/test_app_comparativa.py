@@ -102,7 +102,7 @@ def test_pagina_de_comparativa_tiene_compartir_y_agregar_al_final():
     assert 'id="comparison-share"' in html
     # El carrito va al final: después del aviso de fuentes.
     assert html.index('comparison-disclaimer') < html.index('id="comparison-cart"')
-    assert html.index('src="/carrito.js"') < html.index('src="/comparativa.js"')
+    assert html.index('src="/carrito.js') < html.index('src="/comparativa.js"')
     assert 'navigator.share' in js
     assert 'navigator.clipboard.writeText' in js
     assert 'AbortError' in js  # cancelar el menú de compartir no es un error

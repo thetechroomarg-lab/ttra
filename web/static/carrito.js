@@ -38,6 +38,7 @@
       existing.cantidad = (Number(existing.cantidad) || 0) + 1;
       existing.color = selectedColor;
       if (promoCargador) existing.promo_cargador = promoCargador;
+      if (producto.merch) existing.merch = true;
     } else {
       cart.push({
         nombre: producto.nombre,
@@ -47,6 +48,8 @@
         transferencia: producto.transferencia,
         cantidad: 1,
         ...(promoCargador ? { promo_cargador: promoCargador } : {}),
+        // Merchandising propio: no entra en descuentos por cantidad ni en códigos (ver web/merchandising.py).
+        ...(producto.merch ? { merch: true } : {}),
       });
     }
     // Persist first: no successful feedback or animation if storage fails.
