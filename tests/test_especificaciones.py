@@ -80,5 +80,5 @@ def test_catalogo_carga_los_filtros_de_especificacion():
     html = (static / "catalogo.html").read_text(encoding="utf-8")
     script = (static / "catalogo.js").read_text(encoding="utf-8")
     assert 'id="spec-filters"' in html
-    assert html.index("especificaciones.js") < html.index('src="catalogo.js"')
+    assert html.index("especificaciones.js") < html.index('src="catalogo.js')
     assert "function filtrarPorEspec(productos, seccion)" in script

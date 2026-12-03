@@ -33,7 +33,7 @@ from web import listado_whatsapp, cadetes, canjes, paginas_canjes, pagos_entrega
 from web.login_rate_limit import LoginAttemptStore
 from web.ui_helpers import _clientes_admin_activo, admin_session_version
 from web.email_util import EnvioEmailError, enviar_email
-from web import mail_simple, resenias
+from web import mail_simple, resenias, merchandising
 from web.mailing import assets as mailing_assets, campanias, destinatarios, envio as mailing_envio, servicio as mailing_servicio, template as mailing_template
 from web.productos import resolver_proveedor
 from web.supabase_client import get_client
@@ -890,6 +890,8 @@ def _descuento_codigo_row(client, cliente_id, codigo):
 
 
 def _resolver_descuento_codigo(productos_catalogo, descuento_row, items):
+    # El merchandising no participa de ninguna promoción, ni con código con tope (premio de fidelidad).
+    productos_catalogo = [p for p in productos_catalogo if not p.get("merch")]
     disponibles = {p.get("nombre", "").strip(): p for p in productos_catalogo if p.get("nombre")}
     # Con tope (premio de fidelidad) el código vale para cualquier producto y
     # descuenta como máximo el tope en total, no por unidad.
@@ -1619,7 +1621,7 @@ async def admin_pedido_enviar_recibo(pedido_id: str, request: Request):
     if primer_envio:
         try:
             # La remera de regalo sale del stock recién con el recibo enviado.
-            remeras.descontar(remeras.talles_del_detalle(pedido.get("detalle")))
+            remeras.descontar(remeras.talles_del_detalle(pedido.get("detalle")) + remeras.talles_vendidos(pedido.get("detalle")))
         except Exception:
             logger.exception("No se pudo descontar la remera del pedido %s", pedido_id)
         try:
@@ -4817,6 +4819,7 @@ def _catalogo_autorizado(request: Request) -> tuple[list[dict], str]:
         productos_crudos, costos = _cargar_snapshot_mayorista()
     else:
         productos_crudos, costos = _cargar_productos(), None
+        productos_crudos = productos_crudos + _productos_merchandising()
     productos = [
         {campo: valor for campo, valor in producto.items()
          if campo not in _CAMPOS_PRIVADOS_CATALOGO}
@@ -4826,6 +4829,16 @@ def _catalogo_autorizado(request: Request) -> tuple[list[dict], str]:
     if tipo_cliente == "mayorista":
         return mayoristas.catalogo_mayorista(productos, costos), tipo_cliente
     return productos, tipo_cliente
+
+
+def _productos_merchandising():
+    """Merchandising propio, aparte del catálogo (no lo toca ninguna actualización de catálogo)."""
+    try:
+        disponibles = merchandising.stock_de(get_client())
+    except Exception:
+        logger.exception("No se pudo leer el stock de la remera; se muestran todos los talles sin stock")
+        disponibles = {}
+    return merchandising.productos(_cargar_cotizacion_catalogo(), disponibles)
 
 
 def _debe_cambiar_password(request: Request):
@@ -5501,6 +5514,7 @@ def _crear_pedido(entrada: PedidoIn, request: Request, background_tasks: Backgro
     total_bruto_usd = Decimal("0")
     descuento_mayorista_usd = Decimal("0")
     cantidad_total = 0
+    remeras_pedidas = {}
     # Cargador de premio promocional (ver promo_cargador): precio fijo, solo
     # minoristas, hasta uno por teléfono que califica, y no suma al descuento
     # por cantidad.
@@ -5554,7 +5568,12 @@ def _crear_pedido(entrada: PedidoIn, request: Request, background_tasks: Backgro
         if item.usd_subtotal != subtotal_autorizado:
             return error_precios
         total_bruto_usd += subtotal_autorizado
-        cantidad_total += item.cantidad
+        es_merch = bool(producto.get("merch"))
+        # El merchandising no cuenta para el descuento por cantidad ni para ninguna promoción.
+        if not es_merch:
+            cantidad_total += item.cantidad
+        if item.nombre == merchandising.NOMBRE_REMERA:
+            remeras_pedidas[color] = remeras_pedidas.get(color, 0) + item.cantidad
         clave_telefono = promo_cargador.promo_para_producto(producto)
         if clave_telefono:
             telefonos_con_promo[clave_telefono] = telefonos_con_promo.get(clave_telefono, 0) + item.cantidad
@@ -5579,7 +5598,7 @@ def _crear_pedido(entrada: PedidoIn, request: Request, background_tasks: Backgro
             "cantidad": item.cantidad,
             "usd_unitario": pedidos.numero_monetario_db(precio_autorizado),
             "usd_subtotal": pedidos.numero_monetario_db(subtotal_autorizado),
-            "proveedor": resolver_proveedor(proveedores, item.nombre),
+            "proveedor": merchandising.PROVEEDOR if es_merch else resolver_proveedor(proveedores, item.nombre),
         })
         etiqueta = f"{item.nombre} ({color})" if color else item.nombre
         if etiqueta not in productos_pedido:
@@ -5587,6 +5606,13 @@ def _crear_pedido(entrada: PedidoIn, request: Request, background_tasks: Backgro
 
     if any(cantidad > telefonos_con_promo.get(clave, 0) for clave, cantidad in cargadores_promo.items()):
         return error_precios
+    if remeras_pedidas:
+        libres = merchandising.stock_de(client)
+        if any(cantidad > libres.get(talle, 0) for talle, cantidad in remeras_pedidas.items()):
+            return JSONResponse(
+                {"error": "Ese talle de remera ya no tiene stock. Recargá el catálogo y elegí otro.", "conflicto": "catalogo"},
+                status_code=409,
+            )
 
     descuento_cantidad_usd = Decimal("0")
     if modo_precio == "minorista":
@@ -6844,6 +6870,11 @@ def indice_imagenes_catalogo():
     for nombre, variantes in stock_usados.entradas_de_imagenes(PRODUCTOS_PATH).items():
         # Primero las publicadas: el front toma la primera variante que coincide por color.
         indice[nombre] = [*variantes, *indice.get(nombre, [])]
+    # Merchandising: sus fotos viven aparte (static/merch-images), no las pisa ningún export del catálogo.
+    try:
+        indice.update(json.loads((BASE / "static" / "merch-images" / "index.json").read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        logger.warning("No se pudo leer el índice de imágenes de merchandising")
     return JSONResponse(indice, headers={"Cache-Control": "no-cache"})
 
 
@@ -6978,8 +7009,10 @@ def api_guardar_ganancias_listado(entrada: GananciasListadoIn, request: Request)
 @app.get("/api/catalogo")
 def api_catalogo(request: Request):
     productos, modo_precio = _catalogo_autorizado(request)
-    if not productos:
-        return {"secciones": {s: [] for s in catalogo.SECCIONES},
+    # Si el catálogo de proveedores está vacío (actualización en curso) se avisa igual, pero el
+    # merchandising propio sigue visible: no depende de esas actualizaciones.
+    if not any(not p.get("merch") for p in productos):
+        return {"secciones": catalogo.secciones_catalogo(productos),
                 "mensaje": "Estoy actualizando los precios",
                 "modo_precio": modo_precio}
     secciones = catalogo.secciones_catalogo(productos)
@@ -7064,6 +7097,7 @@ def api_productos():
 @app.get("/api/recomendados")
 def api_recomendados(request: Request, limit: int = 16):
     productos_autorizados, _modo_precio = _catalogo_autorizado(request)
+    productos_autorizados = [p for p in productos_autorizados if not p.get("merch")]  # el merch no va en recomendados
     if not productos_autorizados:
         return {"productos": []}
 

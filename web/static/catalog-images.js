@@ -30,7 +30,7 @@
   const esUsado = p => /usado/i.test(String(p?.categoria || ''));
   const mod = (i, n) => (i % n + n) % n;
   // Versión grande de una imagen del catálogo: /catalog-images/X.webp -> /catalog-images/zoom/X.webp (las fotos reales de usados ya son grandes).
-  const zoomDe = src => /^\/catalog-images\/(?!zoom\/|usados\/)/.test(src || '') && !/placeholder/.test(src) ? src.replace('/catalog-images/', '/catalog-images/zoom/') : src;
+  const zoomDe = src => /^\/merch-images\/(?!zoom\/)/.test(src || '') ? src.replace('/merch-images/', '/merch-images/zoom/') : /^\/catalog-images\/(?!zoom\/|usados\/)/.test(src || '') && !/placeholder/.test(src) ? src.replace('/catalog-images/', '/catalog-images/zoom/') : src;
   const UMBRAL_SWIPE = 40;
   // Swipe horizontal (táctil o arrastrando con el mouse). Devuelve true si el gesto fue un arrastre.
   function swipe(el, alCambiar) {
