@@ -74,8 +74,8 @@
   let recorrido = 0;
   let terminado = false;
 
-  // Adentro del horizonte: personas de todo el mundo (Wikimedia Commons, licencias libres; créditos en
-  // /humanidad/creditos.json) en el spiral slider, con la pregunta debajo. Adentro no termina nunca: el spiral gira y la música sigue en loop hasta que el usuario toca la pantalla.
+  // Adentro del horizonte: humanidad (Wikimedia Commons, licencias libres; créditos en
+  // /humanidad/creditos.json) en el spiral slider,. Adentro no termina nunca: el spiral gira y la música sigue en loop hasta que el usuario toca la pantalla.
   let parado = false;
   let humanidad = null;
   let listo = false;
