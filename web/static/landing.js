@@ -2978,7 +2978,13 @@ document.getElementById("btn-aplicar-codigo").addEventListener("click", async ()
   });
   const body = await r.json().catch(() => ({}));
   if (!r.ok) {
-    await avisar({ titulo: "No pude validar el código", texto: body.error || "Revisalo y probá de nuevo." });
+    // No es un código de regalo: puede ser un código de descuento (público o del cliente).
+    if (await aplicarCodigoMailingPorValor(codigo)) {
+      cerrarPanelSecundario();
+      return;
+    }
+    const detalle = document.getElementById("estado-codigo-mailing")?.textContent?.trim();
+    await avisar({ titulo: "No pude validar el código", texto: detalle || body.error || "Revisalo y probá de nuevo." });
     return;
   }
   guardarRegaloPromo(body);
