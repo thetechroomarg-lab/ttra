@@ -1,0 +1,97 @@
+/* Tema navideño del home — solo decoración superpuesta (ver navidad.js).
+   Nada de esto ocupa lugar en el layout ni recibe clicks. */
+
+html[data-navidad="on"] .nv-nieve {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Los bloques cuyo fondo es igual al del body pasan a transparente para que
+   la nieve se vea por detrás; visualmente no cambia nada. Los módulos con
+   fondo propio (tarjetas, paneles, "Sobre nosotros") quedan opacos y la
+   nieve cae por detrás. */
+html[data-navidad="on"] .ttra-scroll-stage,
+html[data-navidad="on"] .ttra-canje-home,
+html[data-navidad="on"] .ttra-garantias {
+  background: transparent;
+}
+
+.nv-deco {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 0;
+  z-index: 9000;
+  pointer-events: none;
+}
+
+.nv-esquina {
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 3px;
+  pointer-events: none;
+}
+.nv-tl { left: 2px; }
+.nv-tr { right: 2px; }
+
+.nv-bola {
+  transform-origin: 50% 0;
+  filter: drop-shadow(0 4px 5px rgb(0 0 0 / .28));
+  animation: nv-balanceo 5.2s ease-in-out infinite;
+}
+.nv-bola svg { display: block; }
+.nv-b2 { animation-duration: 6.4s; animation-delay: -1.8s; }
+.nv-b3 { animation-duration: 4.6s; animation-delay: -3.1s; }
+.nv-tr .nv-b1 { animation-delay: -2.4s; }
+
+@keyframes nv-balanceo {
+  0%, 100% { transform: rotate(-3.5deg); }
+  50% { transform: rotate(3.5deg); }
+}
+
+/* Celulares: más chicas para no tapar el header */
+@media (max-width: 720px) {
+  .nv-esquina { gap: 3px; }
+  .nv-bola { zoom: .72; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nv-bola { animation: none; }
+}
+
+/* Pueblo nevado al pie: bloque decorativo al final de la página */
+.nv-pueblo {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: calc(clamp(190px, 21vw, 310px) + 84px);
+  padding-bottom: 84px; /* lugar para el dock fijo, sobre nieve */
+  box-sizing: border-box;
+  background: linear-gradient(#fff, #fff) bottom / 100% 88px no-repeat;
+  margin-top: 24px;
+  pointer-events: none;
+  overflow: hidden;
+}
+.nv-pueblo svg { display: block; width: 100%; height: 100%; }
+.nv-ven { filter: drop-shadow(0 0 5px #ffd36bcc); animation: nv-luz 4.8s ease-in-out infinite; }
+.nv-estrella { transform-box: fill-box; transform-origin: center; animation: nv-brillo 2.6s ease-in-out infinite; }
+.nv-humo circle { fill: #ffffff; opacity: 0; transform-box: fill-box; transform-origin: center; animation: nv-humo 5s ease-out infinite; animation-delay: var(--d, 0s); }
+.nv-humo circle:nth-child(2) { animation-delay: calc(var(--d, 0s) + .8s); }
+.nv-humo circle:nth-child(3) { animation-delay: calc(var(--d, 0s) + 1.6s); }
+
+@keyframes nv-luz { 0%, 100% { opacity: 1; } 50% { opacity: .82; } }
+@keyframes nv-brillo { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+@keyframes nv-humo {
+  0% { opacity: 0; transform: translateY(8px) scale(.6); }
+  25% { opacity: .75; }
+  100% { opacity: 0; transform: translateY(-26px) scale(1.5); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nv-ven, .nv-estrella, .nv-humo circle { animation: none; }
+  .nv-humo circle { opacity: .55; }
+}
