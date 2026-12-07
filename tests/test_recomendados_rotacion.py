@@ -78,20 +78,49 @@ def test_un_producto_que_sale_del_catalogo_no_se_recomienda_y_uno_nuevo_entra():
     assert salida is True
 
 
-def test_los_personalizados_ocupan_hasta_la_mitad_y_el_resto_es_sorpresa():
+def test_los_personalizados_llenan_todos_los_lugares():
     salida = _correr("""
         const c = catalogo(200), pref = c.slice(0, 24).map((p) => ({ ...p, motivo_recomendacion: "x" }));
-        let maxPref = 0, conMotivo = true;
+        let ok = true;
         for (let i = 0; i < 20; i++) {
           const l = elegir({ catalogo: c, cantidad: 8, preferidos: pref, storage: new Almacen() });
-          const n = l.filter((p) => Number(p.nombre.slice(1)) < 24).length;
-          maxPref = Math.max(maxPref, n);
-          if (l.filter((p) => p.motivo_recomendacion).length !== n) conMotivo = false;
+          if (l.length !== 8 || l.some((p) => !p.motivo_recomendacion || Number(p.nombre.slice(1)) >= 24)) ok = false;
         }
-        console.log(JSON.stringify({ maxPref, conMotivo }));
+        console.log(JSON.stringify(ok));
     """)
-    assert salida["maxPref"] <= 4 + 4  # la mitad reservada a preferidos; el resto puede coincidir por azar
-    assert salida["conMotivo"] is True
+    assert salida is True
+
+
+def test_con_pocos_personalizados_van_primero_y_el_resto_es_azar():
+    salida = _correr("""
+        const c = catalogo(100), pref = [c[3], c[7], c[9]].map((p) => ({ ...p, motivo_recomendacion: "x" }));
+        let ok = true;
+        for (let i = 0; i < 20; i++) {
+          const l = elegir({ catalogo: c, cantidad: 8, preferidos: pref, storage: new Almacen() });
+          const n = nombres(l);
+          if (l.length !== 8 || new Set(n).size !== 8 || !["P3", "P7", "P9"].every((x) => n.includes(x))) ok = false;
+        }
+        console.log(JSON.stringify(ok));
+    """)
+    assert salida is True
+
+
+def test_los_personalizados_ya_mostrados_se_repiten_antes_que_rellenar_al_azar():
+    salida = _correr("""
+        const c = catalogo(100), pref = [c[3], c[7]].map((p) => ({ ...p, motivo_recomendacion: "x" })), s = new Almacen();
+        elegir({ catalogo: c, cantidad: 8, preferidos: pref, storage: s });
+        const n = nombres(elegir({ catalogo: c, cantidad: 8, preferidos: pref, storage: s }));
+        console.log(JSON.stringify(n.includes("P3") && n.includes("P7")));
+    """)
+    assert salida is True
+
+
+def test_sin_personalizados_es_todo_al_azar():
+    salida = _correr("""
+        const l = elegir({ catalogo: catalogo(100), cantidad: 8, storage: new Almacen() });
+        console.log(JSON.stringify(l.filter((p) => p.motivo_recomendacion).length));
+    """)
+    assert salida == 0
 
 
 def test_funciona_sin_sessionstorage_disponible():
