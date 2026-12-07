@@ -93,7 +93,7 @@
     dialog.setAttribute('aria-labelledby', 'ttra-oferta-cargador-titulo');
     dialog.setAttribute('aria-describedby', 'ttra-oferta-cargador-texto');
     dialog.innerHTML = `
-      <p class="ttra-oferta-cargador-etiqueta">Premio promocional</p>
+      <p class="ttra-oferta-cargador-etiqueta">Precio promocional</p>
       <h2 id="ttra-oferta-cargador-titulo"></h2>
       <p id="ttra-oferta-cargador-texto"></p>
       <p class="ttra-oferta-cargador-precio"><strong></strong><span></span></p>
@@ -104,7 +104,7 @@
     dialog.querySelector('h2').textContent = `¿Sumás el ${titulo}?`;
     dialog.querySelector('#ttra-oferta-cargador-texto').textContent = /apple/i.test(titulo)
       ? 'Por llevar tu iPhone, te lo dejo a precio promocional.'
-      : 'Tu teléfono no trae cargador en la caja. Por llevarlo, te lo dejo a precio promocional.';
+      : 'Por llevar tu teléfono, te lo dejo a precio promocional.';
     dialog.querySelector('.ttra-oferta-cargador-precio strong').textContent = `US$ ${oferta.usd}`;
     dialog.querySelector('.ttra-oferta-cargador-precio span').textContent = `$ ${pesos} en pesos`;
     dialog.querySelectorAll('button').forEach((button) => button.addEventListener('click', () => dialog.close(button.value)));

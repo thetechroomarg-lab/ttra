@@ -1,7 +1,11 @@
-"""Cargador de premio promocional al sumar un teléfono al carrito (solo minoristas).
+"""Cargador con precio promocional al sumar un teléfono al carrito (solo minoristas).
 
-- iPhone de menos de US$900: Cargador Apple 20W Original a US$30.
-- Android que no trae cargador: Cargador Samsung 45W Turbo Charge a US$35.
+- Todo iPhone: Cargador Apple 20W Original a US$20 (suelto sale US$35).
+- Todo Samsung, y los Motorola, Xiaomi y demás Android que digan expresamente que no
+  traen cargador (s/cargador, sin cargador, slim): Cargador Samsung 45W Turbo Charge
+  a US$25 (suelto sale US$40). Los que traen cargador en la caja no reciben la oferta.
+
+No hay cargadores gratis: el cliente paga el precio promocional si lo suma.
 
 Hasta un cargador promocional por cada teléfono que califica del pedido. No
 cuenta para el descuento por cantidad ni para los códigos de descuento.
@@ -11,18 +15,15 @@ import re
 from web import catalogo
 
 PROMOS = {
-    "apple": {"nombre": "Cargador Apple 20W Original (premio promocional)", "usd": 30},
-    "samsung": {"nombre": "Cargador Samsung 45W Turbo Charge (premio promocional)", "usd": 35},
+    "apple": {"nombre": "Cargador Apple 20W Original (premio promocional)", "usd": 20},
+    "samsung": {"nombre": "Cargador Samsung 45W Turbo Charge (premio promocional)", "usd": 25},
 }
 PROMO_POR_NOMBRE = {promo["nombre"]: clave for clave, promo in PROMOS.items()}
-TOPE_IPHONE_USD = 900
 
 _CAPACIDAD = re.compile(r"(?i)\d+\s*(gb|tb)\b")
 _ES_ACCESORIO = re.compile(r"(?i)^\W*(xiaomi\s+)?(cargador|charger)|power\s*bank|\bcharger\b")
-_SIN_CARGADOR = re.compile(r"(?i)\bs/\s*cargador|\bsin\s+cargador")
-_CON_CARGADOR = re.compile(r"(?i)\bcon\s+cargador")
-# Marcas cuyos teléfonos vienen sin cargador en la caja aunque el nombre no lo diga.
-_MARCAS_SIN_CARGADOR = {"Apple", "Samsung"}
+_SIN_CARGADOR = re.compile(r"(?i)\bs/\s*cargador|\bsin\s+cargador|\bslim\b")
+# Google y Nothing no traen cargador en la caja aunque el nombre no lo diga.
 _SIN_CARGADOR_POR_NOMBRE = re.compile(r"(?i)\bpixel\b|\bgoogle\b|\bnothing\b")
 
 
@@ -35,27 +36,17 @@ def _es_telefono(producto):
     )
 
 
-def _trae_cargador(producto):
-    nombre = producto.get("nombre") or ""
-    if _SIN_CARGADOR.search(nombre):
-        return False
-    if _CON_CARGADOR.search(nombre):
-        return True
-    if catalogo.marca_de(producto) in _MARCAS_SIN_CARGADOR or _SIN_CARGADOR_POR_NOMBRE.search(nombre):
-        return False
-    return True
-
-
 def promo_para_producto(producto):
     """Clave de PROMOS que se le ofrece a este producto, o None."""
-    if not _es_telefono(producto) or _trae_cargador(producto):
+    if not _es_telefono(producto):
         return None
-    if catalogo.marca_de(producto) == "Apple":
-        usd = producto.get("usd")
-        if isinstance(usd, (int, float)) and 0 < usd < TOPE_IPHONE_USD:
-            return "apple"
-        return None
-    return "samsung"
+    marca = catalogo.marca_de(producto)
+    if marca == "Apple":
+        return "apple"
+    nombre = producto.get("nombre") or ""
+    if marca == "Samsung" or _SIN_CARGADOR.search(nombre) or _SIN_CARGADOR_POR_NOMBRE.search(nombre):
+        return "samsung"
+    return None
 
 
 def item_promo(clave, cotizacion):

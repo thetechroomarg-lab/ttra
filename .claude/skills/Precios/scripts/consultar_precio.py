@@ -207,15 +207,9 @@ def es_usado(nombre):
     return "usado" in nombre.lower()
 
 
-def es_iphone(nombre):
-    return "iphone" in nombre.lower()
-
-
 def accesorios_incluidos(categoria, nombre):
     base = ["bolsa", "escarapela", "calcomanía", "llavero"]
     if categoria == "Celulares":
-        if es_iphone(nombre) and not es_usado(nombre):
-            return base + ["cargador original gratis"]
         return base
     if categoria == "Notebooks_Macbooks":
         return ["bolsa tamaño notebook", "llavero", "escarapela", "calcomanía", "mouse pad"]

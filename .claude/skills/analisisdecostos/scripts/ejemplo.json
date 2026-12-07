@@ -5,7 +5,6 @@
   "costos": [
     {"concepto": "Costo proveedor", "monto": 870, "moneda": "USD", "tipo": "producto", "fuente": "🟢"},
     {"concepto": "Retiro en proveedor", "monto": 4000, "moneda": "ARS", "tipo": "landed", "fuente": "🟡"},
-    {"concepto": "Cargador de regalo", "monto": 12, "moneda": "USD", "tipo": "variable", "fuente": "🔴"},
     {"concepto": "Bolsa + escarapela + calcomanía + llavero", "monto": 3, "moneda": "USD", "tipo": "variable", "fuente": "🔵"},
     {"concepto": "Entrega (cadete)", "monto": 8000, "moneda": "ARS", "tipo": "variable", "fuente": "🔴"},
     {"concepto": "Garantía esperada (2% × USD 150)", "monto": 3, "moneda": "USD", "tipo": "variable", "fuente": "🔵"},

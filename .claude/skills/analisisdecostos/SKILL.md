@@ -40,7 +40,7 @@ para **confirmar**, no para volver a preguntar desde cero. Fuentes:
 - Memoria del proyecto (índice `MEMORY.md`): escalas de margen Android/iPhone,
   los 5 precios (USD, transferencia USD, USDT, pesos contado, transferencia
   pesos), regalos incluidos en cada venta (bolsa, escarapela, calcomanía,
-  llavero; cargador en iPhone; mouse pad en notebook/Mac), cadete Alejo,
+  llavero; mouse pad en notebook/Mac), cadete Alejo,
   proveedor OH en pesos, iPhone 18 +US$100, corte horario de entregas.
 - `web/app.py` → `COTIZACION_DOLAR` (dólar vigente que usa la web).
 - `web/costos.json` + `web/proveedores.json` → costo y proveedor por producto.
@@ -48,9 +48,8 @@ para **confirmar**, no para volver a preguntar desde cero. Fuentes:
 - `bands.py` → cómo se aplica el margen por bandas.
 - `web/garantias.json` → qué garantía se da por marca/categoría.
 
-Ejemplo de cómo presentarlo: "Por lo que ya tengo registrado, cada iPhone sale
-con un cargador de regalo (US$35 de precio de lista) más bolsa, escarapela,
-calcomanía y llavero. ¿Cuánto te cuesta a vos cada uno de esos? Eso es costo
+Ejemplo de cómo presentarlo: "Por lo que ya tengo registrado, cada venta sale
+con bolsa, escarapela, calcomanía y llavero. ¿Cuánto te cuesta a vos cada uno de esos? Eso es costo
 variable por venta y hoy probablemente no lo estés restando."
 
 Los datos sacados de archivos son 🟢 solo para lo que el archivo realmente dice
