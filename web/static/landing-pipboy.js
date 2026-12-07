@@ -317,8 +317,8 @@ function esClassicDesktopActivo() {
 
 function productosRecomendados(cantidad, personalizados = false) {
   // Sale del catálogo vigente, al azar, recordando lo ya mostrado en la sesión
-  // (ver recomendados-rotacion.js). Con personalizados, hasta la mitad de los
-  // lugares son recomendaciones para el visitante y el resto sorpresa.
+  // (ver recomendados-rotacion.js). Con personalizados, los lugares se llenan
+  // con lo que el visitante ya miró y parecidos; sin historial, al azar.
   const catalogo = Object.values(SECCIONES_DATA).flat().filter((p) => !esProductoUsado(p));
   const elegidos = TTRARotacion.elegir({
     catalogo,
@@ -350,7 +350,7 @@ function tarjetasRecomendadosHtml(cantidad = 6, personalizados = false) {
 }
 
 function renovarLoteRecomendadosMobile() {
-  recomendacionesMobileLote = productosRecomendados(6, false);
+  recomendacionesMobileLote = productosRecomendados(6, true);
   recomendacionesMobileIndice = 0;
 }
 
@@ -425,7 +425,7 @@ function iniciarCicloRecomendados(el) {
       // pintarCarrouselRecomendados): si no, cada refresco de 12s volvía a
       // una grilla de 6 sin personalizar y dejaba celdas vacías en la
       // grilla de 8 columnas del modo Classic desktop.
-      grilla.innerHTML = tarjetasRecomendadosHtml(8, esClassicDesktopActivo());
+      grilla.innerHTML = tarjetasRecomendadosHtml(8, true);
       wireTarjetasRecomendadas(el);
       grilla.classList.add("visible");
     }, 250);
@@ -550,10 +550,9 @@ function pintarCarrouselRecomendados(el) {
     // columna lateral sólo volvería a introducir un límite artificial.
     el.style.height = "";
   }
-  const esClassicDesktop = esClassicDesktopActivo();
   // Mandatorio: siempre 8 recomendados en la landing, sin importar el modo.
   const cantidad = 8;
-  const personalizados = esClassicDesktop;
+  const personalizados = true;
   el.innerHTML = `
     <div class="carrousel-recomendados-wrap">
       <div class="carrousel-recomendados-grid visible">${tarjetasRecomendadosHtml(cantidad, personalizados)}</div>

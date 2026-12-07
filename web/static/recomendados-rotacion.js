@@ -32,7 +32,7 @@
   }
 
   // catalogo: productos elegibles (con nombre). preferidos: productos que se
-  // priorizan hasta la mitad de los lugares (recomendación personalizada).
+  // priorizan en todos los lugares (recomendación personalizada).
   function elegir({ catalogo, cantidad, preferidos = [], storage = raiz.sessionStorage, azar = Math.random }) {
     const porNombre = new Map();
     for (const p of catalogo || []) if (p && p.nombre && !porNombre.has(p.nombre)) porNombre.set(p.nombre, p);
@@ -49,10 +49,15 @@
 
     const objetoPreferido = new Map();
     for (const p of preferidos) if (p && porNombre.has(p.nombre)) objetoPreferido.set(p.nombre, p);
+    // Un visitante con historial ve sus recomendaciones en todos los lugares
+    // (lo que ya miró y parecidos, en el orden que manda el servidor). Primero
+    // las que no mostró en esta sesión; si no alcanzan, repite las ya mostradas
+    // antes que rellenar con productos al azar.
     const libresSet = new Set(libres);
-    const preferidosLibres = [...objetoPreferido.keys()].filter((n) => libresSet.has(n));
-    const nPref = Math.min(preferidosLibres.length, Math.round(cantidad / 2));
-    const elegidos = barajar(preferidosLibres, azar).slice(0, nPref);
+    const preferidosNombres = [...objetoPreferido.keys()];
+    const preferidosOrdenados = preferidosNombres.filter((n) => libresSet.has(n))
+      .concat(preferidosNombres.filter((n) => !libresSet.has(n)));
+    const elegidos = preferidosOrdenados.slice(0, cantidad);
     const yaElegidos = new Set(elegidos);
     const resto = barajar(libres.filter((n) => !yaElegidos.has(n)), azar);
     for (const n of resto) {
