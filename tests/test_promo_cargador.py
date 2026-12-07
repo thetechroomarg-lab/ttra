@@ -15,13 +15,17 @@ SAMSUNG = promo_cargador.PROMOS["samsung"]["nombre"]
 @pytest.mark.parametrize("producto, esperado", [
     ({"nombre": "IPHONE 15 128GB", "categoria": "Apple - iPhone", "usd": 685}, "apple"),
     ({"nombre": "IPHONE 13 128GB usado", "categoria": "Apple - iPhone Usado", "usd": 380}, "apple"),
-    ({"nombre": "iPhone 17 256GB", "categoria": "Apple - iPhone", "usd": 900}, None),
-    ({"nombre": "IPHONE 11 PRO 64GB CPO (Caja con cargador)", "categoria": "Apple - iPhone", "usd": 405}, None),
+    ({"nombre": "iPhone 17 256GB", "categoria": "Apple - iPhone", "usd": 1200}, "apple"),
+    ({"nombre": "IPHONE 11 PRO 64GB CPO (Caja con cargador)", "categoria": "Apple - iPhone", "usd": 405}, "apple"),
     ({"nombre": "SAMSUNG A06 4GB 128GB", "categoria": "Samsung", "usd": 185}, "samsung"),
-    ({"nombre": "SAMSUNG A07 4GB 128GB con cargador", "categoria": "Samsung", "usd": 205}, None),
+    ({"nombre": "SAMSUNG A07 4GB 128GB con cargador", "categoria": "Samsung", "usd": 205}, "samsung"),
     ({"nombre": "XIAOMI 15 5G 12GB 512GB (s/ cargador)", "categoria": "Xiaomi", "usd": 800}, "samsung"),
     ({"nombre": "MOTO G86 5G 8GB 256GB (s/ cargador)", "categoria": "Motorola", "usd": 295}, "samsung"),
     ({"nombre": "Xiaomi Redmi Note 14 8GB 256GB", "categoria": "Xiaomi", "usd": 260}, None),
+    ({"nombre": "Xiaomi Redmi Note 15 5G 8GB 256GB s/cargador", "categoria": "Xiaomi", "usd": 300}, "samsung"),
+    ({"nombre": "Xiaomi Mi 17T Pro 5G 12GB 512GB con cargador", "categoria": "Xiaomi", "usd": 700}, None),
+    ({"nombre": "MOTO G06 POWER 4GB 64GB SLIM", "categoria": "Motorola", "usd": 120}, "samsung"),
+    ({"nombre": "MOTO G56 5G 8GB 256GB", "categoria": "Motorola", "usd": 250}, None),
     ({"nombre": "Cargador Original SAMSUNG 45W USB C (con cable)", "categoria": "Samsung", "usd": 60}, None),
     ({"nombre": "Galaxy Tab S9 8GB 128GB", "categoria": "Samsung", "usd": 700}, None),
 ])
@@ -31,7 +35,7 @@ def test_que_telefono_recibe_que_cargador(producto, esperado):
 
 def test_item_promo_tiene_pesos_y_transferencia_como_el_catalogo():
     assert promo_cargador.item_promo("apple", 1565) == {
-        "nombre": APPLE, "usd": 30, "pesos": 46950, "transferencia": 48402,
+        "nombre": APPLE, "usd": 20, "pesos": 31300, "transferencia": 32268,
     }
 
 
@@ -84,9 +88,9 @@ def test_catalogo_minorista_marca_los_telefonos_con_oferta(monkeypatch):
     c, _ = _cliente(monkeypatch)
     celulares = {p["nombre"]: p for p in c.get("/api/catalogo").json()["secciones"]["Celulares"]}
     assert celulares["IPHONE 15 128GB"]["oferta_cargador"]["nombre"] == APPLE
-    assert celulares["IPHONE 15 128GB"]["oferta_cargador"]["usd"] == 30
+    assert celulares["IPHONE 15 128GB"]["oferta_cargador"]["usd"] == 20
     assert celulares["SAMSUNG A06 4GB 128GB"]["oferta_cargador"]["nombre"] == SAMSUNG
-    assert celulares["SAMSUNG A06 4GB 128GB"]["oferta_cargador"]["usd"] == 35
+    assert celulares["SAMSUNG A06 4GB 128GB"]["oferta_cargador"]["usd"] == 25
 
 
 def test_catalogo_mayorista_no_ofrece_cargador(monkeypatch):
@@ -97,27 +101,27 @@ def test_catalogo_mayorista_no_ofrece_cargador(monkeypatch):
 
 def test_pedido_con_cargador_promo_no_suma_al_descuento_por_cantidad(monkeypatch):
     c, fake = _cliente(monkeypatch)
-    r = _pedido(c, [_linea("IPHONE 15 128GB", 685), _linea(APPLE, 30)], 715)
+    r = _pedido(c, [_linea("IPHONE 15 128GB", 685), _linea(APPLE, 20)], 705)
     assert r.status_code == 200
     pedido = fake.table("pedidos").select("*").execute().data[0]
-    assert pedido["total_usd"] == 715
+    assert pedido["total_usd"] == 705
     assert pedido["descuento_usd"] == 0
     assert pedido["detalle"][1] == {
         "nombre": APPLE, "color": None, "cantidad": 1,
-        "usd_unitario": 30, "usd_subtotal": 30, "proveedor": "stock propio",
+        "usd_unitario": 20, "usd_subtotal": 20, "proveedor": "stock propio",
     }
 
 
 def test_pedido_rechaza_cargador_promo_sin_telefono_que_lo_habilite(monkeypatch):
     c, _ = _cliente(monkeypatch)
-    assert _pedido(c, [_linea("AirPods 4", 150), _linea(APPLE, 30)], 180).status_code == 409
+    assert _pedido(c, [_linea("AirPods 4", 150), _linea(APPLE, 20)], 170).status_code == 409
     # El de Samsung no lo habilita un iPhone.
-    assert _pedido(c, [_linea("IPHONE 15 128GB", 685), _linea(SAMSUNG, 35)], 720).status_code == 409
+    assert _pedido(c, [_linea("IPHONE 15 128GB", 685), _linea(SAMSUNG, 25)], 710).status_code == 409
 
 
 def test_pedido_rechaza_mas_cargadores_promo_que_telefonos(monkeypatch):
     c, _ = _cliente(monkeypatch)
-    r = _pedido(c, [_linea("SAMSUNG A06 4GB 128GB", 185), _linea(SAMSUNG, 35, cantidad=2)], 255)
+    r = _pedido(c, [_linea("SAMSUNG A06 4GB 128GB", 185), _linea(SAMSUNG, 25, cantidad=2)], 235)
     assert r.status_code == 409
 
 
@@ -131,5 +135,5 @@ def test_pedido_mayorista_rechaza_cargador_promo(monkeypatch):
     celulares = c.get("/api/catalogo").json()["secciones"]["Celulares"]
     usd = next(p["usd"] for p in celulares if p["nombre"] == "IPHONE 15 128GB")
     assert _pedido(c, [_linea("IPHONE 15 128GB", usd)], usd).status_code == 200
-    r = _pedido(c, [_linea("IPHONE 15 128GB", usd), _linea(APPLE, 30)], usd + 30)
+    r = _pedido(c, [_linea("IPHONE 15 128GB", usd), _linea(APPLE, 20)], usd + 20)
     assert r.status_code == 409

@@ -87,7 +87,7 @@ claras acá, pero respetarlas siempre):
    probó el emoji y Vladimir pidió revertirlo).
 2. **Accesorios incluidos**: NO mencionarlos al cotizar precio
    ([[feedback-accesorios-solo-en-confirmacion]]) — esa lista (bolsa, escarapela,
-   calcomanía, llavero; cargador gratis si es iPhone nuevo; mouse pad si es
+   calcomanía, llavero; sin cargador gratis (el cargador se ofrece con precio promocional, ver [[cargadores-stock-propio-fijo]]); mouse pad si es
    notebook/Macbook, ver [[feedback-accesorios-incluidos-por-producto]]) solo va
    cuando el cliente ya confirmó la compra y se arma el pedido/recibo.
 3. **Nunca mencionar al proveedor** — la mercadería siempre se presenta como
@@ -119,7 +119,5 @@ término de marca directo al buscador normal, ej. `"samsung"`).
   script detecta usados solo por la palabra "USADO" en el nombre — si un
   producto usado no la tiene en el nombre, no se va a marcar el disclaimer
   automáticamente; revisar el campo Colores a mano si hay "%" de batería.
-- `Celulares.csv` mezcla iPhones y Android en el mismo archivo — la regla de
-  "cargador gratis" solo aplica a los que tienen "iphone" en el nombre.
 - Los 3 CSV retail (`Celulares`, `Accesorios`, `Notebooks_Macbooks`) ya tienen
   el margen aplicado; no restar ni sumar nada extra sobre el USD que traen.
