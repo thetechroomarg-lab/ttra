@@ -104,7 +104,7 @@ Todo lo que aparece solo si hay venta:
 - Entrega: cadete (Alejo) por entrega o por día, combustible, peajes,
   estacionamiento, viáticos.
 - Regalos incluidos: bolsa, escarapela, calcomanía, llavero en toda venta;
-  cargador en iPhone; mouse pad en notebook/Mac. Costo real de cada uno.
+  mouse pad en notebook/Mac. Costo real de cada uno.
 - Packaging e impresiones (recibo, etiquetas).
 - Comisiones a vendedores o referidos; comisión de marketplace.
 - Descuentos, códigos promo, cashback, fidelización.
@@ -206,7 +206,6 @@ Barrido exhaustivo; preguntar por todo, incluso lo que parece no aplicar:
 | "Las entregas son gratis" | quién entrega, cuánto le pagás, cuánto tarda, km, combustible, estacionamiento, mantenimiento, seguro, tu tiempo, cuántas por día |
 | "Acepto transferencia" | banco, comisión, impuestos, acreditación, spread, si el precio cambia |
 | "Doy garantía" | cuántas vuelven, cuánto cuesta cada una, quién paga el traslado, cuánto reconoce el proveedor |
-| "El cargador va de regalo" | cuánto te cuesta, de qué proveedor, cuántos regalás por mes |
 | "No tengo stock, compro a pedido" | cuánto tiempo pasa entre que cobrás y pagás, qué pasa si el proveedor no tiene, señas |
 | "La web no me cuesta nada" | hosting, base de datos, dominio, mails, herramientas de IA, horas tuyas de mantenimiento |
 | "Lo hago yo" | cuántas horas, a qué costo hora |
