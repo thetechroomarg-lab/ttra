@@ -24,7 +24,7 @@ html[data-navidad="on"] .ttra-collection {
 }
 
 .nv-deco {
-  position: absolute;
+  position: fixed;
   inset: 0 0 auto 0;
   height: 0;
   z-index: 9000;
