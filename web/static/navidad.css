@@ -16,8 +16,11 @@ html[data-navidad="on"] .nv-nieve {
    nieve cae por detrás. */
 html[data-navidad="on"] .ttra-scroll-stage,
 html[data-navidad="on"] .ttra-canje-home,
-html[data-navidad="on"] .ttra-garantias {
+html[data-navidad="on"] .ttra-garantias,
+html[data-navidad="on"] .ttra-resenias,
+html[data-navidad="on"] .ttra-collection {
   background: transparent;
+  box-shadow: none;
 }
 
 .nv-deco {
