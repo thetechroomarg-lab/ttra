@@ -65,19 +65,19 @@
     "id": "iphone-16-128gb",
     "modelo": "iPhone 16",
     "capacidad": "128 GB",
-    "valor_usd": 490
+    "valor_usd": 480
   },
   {
     "id": "iphone-16-256gb",
     "modelo": "iPhone 16",
     "capacidad": "256 GB",
-    "valor_usd": 520
+    "valor_usd": 510
   },
   {
     "id": "iphone-16-512gb",
     "modelo": "iPhone 16",
     "capacidad": "512 GB",
-    "valor_usd": 590
+    "valor_usd": 580
   },
   {
     "id": "iphone-16e-128gb",
@@ -188,7 +188,7 @@
     "id": "iphone-17-pro-max-256gb",
     "modelo": "iPhone 17 Pro Max",
     "capacidad": "256 GB",
-    "valor_usd": 930
+    "valor_usd": 940
   },
   {
     "id": "iphone-17-pro-max-512gb",
