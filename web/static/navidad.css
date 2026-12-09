@@ -95,6 +95,9 @@ html[data-navidad="on"] .ttra-about {
 
 /* Celulares: más chicas para no tapar el header */
 @media (max-width: 720px) {
+  html[data-navidad="on"] .ttra-about { margin-top: 20px; }
+  /* En celular no va el gorro: se ve mejor limpio. */
+  .nv-gorro { display: none; }
   .nv-esquina { gap: 3px; }
   .nv-bola { zoom: .72; }
 }
