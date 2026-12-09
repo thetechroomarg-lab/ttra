@@ -92,7 +92,7 @@ export function montar3D(contenedor) {
   escena.environmentIntensity = 0.75;
 
   const cam = new T.PerspectiveCamera(22, 1, 1, 40);
-  const elev = 0.34, dist = 10.3, miraY = 1.15;
+  const elev = 0.34, dist = 16.9, miraY = 1.5;
   cam.position.set(0, miraY + dist * Math.sin(elev), dist * Math.cos(elev));
   cam.lookAt(0, miraY, 0);
 
@@ -105,8 +105,8 @@ export function montar3D(contenedor) {
   // ----- Materiales -----
   const bumpTela = texTela();
   const terciopelo = new T.MeshPhysicalMaterial({
-    color: 0xc4261b, roughness: 0.82, metalness: 0,
-    sheen: 1, sheenColor: new T.Color(0xff6a55), sheenRoughness: 0.45,
+    color: 0x7b1230, roughness: 0.85, metalness: 0,
+    sheen: 1, sheenColor: new T.Color(0xd9566f), sheenRoughness: 0.45,
     bumpMap: bumpTela, bumpScale: 1.4, side: T.DoubleSide,
   });
   const fibras = texFibras();
@@ -131,27 +131,40 @@ export function montar3D(contenedor) {
   const gorro = new T.Group();
   escena.add(gorro);
 
-  // ----- Borde de felpa (aro grueso, con capas de fibras) -----
-  const radioBorde = 0.98, tuboBorde = 0.3;
+  // ----- Puño de felpa: banda gruesa y redondeada (como el del gorro real) -----
+  const CX = 1.0, HW = 0.17, HH = 0.3, N = 3.4;
+  const perfil = [];
+  for (let i = 0; i <= 48; i++) {
+    const a = (i / 48) * Math.PI * 2;
+    const c = Math.cos(a), s = Math.sin(a);
+    perfil.push(new T.Vector2(CX + HW * Math.sign(c) * Math.pow(Math.abs(c), 2 / N), HH * Math.sign(s) * Math.pow(Math.abs(s), 2 / N)));
+  }
   const borde = capasFelpa(
     (k) => {
-      const g = new T.TorusGeometry(radioBorde, tuboBorde + k * 0.07, 28, 96);
-      g.rotateX(Math.PI / 2);
-      const p = g.attributes.position;
+      const g = new T.LatheGeometry(perfil, 96);
+      g.computeVertexNormals();
+      const p = g.attributes.position, n = g.attributes.normal;
       for (let i = 0; i < p.count; i++) {
-        const a = Math.atan2(p.getZ(i), p.getX(i));
-        const bulto = 1 + 0.045 * Math.sin(a * 7) + 0.025 * Math.sin(a * 13 + 1);
-        p.setXYZ(i, p.getX(i) * bulto, p.getY(i) * 0.92, p.getZ(i) * bulto);
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        const rr = Math.hypot(x, z);
+        const a = Math.atan2(z, x);
+        const bulto = 1 + 0.035 * Math.sin(a * 5) + 0.02 * Math.sin(a * 11 + 1);
+        // empuja hacia afuera del perfil para armar las capas de fibras
+        const dx = rr - CX, dy = y;
+        const len = Math.hypot(dx, dy) || 1;
+        const d = k * 0.075;
+        const rn = (rr + (dx / len) * d) * bulto;
+        p.setXYZ(i, Math.cos(a) * rn, y + (dy / len) * d, Math.sin(a) * rn);
       }
       g.computeVertexNormals();
       return g;
     },
-    9, 0xbfc7d3, 0xffffff, [26, 5]
+    9, 0xc9cfd9, 0xfffaf2, [26, 5]
   );
   gorro.add(borde);
 
   // ----- Cono de terciopelo (se rearma cada cuadro para doblar la punta) -----
-  const SEG_R = 56, SEG_L = 70, LARGO = 2.7, R0 = 0.9;
+  const SEG_R = 56, SEG_L = 70, LARGO = 2.6, R0 = 0.97;
   const geoCono = new T.BufferGeometry();
   const pos = new Float32Array((SEG_R + 1) * (SEG_L + 1) * 3);
   const uv = new Float32Array((SEG_R + 1) * (SEG_L + 1) * 2);
@@ -172,22 +185,23 @@ export function montar3D(contenedor) {
   const cono = new T.Mesh(geoCono, terciopelo);
   gorro.add(cono);
 
-  const BASE_CURVA = 1.95; // cuánto se dobla la punta en reposo (rad)
+  const LEAN = 0.25; // el cono se inclina hacia la diagonal de la esquina; el aro queda alineado a los ejes de la foto
+  const BASE_CURVA = 1.3; // cuánto se dobla la punta en reposo (rad)
   const punta = new T.Vector3(), dirPunta = new T.Vector3();
 
   function armarCono(dinamico) {
-    let px = 0, py = -0.15, ang = 0, prevT = 0;
+    let px = 0, py = -0.2, ang = 0, prevT = 0;
     const ds = LARGO / SEG_L;
     for (let l = 0; l <= SEG_L; l++) {
       const t = l / SEG_L;
-      const th = BASE_CURVA * Math.pow(t, 1.7) + dinamico * Math.pow(t, 3.2);
+      const th = LEAN * t + BASE_CURVA * Math.pow(t, 1.9) + dinamico * Math.pow(t, 3.2);
       if (l > 0) {
         const m = (th + ang) / 2;
         px += -Math.sin(m) * ds;
         py += Math.cos(m) * ds;
       }
       ang = th; prevT = t;
-      const radio = R0 * Math.pow(1 - t, 0.9) + 0.045;
+      const radio = R0 * Math.pow(1 - t, 0.75) * (1 + 0.14 * Math.sin(Math.PI * Math.min(1, t * 1.15))) + 0.05;
       const nx = Math.cos(th), ny = Math.sin(th);
       for (let r = 0; r <= SEG_R; r++) {
         const phi = (r / SEG_R) * Math.PI * 2;
@@ -206,7 +220,7 @@ export function montar3D(contenedor) {
   }
 
   // ----- Pompón (esfera con capas de fibras) -----
-  const radioPom = 0.36;
+  const radioPom = 0.46;
   const pompon = capasFelpa(
     (k) => new T.SphereGeometry(radioPom + k * 0.11, 48, 32),
     12, 0xaeb7c4, 0xffffff, [7, 4]
@@ -233,10 +247,22 @@ export function montar3D(contenedor) {
     renderer.setSize(w, h, false);
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
+    // El centro del aro (donde iría la cabeza) cae justo sobre el vértice
+    // superior izquierdo de la sección.
+    const v = new T.Vector3(0, 0, 0).project(cam);
+    // y se mete un poco en la foto para que el puño apoye sobre la imagen
+    const s = r.width / 2.86;
+    // En pantallas angostas el pompón colgando se saldría por el borde: el
+    // gorro se corre hacia adentro de la foto lo justo para que entre entero.
+    const izq = contenedor.parentElement.getBoundingClientRect().left;
+    const falta = window.innerWidth < 720 ? Math.max(0, s * 1.05 + 8 - izq - s * 0.2) : 0;
+    contenedor.style.left = -((v.x * 0.5 + 0.5) * r.width) + s * 0.2 + falta + "px";
+    contenedor.style.top = -((-v.y * 0.5 + 0.5) * r.height) + s * 0.2 + "px";
   }
 
-  gorro.rotation.z = 0.3;
-  gorro.rotation.x = -0.05;
+  // El puño queda con su abertura mirando la esquina; el gorro se acuesta
+  // hacia la izquierda como el de la referencia.
+  gorro.rotation.set(0.22, 0, 0.75);
 
   let raf = 0, t0 = performance.now(), visible = true;
   function cuadro(ahora) {
@@ -265,6 +291,7 @@ export function montar3D(contenedor) {
   }, { rootMargin: "200px" }).observe(contenedor);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) arrancar(); });
   new ResizeObserver(() => { medir(); arrancar(); }).observe(contenedor);
+  window.addEventListener("resize", () => { medir(); arrancar(); });
 
   contenedor.appendChild(canvas);
   contenedor.classList.add("nv-3d");

@@ -63,7 +63,7 @@ html[data-navidad="on"] .ttra-collection {
    arriba. */
 html[data-navidad="on"] .ttra-about {
   --nv-gs: clamp(120px, 14vw, 250px);
-  margin-top: calc(30px + var(--nv-gs) * .45);
+  margin-top: calc(30px + var(--nv-gs) * .7);
 }
 .nv-gorro {
   position: absolute;
@@ -83,11 +83,9 @@ html[data-navidad="on"] .ttra-about {
    el pompón colgando; el aro de felpa queda apoyado sobre el vértice,
    metido en la foto. */
 .nv-gorro.nv-3d {
-  --w3: calc(var(--nv-gs) * 1.7);
+  --w3: calc(var(--nv-gs) * 2.86);
   width: var(--w3);
   height: var(--w3);
-  left: calc(var(--nv-gs) * .42 - var(--w3) * .5);
-  top: calc(var(--nv-gs) * .4 - var(--w3) * .66);
   transform: none;
   filter: drop-shadow(0 8px 10px rgb(0 0 0 / .45));
 }
