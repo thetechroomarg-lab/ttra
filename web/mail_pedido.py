@@ -20,7 +20,7 @@ from collections import Counter
 from datetime import date
 from pathlib import Path
 
-from . import garantias, cotizacion
+from . import garantias, cotizacion, instructivos
 from .email_util import enviar_email
 
 logger = logging.getLogger(__name__)
@@ -378,6 +378,26 @@ def _garantias(resumen, url_garantias):
     )
 
 
+def _instructivos(slugs):
+    """Qué PDF van adjuntos y de qué trata cada uno. Sin instructivos, no hay sección."""
+    if not slugs:
+        return ""
+    filas = "".join(
+        f'<tr><td style="padding:0 0 12px"><div style="background:{_PANEL};border:1px solid {_BORDE};padding:16px 18px">'
+        f'<p style="margin:0;font:700 16px/1.25 {_SANS};color:{_BLANCO}">{html.escape(instructivos.INSTRUCTIVOS[s][1])}</p>'
+        f'<p style="margin:6px 0 0;font:400 14px/1.5 {_SANS};color:{_TENUE}">{html.escape(instructivos.INSTRUCTIVOS[s][2])}</p>'
+        f'</div></td></tr>'
+        for s in slugs
+    )
+    return _bloque(
+        _titulo_seccion("Instructivos")
+        + f'<p style="margin:-6px 0 18px;font:400 15px/1.55 {_SANS};color:{_TENUE}">'
+        f'Te adjunté {"este PDF" if len(slugs) == 1 else "estos PDF"} para que lo que compraste lo aproveches desde el primer día. '
+        f'Son cortos y van paso a paso.</p>'
+        + _tabla(filas)
+    )
+
+
 def _boton(url, texto="Ver mi pedido en la web"):
     return _bloque(_tabla(
         f'<tr><td align="center" style="background:{_CORAL}">'
@@ -445,6 +465,7 @@ def html_pedido_confirmado(cliente, pedido, url_sitio=URL_SITIO, cotizacion=None
         _entrega(pedido, dia),
         _compra(pedido, items, cotizacion, agregados or ()),
         _garantias(garantias_resumidas(items), f"{url_sitio}/#ttra-garantias"),
+        _instructivos(instructivos.para_detalle(agregados if correccion else items)),
         _boton(f"{url_sitio}/perfil"),
         _sticker(),
         _pie(url_sitio),
@@ -584,10 +605,13 @@ def notificar_pedido(client, cliente_id, carga, url_sitio=None):
         url = url_sitio or os.environ.get("PUBLIC_APP_URL") or URL_SITIO
         pedido = _pedido_en_base(client, carga)
         if _es_correccion(pedido, carga):
+            # En una corrección solo van los instructivos de lo que se sumó: el resto ya le llegó.
             enviar_email(email, asunto(pedido, correccion=True),
-                         html_pedido_confirmado(cliente, pedido, url, agregados=carga["detalle"]))
+                         html_pedido_confirmado(cliente, pedido, url, agregados=carga["detalle"]),
+                         adjuntos=instructivos.adjuntos(instructivos.para_detalle(carga["detalle"])) or None)
         else:
-            enviar_email(email, asunto(carga), html_pedido_confirmado(cliente, carga, url))
+            enviar_email(email, asunto(carga), html_pedido_confirmado(cliente, carga, url),
+                         adjuntos=instructivos.adjuntos(instructivos.para_detalle(_items(carga))) or None)
         return True
     except Exception:
         logger.exception("No se pudo mandar el mail del pedido %s", carga.get("id"))
