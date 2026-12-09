@@ -174,8 +174,39 @@
     document.body.appendChild(el);
   }
 
+  // ---------- Gorro de Papá Noel enganchado en la esquina de "Estoy cerca" ----------
+  function gorro() {
+    return (
+      `<svg viewBox="0 0 300 300" aria-hidden="true">` +
+      `<defs>` +
+      `<linearGradient id="nvg-rojo" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9c2218"/><stop offset=".45" stop-color="#d93a2b"/><stop offset="1" stop-color="#a62419"/></linearGradient>` +
+      `<linearGradient id="nvg-piel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d7dee8"/></linearGradient>` +
+      `<radialGradient id="nvg-pom" cx="38%" cy="34%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfd7e2"/></radialGradient>` +
+      `</defs>` +
+      `<path d="M52 262 C56 150 98 56 192 38 C236 30 270 62 264 112 C260 154 250 205 248 262 Z" fill="url(#nvg-rojo)"/>` +
+      `<path d="M92 250 C96 160 124 92 176 62" stroke="#ff8a7a" stroke-opacity=".35" stroke-width="10" stroke-linecap="round" fill="none"/>` +
+      `<circle cx="262" cy="122" r="34" fill="url(#nvg-pom)"/>` +
+      `<circle cx="252" cy="112" r="8" fill="#fff" opacity=".8"/>` +
+      `<rect x="30" y="238" width="240" height="54" rx="27" fill="url(#nvg-piel)"/>` +
+      `<g fill="#fff">` +
+      [58, 92, 126, 160, 194, 228].map((x, i) => `<circle cx="${x}" cy="${i % 2 ? 284 : 246}" r="9"/>`).join("") +
+      `</g>` +
+      `</svg>`
+    );
+  }
+  function montarGorro() {
+    const sec = document.querySelector(".ttra-about");
+    if (!sec || sec.querySelector(".nv-gorro")) return;
+    const el = document.createElement("div");
+    el.className = "nv-gorro";
+    el.setAttribute("aria-hidden", "true");
+    el.innerHTML = gorro();
+    sec.appendChild(el);
+  }
+
   function montar() {
     montarPueblo();
+    montarGorro();
     document.body.appendChild(deco);
   }
 

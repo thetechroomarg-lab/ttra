@@ -57,6 +57,28 @@ html[data-navidad="on"] .ttra-collection {
   50% { transform: rotate(3.5deg); }
 }
 
+/* Gorro de Papá Noel puesto en la esquina superior izquierda de "Estoy cerca":
+   la felpa abraza la esquina y el cono apunta hacia afuera (arriba a la
+   izquierda). La sección gana aire arriba para que el gorro no pise la de
+   arriba. */
+html[data-navidad="on"] .ttra-about {
+  --nv-gs: clamp(110px, 13vw, 210px);
+  margin-top: calc(30px + var(--nv-gs) * .62);
+}
+.nv-gorro {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--nv-gs);
+  height: var(--nv-gs);
+  z-index: 5;
+  pointer-events: none;
+  transform-origin: 50% 90%;
+  transform: translate(calc(-50% + 4px), calc(-90% + 4px)) rotate(-45deg);
+  filter: drop-shadow(0 6px 8px rgb(0 0 0 / .4));
+}
+.nv-gorro svg { display: block; width: 100%; height: 100%; }
+
 /* Celulares: más chicas para no tapar el header */
 @media (max-width: 720px) {
   .nv-esquina { gap: 3px; }
