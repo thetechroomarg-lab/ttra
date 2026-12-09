@@ -202,6 +202,10 @@
     el.setAttribute("aria-hidden", "true");
     el.innerHTML = gorro();
     sec.appendChild(el);
+    // Versión 3D (WebGL); si falla, queda el gorro SVG de arriba.
+    import("/navidad-gorro3d.js")
+      .then((m) => { if (m.montar3D(el)) el.classList.add("nv-3d"); })
+      .catch(() => {});
   }
 
   function montar() {

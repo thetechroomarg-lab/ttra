@@ -62,8 +62,8 @@ html[data-navidad="on"] .ttra-collection {
    izquierda). La sección gana aire arriba para que el gorro no pise la de
    arriba. */
 html[data-navidad="on"] .ttra-about {
-  --nv-gs: clamp(110px, 13vw, 210px);
-  margin-top: calc(30px + var(--nv-gs) * .62);
+  --nv-gs: clamp(120px, 14vw, 250px);
+  margin-top: calc(30px + var(--nv-gs) * .45);
 }
 .nv-gorro {
   position: absolute;
@@ -74,9 +74,25 @@ html[data-navidad="on"] .ttra-about {
   z-index: 5;
   pointer-events: none;
   transform-origin: 50% 90%;
-  transform: translate(calc(-50% + 4px), calc(-90% + 4px)) rotate(-45deg);
+  /* espejado: la punta con el pompón cae hacia abajo del lado izquierdo; el
+     borde de felpa queda metido sobre la foto, tocando el vértice */
+  transform: translate(calc(-50% + var(--nv-gs) * .42), calc(-90% + var(--nv-gs) * .42)) rotate(-18deg) scaleX(-1);
   filter: drop-shadow(0 6px 8px rgb(0 0 0 / .4));
 }
+/* Versión 3D: el canvas es más grande que el gorro para que entren el cono y
+   el pompón colgando; el aro de felpa queda apoyado sobre el vértice,
+   metido en la foto. */
+.nv-gorro.nv-3d {
+  --w3: calc(var(--nv-gs) * 1.7);
+  width: var(--w3);
+  height: var(--w3);
+  left: calc(var(--nv-gs) * .42 - var(--w3) * .5);
+  top: calc(var(--nv-gs) * .4 - var(--w3) * .66);
+  transform: none;
+  filter: drop-shadow(0 8px 10px rgb(0 0 0 / .45));
+}
+.nv-gorro.nv-3d svg { display: none; }
+.nv-gorro-canvas { display: block; width: 100%; height: 100%; }
 .nv-gorro svg { display: block; width: 100%; height: 100%; }
 
 /* Celulares: más chicas para no tapar el header */
