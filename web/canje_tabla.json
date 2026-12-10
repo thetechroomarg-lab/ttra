@@ -46,19 +46,19 @@
     "id": "iphone-15-pro-max-256gb",
     "modelo": "iPhone 15 Pro Max",
     "capacidad": "256 GB",
-    "valor_usd": 600
+    "valor_usd": 580
   },
   {
     "id": "iphone-15-pro-max-512gb",
     "modelo": "iPhone 15 Pro Max",
     "capacidad": "512 GB",
-    "valor_usd": 670
+    "valor_usd": 650
   },
   {
     "id": "iphone-15-pro-max-1tb",
     "modelo": "iPhone 15 Pro Max",
     "capacidad": "1 TB",
-    "valor_usd": 670,
+    "valor_usd": 650,
     "toma_como": "512 GB"
   },
   {
@@ -101,7 +101,7 @@
     "id": "iphone-16-pro-128gb",
     "modelo": "iPhone 16 Pro",
     "capacidad": "128 GB",
-    "valor_usd": 550
+    "valor_usd": 530
   },
   {
     "id": "iphone-16-pro-256gb",
@@ -188,7 +188,7 @@
     "id": "iphone-17-pro-max-256gb",
     "modelo": "iPhone 17 Pro Max",
     "capacidad": "256 GB",
-    "valor_usd": 940
+    "valor_usd": 950
   },
   {
     "id": "iphone-17-pro-max-512gb",
