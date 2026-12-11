@@ -7432,6 +7432,7 @@ async def admin_subir_productos(request: Request, x_admin_token: str = Header(de
         raise HTTPException(status_code=400, detail="Se espera una lista de productos")
     PRODUCTOS_PATH.parent.mkdir(parents=True, exist_ok=True)
     PRODUCTOS_PATH.write_text(json.dumps(productos, ensure_ascii=False, indent=2), encoding="utf-8")
+    app.state.stock_alerts.notify()
     return {"ok": True, "productos": len(productos)}
 
 
@@ -7942,5 +7943,8 @@ def api_resenias():
                               os.environ.get("GOOGLE_PLACES_API_KEY"))
     return JSONResponse(datos, headers={"Cache-Control": "public, max-age=600"})
 
+
+from web.avisos_stock_routes import install as install_stock_alerts
+install_stock_alerts(app, lambda: PRODUCTOS_PATH)
 
 app.mount("/", PublicStaticFiles(directory=str(BASE / "static"), html=False), name="static")

@@ -116,6 +116,7 @@
   <link rel="stylesheet" href="/classic-interaction.css">
   <script src="/ttra-motion.js"></script>
   <script src="/navidad.js" defer></script>
+  <link rel="stylesheet" href="/avisos-stock.css">
 </head>
 <body id="rc-body-landing">
   <a class="ttra-skip ttra-editorial" href="/catalogo">Ir al catálogo</a>
@@ -391,6 +392,56 @@
     </div>
   </section>
   </div>
+  <section id="ttra-aviso-stock" class="ttra-stock ttra-editorial ttra-home-only" aria-labelledby="aviso-stock-title">
+    <div class="ttra-stock-inner">
+      <div class="ttra-stock-intro">
+        <h2 id="aviso-stock-title">¿No encontrás lo que buscás?</h2>
+        <p>Decime qué producto querés y te aviso por email cuando ingrese en el color que elegís.</p>
+      </div>
+      <form id="aviso-stock-form" class="ttra-stock-form">
+        <div class="ttra-stock-form ttra-stock-wide" data-stock-fields>
+          <div class="ttra-stock-field ttra-stock-wide">
+            <label for="aviso-stock-producto">¿Qué producto buscás?</label>
+            <input id="aviso-stock-producto" name="busqueda" type="text" required minlength="3" maxlength="160" placeholder="Ej.: iPhone 17 Pro 256GB" aria-describedby="aviso-stock-ayuda">
+            <small id="aviso-stock-ayuda">Escribí el modelo. Sumá la capacidad si buscás una en particular.</small>
+          </div>
+          <div class="ttra-stock-field">
+            <label for="aviso-stock-color">Color de preferencia</label>
+            <select id="aviso-stock-color" name="color" required>
+              <option value="cualquiera">Sin preferencia</option>
+              <option value="negro">Negro</option><option value="blanco">Blanco</option>
+              <option value="azul">Azul</option><option value="verde">Verde</option>
+              <option value="rojo">Rojo</option><option value="rosa">Rosa</option>
+              <option value="violeta">Violeta</option><option value="gris">Gris</option>
+              <option value="plateado">Plateado</option><option value="dorado">Dorado</option>
+              <option value="naranja">Naranja</option><option value="amarillo">Amarillo</option>
+              <option value="otro">Otro color o acabado…</option>
+            </select>
+          </div>
+          <div class="ttra-stock-field">
+            <label for="aviso-stock-email">Tu email</label>
+            <input id="aviso-stock-email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="vos@ejemplo.com">
+          </div>
+          <div id="aviso-stock-otro" class="ttra-stock-field ttra-stock-wide" hidden>
+            <label for="aviso-stock-color-otro">Nombre del color</label>
+            <input id="aviso-stock-color-otro" name="otro_color" type="text" maxlength="80" minlength="2" placeholder="Ej.: Deep Blue" disabled>
+            <small>Para un acabado específico, usá el nombre del fabricante.</small>
+          </div>
+          <div class="ttra-stock-trap" aria-hidden="true"><label for="aviso-stock-web">Sitio web</label><input id="aviso-stock-web" name="sitio_web" tabindex="-1" autocomplete="off"></div>
+          <div class="ttra-stock-actions ttra-stock-wide">
+            <button type="submit" class="ttra-stock-submit"><span>Avisame cuando ingrese</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg></button>
+          </div>
+          <p class="ttra-stock-note ttra-stock-wide">Un solo correo cuando haya una coincidencia. Sin cuenta y sin suscribirte a promociones.</p>
+        </div>
+        <p id="aviso-stock-status" class="ttra-stock-status" role="status" aria-live="polite" aria-atomic="true"></p>
+        <div id="aviso-stock-result" class="ttra-stock-result" hidden>
+          <a id="aviso-stock-link" hidden></a>
+          <button id="aviso-stock-reset" class="ttra-stock-reset" type="button">Crear otro aviso</button>
+        </div>
+        <noscript><p>Activá JavaScript para guardar un aviso de stock.</p></noscript>
+      </form>
+    </div>
+  </section>
   <div id="rc-categorias-classic-wrap" class="rc-categorias-classic-wrap">
     <div class="rc-header-nav">
       <button id="btn-volver" type="button" class="btn-categoria btn-volver oculto">← Volver</button>
@@ -761,5 +812,6 @@
   <script src="pizarra.js"></script>
   <script src="ttra-grid-hover.js" defer></script>
   <script src="scroll-lock.js"></script>
+  <script src="/avisos-stock.js" defer></script>
 </body>
 </html>

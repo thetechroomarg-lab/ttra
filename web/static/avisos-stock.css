@@ -1,0 +1,61 @@
+/* A quiet task-focused pause after browsing the categories. Inherits Classic. */
+html[data-modo="classic"] .ttra-stock {
+  padding: 28px var(--ed-gutter) 64px;
+  background: var(--rc-bg);
+  color: var(--rc-green);
+}
+.ttra-stock-inner {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  gap: clamp(32px, 6vw, 100px);
+  padding-top: 44px;
+  border-top: 1px solid var(--ed-line);
+}
+html[data-modo="classic"] .ttra-stock h2 {
+  margin: 0 0 20px;
+  max-width: 14ch;
+  font: 600 clamp(32px, 3.5vw, 52px)/1.08 var(--rc-font);
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.ttra-stock-intro p { max-width: 37ch; margin: 0; color: var(--rc-green-dim); font-size: 16px; line-height: 1.65; }
+.ttra-stock-form { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 16px; min-width: 0; }
+.ttra-stock-field { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+.ttra-stock-wide { grid-column: 1 / -1; }
+.ttra-stock-field label { font: 500 14px/1.4 var(--rc-font); color: var(--rc-green); }
+html[data-modo="classic"] .ttra-stock :is(input, select) {
+  box-sizing: border-box; width: 100%; min-width: 0; min-height: 50px;
+  margin: 0; padding: 12px 14px; border: 1px solid var(--ed-line); border-radius: 6px;
+  background: var(--rc-bg-panel); color: var(--rc-green); font: 400 16px/1.4 var(--rc-font);
+  caret-color: var(--ed-accent); box-shadow: none;
+}
+.ttra-stock input::placeholder { color: var(--rc-green-dim); opacity: 1; }
+.ttra-stock-field small, .ttra-stock-note { color: var(--rc-green-dim); font-size: 13px; line-height: 1.6; }
+.ttra-stock-note { margin: 0; }
+.ttra-stock-actions { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+html[data-modo="classic"] .ttra-stock-submit {
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+  min-height: 50px; padding: 14px 20px; border: 0; border-radius: 6px;
+  background: var(--ed-accent); color: var(--rc-bg); font: 600 15px/1.4 var(--rc-font);
+  text-transform: none; letter-spacing: 0; cursor: pointer;
+  transition: filter .15s ease;
+}
+.ttra-stock-submit:hover { filter: brightness(1.12); }
+.ttra-stock-submit:disabled { opacity: .65; cursor: wait; }
+.ttra-stock-submit svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.ttra-stock-status { grid-column: 1 / -1; margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
+.ttra-stock-status:empty { display: none; }
+.ttra-stock-status[data-error="true"] { color: var(--ed-accent); }
+.ttra-stock-result { grid-column: 1 / -1; display: flex; align-items: flex-start; flex-direction: column; gap: 18px; }
+.ttra-stock-result a { color: var(--ed-accent); text-underline-offset: 4px; overflow-wrap: anywhere; }
+html[data-modo="classic"] .ttra-stock-reset { background: none; color: var(--rc-green); border: 1px solid var(--ed-line); padding: 12px 16px; min-height: 44px; border-radius: 6px; font: 500 14px var(--rc-font); cursor: pointer; }
+.ttra-stock [hidden] { display: none !important; }
+.ttra-stock-trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 720px) {
+  html[data-modo="classic"] .ttra-stock { padding: 16px 20px 44px; }
+  .ttra-stock-inner { grid-template-columns: 1fr; gap: 28px; padding-top: 32px; }
+  html[data-modo="classic"] .ttra-stock h2 { max-width: 17ch; margin-bottom: 14px; }
+  .ttra-stock-form { grid-template-columns: 1fr; }
+  .ttra-stock-submit { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .ttra-stock-submit { transition: none; } }

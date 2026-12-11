@@ -10,7 +10,7 @@ class EnvioEmailError(Exception):
     pass
 
 
-def enviar_email(destinatario, asunto, html, adjuntos=None, reply_to=None):
+def enviar_email(destinatario, asunto, html, adjuntos=None, reply_to=None, *, idempotency_key=None):
     if os.environ.get("PYTEST_CURRENT_TEST"):
         # Nunca un mail real desde un test. Si de verdad querés probar el envío,
         # mockeá esta función (o `enviar_email` en el módulo que la importa) —
@@ -25,7 +25,8 @@ def enviar_email(destinatario, asunto, html, adjuntos=None, reply_to=None):
         raise EnvioEmailError("RESEND_API_KEY no configurado")
     r = httpx.post(
         "https://api.resend.com/emails",
-        headers={"Authorization": f"Bearer {api_key}"},
+        headers={"Authorization": f"Bearer {api_key}",
+                 **({"Idempotency-Key": idempotency_key} if idempotency_key else {})},
         json={
             "from": REMITENTE, "to": [destinatario], "subject": asunto, "html": html,
             **({"reply_to": [reply_to]} if reply_to else {}),
@@ -40,3 +41,6 @@ def enviar_email(destinatario, asunto, html, adjuntos=None, reply_to=None):
     )
     if r.status_code >= 400:
         raise EnvioEmailError(f"Resend devolvió {r.status_code}: {r.text}")
+
+    if idempotency_key:
+        return r.json()["id"]
