@@ -7945,6 +7945,24 @@ def api_resenias():
 
 
 from web.avisos_stock_routes import install as install_stock_alerts
-install_stock_alerts(app, lambda: PRODUCTOS_PATH)
+def _email_avisos_stock(request):
+    if not _sesion_activa(request):
+        return None
+    try:
+        filas = (get_client().table("clientes").select("email")
+                 .eq("id", request.session["cliente_id"]).execute().data)
+    except Exception as exc:
+        logger.warning("No se pudo resolver la cuenta para aviso de stock (%s)", type(exc).__name__)
+        raise HTTPException(503, "No pude consultar tu cuenta. Probá de nuevo en un momento.") from exc
+    if not filas:
+        request.session.pop("cliente_id", None)
+        return None
+    email = filas[0].get("email")
+    if not email:
+        raise HTTPException(503, "Tu cuenta no tiene un email disponible. Revisalo en tu perfil.")
+    return email
+
+
+install_stock_alerts(app, lambda: PRODUCTOS_PATH, lambda request: _email_avisos_stock(request))
 
 app.mount("/", PublicStaticFiles(directory=str(BASE / "static"), html=False), name="static")

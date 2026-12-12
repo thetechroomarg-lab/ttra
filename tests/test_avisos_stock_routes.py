@@ -109,3 +109,78 @@ def test_worker_lifespan_envia_al_publicar_una_sola_vez(tmp_path, monkeypatch):
     with TestClient(appmod.app, base_url='https://testserver') as c:
         assert c.post('/admin/productos', json=p, headers={'x-admin-token': 'worker-test'}).status_code == 200
     assert len(sent) == 1
+
+
+@pytest.mark.parametrize('busqueda,color', [('iphone verde', 'azul'), ('iphone que no sea Pro', 'verde'), ('256GB verde', 'verde')])
+def test_pide_aclarar_requisitos_incompatibles(api, busqueda, color):
+    c, store, _ = api
+    r = c.post('/api/avisos-stock', json={'busqueda': busqueda, 'color': color, 'email': 'a@example.com'})
+    assert r.status_code == 422
+    assert not store.listar()
+
+
+def test_coincidencia_natural_devuelve_color_real(api):
+    c, store, path = api
+    path.write_text(json.dumps([{'nombre': 'iPhone 17 256GB', 'usd': 600, 'colores': ['White', 'Sage']}]))
+    r = c.post('/api/avisos-stock', json={'busqueda': 'Quiero un iPhone de 256 gigas verde', 'color': 'verde', 'email': 'a@example.com'})
+    assert r.status_code == 200
+    assert r.json()['estado'] == 'disponible'
+    assert r.json()['color'] == 'Sage'
+    assert 'Sage' in r.json()['mensaje']
+
+
+def _sesion_cliente(c, monkeypatch):
+    import base64
+    from itsdangerous import TimestampSigner
+    from tests.fakes_supabase import FakeSupabaseClient
+    fake = FakeSupabaseClient()
+    fake.table('clientes').insert({'id': 'cliente-stock', 'email': 'cuenta@example.com'}).execute()
+    monkeypatch.setattr(appmod, 'get_client', lambda: fake)
+    value = base64.b64encode(json.dumps({'cliente_id': 'cliente-stock'}).encode())
+    c.cookies.set('session', TimestampSigner(appmod._session_secret).sign(value).decode())
+    return fake
+
+
+def test_home_solo_cta_y_formulario_en_pagina_publica(api):
+    c, _, _ = api
+    home = c.get('/')
+    assert 'id="aviso-stock-form"' not in home.text
+    assert 'href="/avisos-stock"' in home.text
+    page = c.get('/avisos-stock')
+    assert page.status_code == 200
+    assert 'id="aviso-stock-form"' in page.text
+
+
+def test_logueado_no_necesita_email_y_usa_su_cuenta(api, monkeypatch):
+    c, store, _ = api
+    _sesion_cliente(c, monkeypatch)
+    assert c.get('/api/avisos-stock/sesion').json() == {'autenticado': True}
+    r = c.post('/api/avisos-stock', json={'busqueda': 'iphone 18', 'color': 'verde'})
+    assert r.status_code == 200
+    assert store.pendientes()[0]['email'] == 'cuenta@example.com'
+
+
+def test_logueado_no_puede_cambiar_destinatario_desde_payload(api, monkeypatch):
+    c, store, _ = api
+    _sesion_cliente(c, monkeypatch)
+    r = c.post('/api/avisos-stock', json={'busqueda': 'iphone 18', 'color': 'verde', 'email': 'otro@example.com'})
+    assert r.status_code == 200
+    assert store.pendientes()[0]['email'] == 'cuenta@example.com'
+
+
+def test_invitado_debe_completar_email_sin_registro(api):
+    c, store, _ = api
+    assert c.get('/api/avisos-stock/sesion').json() == {'autenticado': False}
+    assert c.post('/api/avisos-stock', json={'busqueda': 'iphone 18', 'color': 'verde'}).status_code == 422
+    assert not store.listar()
+
+
+def test_error_cuenta_no_cae_a_email_del_payload(api, monkeypatch):
+    c, store, _ = api
+    _sesion_cliente(c, monkeypatch)
+    def falla():
+        raise RuntimeError('DB temporalmente caída')
+    monkeypatch.setattr(appmod, 'get_client', falla)
+    r = c.post('/api/avisos-stock', json={'busqueda': 'iphone 18', 'color': 'verde', 'email': 'otro@example.com'})
+    assert r.status_code == 503
+    assert not store.listar()

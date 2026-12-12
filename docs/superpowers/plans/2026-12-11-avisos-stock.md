@@ -23,3 +23,12 @@ Modelo similar incorrecto, color ausente, llamadas concurrentes, respuesta de co
 ## Resultado
 
 Impeccable reinstalada (4.13.8). Launcher sin motor disponible: instrucciones leídas directamente y vista validada con Playwright. Pruebas rojas y verdes de matching, cola, rutas y correo. Revisión independiente detectó Pro+ y Edge; corregidos con regresiones. Verificación visual móvil/escritorio, oscuro/claro, error/reintento/éxito y producto disponible. No se publicaron ramas ni se enviaron correos reales.
+
+
+## Extensión solicitada: mapeo y página dedicada
+- [x] Probar interpretación natural, capacidad, color comercial, contradicciones y ranking estable antes de implementarlos.
+- [x] Mover formulario a página pública, dejar solo CTA en home y resolver email autenticado en servidor.
+- [x] Probar invitado, sesión válida, email falsificado en payload y falla de cuenta.
+- [x] Verificar capturas del acceso y formulario, flujos móvil/escritorio y revisión final.
+
+Verificación ampliada: 108 pruebas aprobadas; ejemplo contrastado con el catálogo local: búsqueda natural iPhone/256GB/verde → iPhone 17 256GB, Sage. Las capturas incluyen el acceso de la home y los formularios de invitado/cuenta.

@@ -17,3 +17,9 @@ Se elige procesamiento local persistente en el mismo volumen del catálogo (patr
 - Almacenamiento fuera de static, límites de solicitudes y no registrar emails en logs.
 - Envíos reales requieren AVISOS_STOCK_EMAIL_ENABLED=1; en staging/local desactivados por defecto. Worker solo activo con esta opción y clave Resend.
 - Verificar pruebas de matching, concurrencia, reinicios, timeout, publicación y formulario móvil/escritorio. No enviar emails reales durante pruebas.
+
+
+## Ajustes confirmados por el usuario
+- Home: solamente un botón a `/avisos-stock`; formulario en página pública independiente.
+- Cliente logueado: no mostrar email; enviar al de la cuenta resuelto en servidor. Invitado: email manual, sin alta obligatoria.
+- Interpretar frases como «quiero un iPhone de 256 GB verde» y mapear nomenclaturas verificadas (iPhone 17 Sage ↔ verde salvia). Mostrar el color comercial real en el email. No consumir alertas por coincidencias que contradigan requisitos explícitos.

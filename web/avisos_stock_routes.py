@@ -4,12 +4,14 @@ from contextlib import asynccontextmanager
 import json
 import logging
 import os
+import uuid
 from pathlib import Path
 
 from fastapi import HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
-from web.avisos_stock import COLORES, StockAlertStore, coincide, link_producto, normalizar, procesar_uno
+from web.avisos_stock import COLORES, StockAlertStore, colores_coincidentes, interpretar_busqueda, mejor_coincidencia, link_producto, normalizar, procesar_uno
 from web.email_util import enviar_email
 from web.login_rate_limit import LoginAttemptStore
 
@@ -19,7 +21,7 @@ logger = logging.getLogger(__name__)
 class AvisoIn(BaseModel):
     busqueda: str = Field(min_length=3, max_length=160)
     color: str = Field(min_length=2, max_length=80)
-    email: EmailStr = Field(max_length=254)
+    email: EmailStr | None = Field(default=None, max_length=254)
     sitio_web: str = Field(default='', max_length=200)  # honeypot
 
     @field_validator('busqueda', 'color')
@@ -68,7 +70,7 @@ class StockAlertWorker:
                 pass
 
 
-def install(app, catalog_path):
+def install(app, catalog_path, email_cuenta):
     worker = StockAlertWorker(catalog_path)
     app.state.stock_alerts = worker
     previous_lifespan = app.router.lifespan_context
@@ -93,6 +95,14 @@ def install(app, catalog_path):
 
     app.router.lifespan_context = lifespan
 
+    @app.get('/avisos-stock')
+    def pagina():
+        return FileResponse(Path(__file__).parent / 'static' / 'avisos-stock.html')
+
+    @app.get('/api/avisos-stock/sesion')
+    def sesion(request: Request):
+        return JSONResponse({'autenticado': bool(email_cuenta(request))}, headers={'Cache-Control': 'private, no-store'})
+
     @app.get('/api/avisos-stock/colores')
     def colores():
         return COLORES
@@ -102,23 +112,34 @@ def install(app, catalog_path):
         respuesta = {'estado': 'guardado', 'mensaje': 'Listo. Te aviso por email cuando ingrese. Un solo correo para esta búsqueda.'}
         if entrada.sitio_web:
             return respuesta
+        if interpretar_busqueda(entrada.busqueda, entrada.color) is None:
+            raise HTTPException(422, 'Escribí un producto y una sola preferencia de color, sin negaciones ni alternativas. El color del texto y el selector deben coincidir.')
+        email = email_cuenta(request) or entrada.email
+        if not email:
+            return JSONResponse({'detail': 'Escribí tu email para recibir el aviso. No necesitás crear una cuenta.', 'email_requerido': True}, status_code=422)
         store = worker.store()
         limits = LoginAttemptStore(store.path.with_name('avisos-stock-limits.sqlite3'))
-        ip = request.client.host if request.client else 'desconocido'
-        if not limits.reserve(('stock-ip', ip), 6, 600):
+        # Railway peers share the edge IP. Scope this budget to a signed
+        # session/account instead; the email budget also survives cookie resets.
+        ident = request.session.get('cliente_id') or request.session.setdefault('avisos_stock_anon', str(uuid.uuid4()))
+        if not limits.reserve(('stock-session', ident), 6, 600):
             raise HTTPException(429, 'Hiciste varios intentos. Volvé a probar en 10 minutos.')
-        if not limits.reserve(('stock-email', str(entrada.email).lower()), 6, 3600):
+        if not limits.reserve(('stock-email', str(email).lower()), 6, 3600):
             raise HTTPException(429, 'Ya recibí varias solicitudes para ese email. Probá más tarde.')
         try:
             productos = leer_catalogo(catalog_path())
         except (OSError, ValueError):
             raise HTTPException(503, 'Estoy actualizando el catálogo. Probá de nuevo en unos minutos.')
-        match = next((p for p in productos if coincide(entrada.busqueda, entrada.color, p)), None)
+        match = mejor_coincidencia(entrada.busqueda, entrada.color, productos)
         if match:
-            return {'estado': 'disponible', 'mensaje': '¡Ya hay una coincidencia disponible!',
+            color_real = colores_coincidentes(entrada.busqueda, entrada.color, match)[0]
+            mensaje = '¡Ya hay una coincidencia disponible!'
+            if color_real:
+                mensaje += f' Color: {color_real}.'
+            return {'estado': 'disponible', 'mensaje': mensaje, 'color': color_real,
                     'nombre': match['nombre'], 'url': link_producto(match['nombre'])}
         try:
-            store.registrar(str(entrada.email), entrada.busqueda, entrada.color)
+            store.registrar(str(email), entrada.busqueda, entrada.color)
         except ValueError as exc:
             raise HTTPException(429, str(exc)) from exc
         return respuesta

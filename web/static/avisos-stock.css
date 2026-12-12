@@ -11,7 +11,7 @@ html[data-modo="classic"] .ttra-stock {
   padding-top: 44px;
   border-top: 1px solid var(--ed-line);
 }
-html[data-modo="classic"] .ttra-stock h2 {
+html[data-modo="classic"] .ttra-stock :is(h1, h2) {
   margin: 0 0 20px;
   max-width: 14ch;
   font: 600 clamp(32px, 3.5vw, 52px)/1.08 var(--rc-font);
@@ -54,8 +54,33 @@ html[data-modo="classic"] .ttra-stock-reset { background: none; color: var(--rc-
 @media (max-width: 720px) {
   html[data-modo="classic"] .ttra-stock { padding: 16px 20px 44px; }
   .ttra-stock-inner { grid-template-columns: 1fr; gap: 28px; padding-top: 32px; }
-  html[data-modo="classic"] .ttra-stock h2 { max-width: 17ch; margin-bottom: 14px; }
+  html[data-modo="classic"] .ttra-stock :is(h1, h2) { max-width: 17ch; margin-bottom: 14px; }
   .ttra-stock-form { grid-template-columns: 1fr; }
   .ttra-stock-submit { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .ttra-stock-submit { transition: none; } }
+
+/* Homepage entry: a single link; the form lives on its own public page. */
+html[data-modo="classic"] .ttra-stock-entry { padding: 0 var(--ed-gutter) 48px; }
+.ttra-stock-entry-link { display: flex; align-items: center; gap: 20px; padding: 24px 28px; border: 1px solid var(--ed-line); color: var(--rc-green); background: var(--rc-bg-panel); text-decoration: none; min-height: 92px; transition: border-color .15s ease, background .15s ease; }
+.ttra-stock-entry-link:hover { border-color: var(--ed-accent); background: var(--rc-bg-panel-2); }
+.ttra-stock-entry-link > span { display: grid; gap: 6px; flex: 1; }
+.ttra-stock-entry-link strong { font: 600 clamp(17px, 2vw, 23px)/1.3 var(--rc-font); letter-spacing: -.02em; }
+.ttra-stock-entry-link span span { font: 400 14px/1.5 var(--rc-font); color: var(--rc-green-dim); }
+.ttra-stock-bell { width: 28px; height: 28px; flex: none; fill: none; stroke: var(--ed-accent); stroke-width: 1.6; }
+.ttra-stock-entry-link .ttra-circle-arrow { width: 34px; height: 34px; flex: none; fill: none; stroke: var(--ed-accent); stroke-width: 1.5; }
+html[data-modo="classic"] .ttra-stock-page .ttra-stock { width: 100%; max-width: 1240px; margin: 0 auto; padding-top: 64px; }
+.ttra-stock-page .ttra-stock-inner { border: 0; padding-top: 0; }
+.ttra-stock-page .ttra-stock-intro h1 { font-size: clamp(44px, 5vw, 68px); }
+.ttra-stock-page .ttra-stock-form { grid-template-columns: 1fr; align-content: start; }
+.ttra-stock-page .ttra-stock-submit { width: 100%; }
+.ttra-stock-catalog { display: inline-block; margin-top: 24px; padding: 8px 0; color: var(--ed-accent); text-underline-offset: 5px; font-size: 14px; }
+@media (max-width: 720px) {
+  html[data-modo="classic"] .ttra-stock-entry { padding: 0 20px 32px; }
+  .ttra-stock-entry-link { gap: 14px; padding: 20px 16px; }
+  .ttra-stock-bell { width: 22px; height: 22px; }
+  .ttra-stock-entry-link .ttra-circle-arrow { width: 28px; height: 28px; }
+  html[data-modo="classic"] .ttra-stock-page .ttra-stock { padding-top: 36px; }
+  .ttra-stock-page .ttra-stock-inner { gap: 32px; }
+}
+@media (prefers-reduced-motion: reduce) { .ttra-stock-entry-link { transition: none; } }

@@ -129,3 +129,48 @@ def test_variantes_del_catalogo_no_son_intercambiables(busqueda, nombre):
 
 def test_plus_textual_equivale_al_simbolo():
     assert coincide('Xiaomi Redmi Note 15 Pro+', 'cualquiera', producto('Xiaomi Redmi Note 15 Pro Plus 256GB'))
+
+
+@pytest.mark.parametrize('busqueda,color,p,expected', [
+    ('Quiero recibir una notificación cuando llegue el iPhone de 256 GB color verde', 'verde', producto('iPhone 17 256GB', ['Sage']), True),
+    ('Busco un iPhone de 256 gigas verde', 'cualquiera', producto('iPhone 17 256GB', ['Sage']), True),
+    ('iPhone de 256 GB', 'verde', producto('iPhone 17 Pro 256GB', ['Green']), True),
+    ('iPhone 15 de 256 GB', 'verde', producto('iPhone 17 256GB', ['Sage']), False),
+    ('iPhone de 256 GB verde', 'verde', producto('iPhone 17 512GB', ['Sage']), False),
+    ('iPhone de 256 GB verde', 'verde', producto('iPhone 17 256GB', ['White']), False),
+    ('iPhone verde', 'azul', producto('iPhone 17 256GB', ['Sage', 'Blue']), False),
+    ('iPhone verde salvia', 'verde', producto('iPhone 17 256GB', ['Sage']), True),
+    ('iPhone verde salvia', 'verde', producto('iPhone 15 256GB', ['Green']), False),
+    ('iPhone 17', 'salvia', producto('iPhone 17 256GB', ['Sage']), True),
+    ('iPhone 17', 'verde', producto('iPhone 17 256GB', ['Sage']), True),
+    ('Auricular Sage', 'verde', producto('Auricular Sage', ['Sage']), False),
+    ('iPhone que no sea Pro', 'verde', producto('iPhone 17 Pro 256GB', ['Green']), False),
+])
+def test_busqueda_natural_y_colores_comerciales(busqueda, color, p, expected):
+    assert coincide(busqueda, color, p) is expected
+
+
+def test_mail_identifica_color_comercial_que_disparo_aviso(store):
+    store.registrar('a@example.com', 'iPhone de 256 GB verde', 'verde', now=10)
+    sent = []
+    procesar_uno(store, [producto('iPhone 17 256GB', ['White', 'Sage'])], lambda *a, **kw: sent.append(a) or 'mail-1', now=20)
+    assert len(sent) == 1
+    assert 'Sage' in sent[0][2]
+    assert 'verde' in sent[0][2]
+
+
+def test_mejor_coincidencia_no_depende_del_orden():
+    from web.avisos_stock import mejor_coincidencia
+    base = producto('iPhone 17 256GB', ['Sage'])
+    pro = producto('iPhone 17 Pro 256GB', ['Green'])
+    for catalogo in ([pro, base], [base, pro]):
+        assert mejor_coincidencia('iPhone 256GB verde', 'verde', catalogo) == base
+
+
+def test_alias_ingles_verde_se_resuelve_tambien():
+    assert coincide('iPhone 256GB green', 'cualquiera', producto('iPhone 17 256GB', ['Sage']))
+
+
+def test_acabado_lavender_no_se_amplia_a_purple():
+    assert not coincide('iphone 17 lavender', 'violeta', producto('iPhone 17 256GB', ['Purple']))
+    assert coincide('iphone 17 lavanda', 'violeta', producto('iPhone 17 256GB', ['Lavender']))

@@ -1,6 +1,6 @@
 # Avisos únicos de stock
 
-La home Classic ofrece «¿No encontrás lo que buscás?» después de las categorías. No requiere cuenta. Guarda producto, color y email. Si una coincidencia ya está disponible, devuelve el enlace al catálogo sin suscribir.
+La home Classic ofrece un único botón «¿No encontrás lo que buscás? / Avisame cuando ingrese» después de las categorías, sin formulario embebido. Abre `/avisos-stock`, página pública. Con sesión activa, el formulario oculta el email y el servidor toma el de la cuenta (ignora cualquier email del payload). Como invitado, pide email sin exigir registro. Un error al consultar la cuenta no degrada silenciosamente a invitado; una sesión vencida pide completar el email conservando la búsqueda. Si una coincidencia ya está disponible, devuelve el enlace al catálogo sin suscribir.
 
 ## Activación al desplegar
 
@@ -25,17 +25,17 @@ Un aviso en `revision` requiere contrastar el ID del aviso y la clave idempotent
 
 ## Matching y límites
 
-Coincidencia determinista, sin IA: palabras completas, mayúsculas/acentos indiferentes, `128 GB` equivale a `128GB`. Una capacidad escrita debe coincidir; no se intercambia Pro/Max/Plus/Ultra/Mini/Lite/FE/Air ni se ofrece un usado para una búsqueda de nuevo. Los accesorios no sustituyen al producto buscado. No interpreta especificaciones vagas («barato», «buena cámara») ni corrige modelos mal escritos.
+Coincidencia determinista, sin IA: interpreta frases habituales de solicitud, extrae el color escrito y compara requisitos explícitos. Mayúsculas/acentos indiferentes; `128 GB` y `128 gigas` equivalen a `128GB`. Si no indica generación (ej. «iPhone de 256GB»), admite generaciones/variantes que cumplan lo solicitado. Si indica «iPhone 15», la generación y variante son obligatorias. Una capacidad escrita debe coincidir; no se intercambia Pro/Max/Plus/Ultra/Mini/Lite/FE/Air ni se ofrece un usado para una búsqueda de nuevo. Los accesorios no sustituyen al producto buscado. No interpreta especificaciones vagas («barato», «buena cámara») ni corrige modelos mal escritos.
 
-Colores generales aceptan equivalentes explícitos español/inglés y nombres que contienen el color (ej. azul → Forest Blue). «Otro color o acabado» exige nombre exacto normalizado del catálogo/fabricante. «Sin preferencia» admite productos sin color informado. Se conservan imágenes existentes.
+Colores generales aceptan equivalentes explícitos español/inglés y nombres que contienen el color (ej. azul → Forest Blue). Mapeo comercial verificado por modelo en `_ACABADOS`: iPhone 17 Sage/Salvia/Verde salvia → verde; Mist Blue/Azul neblina → azul; Lavender/Lavanda → violeta. Fuentes: https://www.apple.com/iphone-17/specs/ y https://www.apple.com/es/iphone-17/. La coincidencia de un acabado específico no se amplía a cualquier tonalidad de su familia. No se infieren acabados ambiguos como Midnight o Starlight para otras familias sin verificarlos. «Otro color o acabado» acepta esas equivalencias y nombres exactos normalizados del catálogo/fabricante. El correo muestra el color comercial real que cumplió los requisitos. Si texto y selector contradicen colores, o hay negaciones/alternativas, se pide reformular antes de guardar. Entre candidatos válidos se prioriza el de menos variantes/términos no pedidos, con desempate estable por nombre; jamás se relaja capacidad, generación o color para elegir uno parecido. «Sin preferencia» admite productos sin color informado. Se conservan imágenes existentes.
 
-Límites: seis solicitudes por IP cada diez minutos, seis por email por hora y cinco avisos activos por email. Se reutiliza la identidad de conexión del proyecto; tras un proxy compartido puede requerir un ajuste del límite por IP. No hay newsletter ni alta de cliente asociada.
+Límites: seis solicitudes por sesión/cuenta cada diez minutos, seis por email por hora y cinco avisos activos por email. La sesión es firmada; el presupuesto por email persiste aunque se reinicie la sesión. No se usa la IP del proxy compartido de Railway como límite global de clientes. No hay newsletter ni alta de cliente asociada.
 
 ## Verificación local (sin correos reales)
 
 ```sh
 .venv/bin/python -m pytest tests/test_avisos_stock.py tests/test_avisos_stock_routes.py tests/test_email_util.py tests/test_app_catalogo.py -q
-AVISOS_STOCK_EMAIL_ENABLED=0 .venv/bin/python -m uvicorn web.app:app --host 127.0.0.1 --port 8041
+AVISOS_STOCK_EMAIL_ENABLED=0 .venv/bin/python -m uvicorn web.app:app --host 127.0.0.1 --port 8042
 .venv/bin/python tests/browser/avisos_stock.py
 ```
 

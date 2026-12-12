@@ -14,6 +14,7 @@ import sqlite3
 import time
 import unicodedata
 import uuid
+from functools import lru_cache
 from contextlib import closing
 from pathlib import Path
 from urllib.parse import urlencode
@@ -40,12 +41,92 @@ _COLOR_ALIAS = {
 _VARIANTES = {'pro', 'max', 'plus', 'ultra', 'mini', 'lite', 'fe', 'air', 'edge', 'fusion', 'neo', 'power', 'play'}
 _ACCESORIOS = {'funda', 'case', 'cargador', 'charger', 'cable', 'protector', 'vidrio', 'templado', 'correa', 'malla', 'strap', 'repuesto'}
 _USADO = {'usado', 'usada', 'used', 'cpo', 'reacondicionado', 'swap'}
-_STOP = {'busco', 'quiero', 'un', 'una', 'el', 'la', 'de', 'con', 'nuevo', 'nueva'}
+_STOP = {'busco', 'quiero', 'un', 'una', 'el', 'la', 'de', 'con', 'nuevo', 'nueva',
+         'me', 'gustaria', 'interesa', 'necesito', 'estoy', 'buscando', 'recibir',
+         'notificacion', 'aviso', 'avisame', 'avisar', 'cuando', 'llegue', 'lleguen',
+         'ingrese', 'ingresen', 'haya', 'disponible', 'disponibles', 'stock',
+         'que', 'sea', 'en', 'del', 'por', 'favor', 'color', 'colores', 'tenga',
+         'capacidad', 'almacenamiento', 'memoria', 'telefono', 'celular'}
+
+# Verified commercial names, scoped to the physical model. Unknown finishes
+# are deliberately not guessed (e.g. Midnight/Starlight differ by product).
+# Sources: https://www.apple.com/iphone-17/specs/
+#          https://www.apple.com/es/iphone-17/
+_ACABADOS = (
+    {'modelo': {'iphone', '17'}, 'nombres': {'sage', 'salvia', 'verde salvia'}, 'familia': 'verde'},
+    {'modelo': {'iphone', '17'}, 'nombres': {'mist blue', 'azul neblina'}, 'familia': 'azul'},
+    {'modelo': {'iphone', '17'}, 'nombres': {'lavender', 'lavanda'}, 'familia': 'violeta'},
+)
+_COLORES_TEXTO = set(COLORES) - {'cualquiera'}
+_COLORES_TEXTO |= {alias for aliases in _COLOR_ALIAS.values() for alias in aliases}
+_COLORES_TEXTO |= {nombre for acabado in _ACABADOS for nombre in acabado['nombres']}
+
+
+@lru_cache(maxsize=2048)
+def interpretar_busqueda(busqueda, color):
+    texto = normalizar(busqueda)
+    # Negation/alternatives need clarification, not an opposite automatic match.
+    if tokens(texto) & {'no', 'excepto', 'menos', 'o', 'sin'}:
+        return None
+    requisitos_color = [] if normalizar(color) == 'cualquiera' else [normalizar(color)]
+    for term in sorted(_COLORES_TEXTO, key=lambda t: (-len(t.split()), -len(t), t)):
+        pattern = r'(?<!\w)' + re.escape(term) + r'(?!\w)'
+        if re.search(pattern, texto):
+            requisitos_color.append(term)
+            texto = re.sub(pattern, ' ', texto)
+    familias = {f for r in requisitos_color for f in familias_color(r)}
+    if len(familias) > 1:
+        return None
+    q = tokens(texto) - _STOP
+    # Capacity alone isn't a product identity.
+    identidad = q - _USADO - _VARIANTES
+    identidad = {t for t in identidad if not re.fullmatch(r'\d+(?:gb|tb|g)?', t)}
+    if not identidad:
+        return None
+    return q, requisitos_color
+
+
+def familias_color(nombre):
+    nombre = normalizar(nombre)
+    familias = {familia for familia, aliases in _COLOR_ALIAS.items() if nombre in aliases}
+    familias |= {a['familia'] for a in _ACABADOS if nombre in a['nombres']}
+    return familias
+
+
+def _acepta_color(requisito, actual, p):
+    real = normalizar(actual)
+    # Translate basic English color words; preserve specific commercial finishes.
+    es_acabado = any(requisito in a['nombres'] for a in _ACABADOS)
+    if not es_acabado:
+        requisito = next((f for f, aliases in _COLOR_ALIAS.items() if requisito in aliases), requisito)
+    if requisito == real:
+        return True
+    modelo = tokens(str(p.get('nombre', '')))
+    for acabado in _ACABADOS:
+        if acabado['modelo'] <= modelo and not modelo & _VARIANTES and real in acabado['nombres']:
+            if requisito in acabado['nombres'] or requisito == acabado['familia']:
+                return True
+    return requisito in _COLOR_ALIAS and bool(tokens(actual) & _COLOR_ALIAS[requisito])
+
+
+def colores_coincidentes(busqueda, color, p):
+    interpretacion = interpretar_busqueda(busqueda, color)
+    if interpretacion is None:
+        return []
+    _, requisitos = interpretacion
+    colores = p.get('colores') or []
+    if not requisitos:
+        return colores or [None]
+    return [c for c in colores if all(_acepta_color(r, str(c), p) for r in requisitos)]
+
 
 
 def normalizar(value):
     value = ''.join(c for c in unicodedata.normalize('NFKD', value.lower()) if not unicodedata.combining(c))
     value = value.replace('+', ' plus ')
+    value = re.sub(r'\bi\s+phone\b', 'iphone', value)
+    value = re.sub(r'\b(gigas?|gigabytes?)\b', 'gb', value)
+    value = re.sub(r'\b(teras?|terabytes?)\b', 'tb', value)
     value = re.sub(r'(\d)\s+(gb|tb)\b', r'\1\2', value)
     return ' '.join(re.findall(r'[a-z0-9]+', value))
 
@@ -75,7 +156,10 @@ def disponible(p):
 def coincide(busqueda, color, p):
     if not isinstance(p, dict) or not disponible(p):
         return False
-    q = tokens(busqueda) - _STOP
+    interpretacion = interpretar_busqueda(busqueda, color)
+    if interpretacion is None:
+        return False
+    q, _ = interpretacion
     name = tokens(str(p.get('nombre', '')))
     # 's/cargador' is a sales condition on phones, not an accessory type.
     tipo = tokens(re.sub(r'\b(?:s|sin|con)[ /]+cargador\b', '', normalizar(str(p.get('nombre', '')))))
@@ -85,18 +169,24 @@ def coincide(busqueda, color, p):
         return False
     if bool(q & _USADO) != bool((name | tokens(str(p.get('categoria', '')))) & _USADO):
         return False
-    if (any(any(c.isdigit() for c in t) for t in q) or q & _VARIANTES) and q & _VARIANTES != name & _VARIANTES:
+    modelo_explicito = any(any(c.isdigit() for c in t) and not re.fullmatch(r'\d+(?:gb|tb|g)', t) for t in q)
+    if (modelo_explicito or q & _VARIANTES) and q & _VARIANTES != name & _VARIANTES:
         return False
-    color = normalizar(color)
-    if color == 'cualquiera':
-        return True
-    for actual in p.get('colores') or []:
-        if color in _COLOR_ALIAS:
-            if tokens(str(actual)) & _COLOR_ALIAS[color]:
-                return True
-        elif color == normalizar(str(actual)):
-            return True
-    return False
+    return bool(colores_coincidentes(busqueda, color, p))
+
+
+def mejor_coincidencia(busqueda, color, productos):
+    interpretacion = interpretar_busqueda(busqueda, color)
+    if interpretacion is None:
+        return None
+    q, _ = interpretacion
+    candidatos = [p for p in productos if coincide(busqueda, color, p)]
+    # Only rank candidates satisfying every explicit requirement. Prefer fewer
+    # unspecified model qualifiers, then fewer extra terms; stable tie-break.
+    return min(candidatos, key=lambda p: (
+        len((tokens(p['nombre']) & _VARIANTES) - q),
+        len(tokens(p['nombre']) - q), normalizar(p['nombre']),
+    ), default=None)
 
 
 def link_producto(nombre):
@@ -106,13 +196,16 @@ def link_producto(nombre):
 def email_payload(row, p):
     nombre = str(p['nombre'])
     color = COLORES.get(row['color'], row['color'])
+    coincidentes = colores_coincidentes(row['busqueda'], row['color'], p)
+    color_real = str(coincidentes[0]) if coincidentes and coincidentes[0] else 'No informado'
     return {
         'destinatario': row['email'],
         'asunto': 'Ya ingresó lo que buscabas · The Tech Room Arg',
         'html': '<!doctype html><html lang="es"><body style="font-family:Arial,sans-serif;color:#20231e;line-height:1.6">'
                 '<h1>¡Ya ingresó lo que buscabas!</h1>'
                 f'<p>Hay una coincidencia para tu búsqueda <strong>{html.escape(row["busqueda"])}</strong>'
-                f' · color: {html.escape(color)}.</p><h2>{html.escape(nombre)}</h2>'
+                f' · preferencia: {html.escape(color)}.</p><h2>{html.escape(nombre)}</h2>'
+                f'<p>Color disponible: <strong>{html.escape(color_real)}</strong>.</p>'
                 f'<p><a href="{html.escape(link_producto(nombre), quote=True)}">Ver producto y disponibilidad</a></p>'
                 '<p>Disponible al momento de este aviso, sujeto a ventas. Este aviso no reserva el producto.</p>'
                 '<p>Este es el único correo de esta búsqueda. Tu aviso ya no volverá a enviarse.</p>'
@@ -174,7 +267,7 @@ class StockAlertStore:
             chosen = dict(retry) if retry else None
             if not chosen:
                 for r in db.execute("SELECT * FROM avisos WHERE estado='pendiente' ORDER BY creado"):
-                    match = next((p for p in productos if coincide(r['busqueda'], r['color'], p)), None)
+                    match = mejor_coincidencia(r['busqueda'], r['color'], productos)
                     if match:
                         chosen = dict(r)
                         chosen['payload'] = json.dumps(email_payload(chosen, match), ensure_ascii=False)

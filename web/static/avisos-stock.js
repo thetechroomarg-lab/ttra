@@ -12,7 +12,43 @@
   const result = document.getElementById('aviso-stock-result');
   const link = document.getElementById('aviso-stock-link');
   const reset = document.getElementById('aviso-stock-reset');
+  const emailWrap = document.getElementById('aviso-stock-email-wrap');
+  const accountNote = document.getElementById('aviso-stock-cuenta');
+  const retrySession = document.getElementById('aviso-stock-reintentar');
   let busy = false;
+  let sessionReady = false;
+  let loggedIn = false;
+  function setSession(authenticated) {
+    loggedIn = authenticated;
+    emailWrap.hidden = loggedIn;
+    form.elements.email.disabled = loggedIn;
+    form.elements.email.required = !loggedIn;
+    accountNote.hidden = !loggedIn;
+  }
+  async function loadSession() {
+    button.disabled = true;
+    retrySession.hidden = true;
+    status.textContent = 'Preparando el formulario…';
+    delete status.dataset.error;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    try {
+      const response = await fetch('/api/avisos-stock/sesion', {cache: 'no-store', signal: controller.signal});
+      const payload = await response.json();
+      if (!response.ok || typeof payload.autenticado !== 'boolean') throw new Error('session');
+      setSession(payload.autenticado);
+      sessionReady = true;
+      button.disabled = false;
+      status.textContent = '';
+    } catch {
+      sessionReady = false;
+      status.dataset.error = 'true';
+      status.textContent = 'No pude preparar el formulario. Revisá tu conexión y volvé a intentar.';
+      retrySession.hidden = false;
+    } finally { clearTimeout(timeout); }
+  }
+  retrySession.addEventListener('click', loadSession);
+  loadSession();
   color.addEventListener('change', () => {
     const custom = color.value === 'otro';
     otherWrap.hidden = !custom;
@@ -33,11 +69,11 @@
   });
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (busy || !form.reportValidity()) return;
+    if (busy || !sessionReady || !form.reportValidity()) return;
     const data = {
       busqueda: form.elements.busqueda.value.trim(),
       color: color.value === 'otro' ? other.value.trim() : color.value,
-      email: form.elements.email.value.trim(),
+      ...(!loggedIn ? {email: form.elements.email.value.trim()} : {}),
       sitio_web: form.elements.sitio_web.value,
     };
     busy = true;
@@ -54,6 +90,10 @@
         body: JSON.stringify(data), signal: controller.signal,
       });
       const payload = await response.json();
+      if (payload.email_requerido) {
+        setSession(false);
+        form.elements.email.focus();
+      }
       if (!response.ok) throw new Error(typeof payload.detail === 'string' ? payload.detail : 'Revisá el producto, el color y tu email e intentá de nuevo.');
       if (!['guardado', 'disponible'].includes(payload.estado)) throw new Error('No pude confirmar el aviso. Intentá de nuevo.');
       status.textContent = payload.mensaje;
@@ -79,7 +119,7 @@
       clearTimeout(timeout);
       busy = false;
       button.disabled = false;
-      buttonText.textContent = 'Avisame cuando ingrese';
+      buttonText.textContent = 'Enviar aviso';
       form.removeAttribute('aria-busy');
     }
   });
