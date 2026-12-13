@@ -32,7 +32,6 @@ with sync_playwright() as pw:
             expect(form.get_by_label('Tu email')).to_be_visible()
             form.get_by_label('Tu email').fill('prueba@example.com')
         form.get_by_label('¿Qué producto buscás?').fill('Quiero un iPhone de 256GB verde')
-        form.get_by_label('Color de preferencia').select_option('verde')
         page.screenshot(path=str(OUT / f'form-{width}-{theme}-{"cuenta" if logged else "invitado"}.png'), full_page=True)
         page.route('**/api/avisos-stock', lambda r: r.fulfill(status=503, json={'detail': 'Estoy actualizando el catálogo. Probá de nuevo en unos minutos.'}))
         form.get_by_role('button', name='Enviar aviso').click()

@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 class AvisoIn(BaseModel):
     busqueda: str = Field(min_length=3, max_length=160)
-    color: str = Field(min_length=2, max_length=80)
+    color: str = Field(default='cualquiera', min_length=2, max_length=80)
     email: EmailStr | None = Field(default=None, max_length=254)
     sitio_web: str = Field(default='', max_length=200)  # honeypot
 
@@ -112,6 +112,8 @@ def install(app, catalog_path, email_cuenta):
         respuesta = {'estado': 'guardado', 'mensaje': 'Listo. Te aviso por email cuando ingrese. Un solo correo para esta búsqueda.'}
         if entrada.sitio_web:
             return respuesta
+        if entrada.color == 'cualquiera' and not interpretar_busqueda(entrada.busqueda, entrada.color)[1] if interpretar_busqueda(entrada.busqueda, entrada.color) else True:
+            raise HTTPException(422, 'Escribí el modelo y el color que buscás.')
         if interpretar_busqueda(entrada.busqueda, entrada.color) is None:
             raise HTTPException(422, 'Escribí un producto y una sola preferencia de color, sin negaciones ni alternativas. El color del texto y el selector deben coincidir.')
         email = email_cuenta(request) or entrada.email

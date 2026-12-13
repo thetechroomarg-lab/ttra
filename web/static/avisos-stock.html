@@ -30,31 +30,13 @@
         <div class="ttra-stock-form ttra-stock-wide" data-stock-fields>
           <div class="ttra-stock-field ttra-stock-wide">
             <label for="aviso-stock-producto">¿Qué producto buscás?</label>
-            <input id="aviso-stock-producto" name="busqueda" type="text" required minlength="3" maxlength="160" placeholder="Ej.: un iPhone de 256 GB" aria-describedby="aviso-stock-ayuda">
-            <small id="aviso-stock-ayuda">Contame qué buscás. Si querés un modelo o una capacidad en particular, incluilos.</small>
-          </div>
-          <div class="ttra-stock-field">
-            <label for="aviso-stock-color">Color de preferencia</label>
-            <select id="aviso-stock-color" name="color" required>
-              <option value="cualquiera">Sin preferencia</option>
-              <option value="negro">Negro</option><option value="blanco">Blanco</option>
-              <option value="azul">Azul</option><option value="verde">Verde</option>
-              <option value="rojo">Rojo</option><option value="rosa">Rosa</option>
-              <option value="violeta">Violeta</option><option value="gris">Gris</option>
-              <option value="plateado">Plateado</option><option value="dorado">Dorado</option>
-              <option value="naranja">Naranja</option><option value="amarillo">Amarillo</option>
-              <option value="otro">Otro color o acabado…</option>
-            </select>
+            <input id="aviso-stock-producto" name="busqueda" type="text" required minlength="3" maxlength="160" placeholder="Ej.: iPhone de 256 GB verde" aria-describedby="aviso-stock-ayuda">
+            <small id="aviso-stock-ayuda">Escribí el modelo y el color que buscás. Sumá la capacidad si tenés una preferencia.</small>
           </div>
           <div id="aviso-stock-email-wrap" class="ttra-stock-field ttra-stock-wide" hidden>
             <label for="aviso-stock-email">Tu email</label>
             <input id="aviso-stock-email" name="email" type="email" autocomplete="email" disabled maxlength="254" placeholder="vos@ejemplo.com">
             <small>No necesitás crear una cuenta.</small>
-          </div>
-          <div id="aviso-stock-otro" class="ttra-stock-field ttra-stock-wide" hidden>
-            <label for="aviso-stock-color-otro">Nombre del color</label>
-            <input id="aviso-stock-color-otro" name="otro_color" type="text" maxlength="80" minlength="2" placeholder="Ej.: Deep Blue" disabled>
-            <small>Para un acabado específico, usá el nombre del fabricante.</small>
           </div>
           <div class="ttra-stock-trap" aria-hidden="true"><label for="aviso-stock-web">Sitio web</label><input id="aviso-stock-web" name="sitio_web" tabindex="-1" autocomplete="off"></div>
           <div class="ttra-stock-actions ttra-stock-wide">

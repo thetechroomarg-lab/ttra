@@ -84,3 +84,7 @@ html[data-modo="classic"] .ttra-stock-page .ttra-stock { width: 100%; max-width:
   .ttra-stock-page .ttra-stock-inner { gap: 32px; }
 }
 @media (prefers-reduced-motion: reduce) { .ttra-stock-entry-link { transition: none; } }
+
+html[data-modo="classic"] body.ttra-stock-page > header.ttra-page-header { flex-wrap: nowrap; align-items: flex-start; }
+html[data-modo="classic"] body.ttra-stock-page .ttra-page-actions { width: auto; align-self: flex-start; }
+@media (max-width: 720px) { html[data-modo="classic"] body.ttra-stock-page > header.ttra-page-header { flex-wrap: nowrap; } html[data-modo="classic"] body.ttra-stock-page .ttra-page-brand { font-size: 28px; } }

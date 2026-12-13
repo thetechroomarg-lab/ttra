@@ -3,9 +3,6 @@
   const form = document.getElementById('aviso-stock-form');
   if (!form) return;
   const fields = form.querySelector('[data-stock-fields]');
-  const color = form.elements.color;
-  const other = form.elements.otro_color;
-  const otherWrap = document.getElementById('aviso-stock-otro');
   const button = form.querySelector('[type="submit"]');
   const buttonText = button.querySelector('span');
   const status = document.getElementById('aviso-stock-status');
@@ -49,18 +46,8 @@
   }
   retrySession.addEventListener('click', loadSession);
   loadSession();
-  color.addEventListener('change', () => {
-    const custom = color.value === 'otro';
-    otherWrap.hidden = !custom;
-    other.required = custom;
-    other.disabled = !custom;
-    if (custom) other.focus();
-  });
   reset.addEventListener('click', () => {
     form.reset();
-    otherWrap.hidden = true;
-    other.required = false;
-    other.disabled = true;
     fields.hidden = false;
     result.hidden = true;
     status.textContent = '';
@@ -72,7 +59,7 @@
     if (busy || !sessionReady || !form.reportValidity()) return;
     const data = {
       busqueda: form.elements.busqueda.value.trim(),
-      color: color.value === 'otro' ? other.value.trim() : color.value,
+      color: 'cualquiera',
       ...(!loggedIn ? {email: form.elements.email.value.trim()} : {}),
       sitio_web: form.elements.sitio_web.value,
     };
