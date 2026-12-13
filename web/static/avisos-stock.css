@@ -18,6 +18,7 @@ html[data-modo="classic"] .ttra-stock :is(h1, h2) {
   letter-spacing: -.035em;
   text-wrap: balance;
 }
+.ttra-stock-title-dot { color: var(--pz-amber, #ffb21a); }
 .ttra-stock-intro p { max-width: 37ch; margin: 0; color: var(--rc-green-dim); font-size: 16px; line-height: 1.65; }
 .ttra-stock-form { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 16px; min-width: 0; }
 .ttra-stock-field { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
