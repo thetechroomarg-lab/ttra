@@ -76,8 +76,13 @@ html[data-modo="classic"] .ttra-stock-page .ttra-stock { width: 100%; max-width:
 .ttra-stock-page .ttra-stock-submit { width: 100%; }
 .ttra-stock-catalog { display: inline-block; margin-top: 24px; padding: 8px 0; color: var(--ed-accent); text-underline-offset: 5px; font-size: 14px; }
 @media (max-width: 720px) {
-  html[data-modo="classic"] .ttra-stock-entry { padding: 0 20px 32px; }
-  .ttra-stock-entry-link { gap: 14px; padding: 20px 16px; }
+  html[data-modo="classic"] .ttra-stock-entry { padding: 0 12px 32px; }
+  html[data-modo="classic"] .ttra-stock-entry-link {
+    gap: 14px;
+    padding: 20px 16px;
+    border: 8px solid var(--pz-frame);
+    border-radius: 4px;
+  }
   .ttra-stock-bell { width: 22px; height: 22px; }
   .ttra-stock-entry-link .ttra-circle-arrow { width: 28px; height: 28px; }
   html[data-modo="classic"] .ttra-stock-page .ttra-stock { padding-top: 36px; }
