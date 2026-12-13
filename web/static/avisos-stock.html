@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es" data-modo="classic">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Avisame cuando ingrese · The Tech Room Arg</title>
+  <meta name="description" content="Contame qué producto buscás y recibí un único aviso cuando ingrese en stock.">
+  <script>try { if (localStorage.getItem('ttra_classic_theme') === 'light') document.documentElement.dataset.classicTheme = 'light'; } catch {}</script>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/geist-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/theme.css">
+  <link rel="stylesheet" href="/classic.css">
+  <link rel="stylesheet" href="/classic-editorial.css">
+  <link rel="stylesheet" href="/site-pages.css">
+  <link rel="stylesheet" href="/avisos-stock.css">
+</head>
+<body class="ttra-page ttra-stock-page">
+  <header class="ttra-page-header">
+    <a class="ttra-page-brand" href="/" aria-label="The Tech Room Arg">THE<br>TECH<br>ROOM<br>ARG<span>.</span></a>
+    <nav class="ttra-page-actions" aria-label="Navegación"><a class="ttra-page-link" href="/">Volver al inicio</a></nav>
+  </header>
+  <main id="ttra-aviso-stock" class="ttra-stock">
+    <div class="ttra-stock-inner">
+      <div class="ttra-stock-intro">
+        <h1>Lo buscás.<br>Te aviso.</h1>
+        <p>Contame qué producto no encontraste. Cuando ingrese en el color que querés, te mando un único email.</p>
+        <a class="ttra-stock-catalog" href="/catalogo">Ver lo que hay en stock</a>
+      </div>
+      <form id="aviso-stock-form" class="ttra-stock-form">
+        <div class="ttra-stock-form ttra-stock-wide" data-stock-fields>
+          <div class="ttra-stock-field ttra-stock-wide">
+            <label for="aviso-stock-producto">¿Qué producto buscás?</label>
+            <input id="aviso-stock-producto" name="busqueda" type="text" required minlength="3" maxlength="160" placeholder="Ej.: iPhone de 256 GB verde" aria-describedby="aviso-stock-ayuda">
+            <small id="aviso-stock-ayuda">Escribí el modelo y el color que buscás. Sumá la capacidad si tenés una preferencia.</small>
+          </div>
+          <div id="aviso-stock-email-wrap" class="ttra-stock-field ttra-stock-wide" hidden>
+            <label for="aviso-stock-email">Tu email</label>
+            <input id="aviso-stock-email" name="email" type="email" autocomplete="email" disabled maxlength="254" placeholder="vos@ejemplo.com">
+            <small>No necesitás crear una cuenta.</small>
+          </div>
+          <div class="ttra-stock-trap" aria-hidden="true"><label for="aviso-stock-web">Sitio web</label><input id="aviso-stock-web" name="sitio_web" tabindex="-1" autocomplete="off"></div>
+          <div class="ttra-stock-actions ttra-stock-wide">
+            <button type="submit" class="ttra-stock-submit" disabled><span>Enviar aviso</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg></button>
+          </div>
+          <p id="aviso-stock-cuenta" class="ttra-stock-note ttra-stock-wide" hidden>Te aviso al email de tu cuenta.</p>
+          <p class="ttra-stock-note ttra-stock-wide">Un solo correo cuando haya una coincidencia. Sin suscribirte a promociones.</p>
+        </div>
+        <p id="aviso-stock-status" class="ttra-stock-status" role="status" aria-live="polite" aria-atomic="true">Preparando el formulario…</p>
+        <button id="aviso-stock-reintentar" class="ttra-stock-reset ttra-stock-wide" type="button" hidden>Volver a intentar</button>
+        <div id="aviso-stock-result" class="ttra-stock-result" hidden>
+          <a id="aviso-stock-link" hidden></a>
+          <button id="aviso-stock-reset" class="ttra-stock-reset" type="button">Crear otro aviso</button>
+        </div>
+        <noscript><p>Activá JavaScript para guardar un aviso de stock.</p></noscript>
+      </form>
+    </div>
+  </main>
+  <script src="/avisos-stock.js" defer></script>
+</body>
+</html>
