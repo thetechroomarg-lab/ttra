@@ -155,33 +155,44 @@ html[data-modo="classic"] .ttra-collection-grid .ttra-category:focus-visible { o
    cierra el tablero como la fila esmalte, igual que la garantía de Apple. */
 html[data-modo="classic"] .ttra-collection-grid .ttra-category-brands { background: var(--pz-plate); color: var(--pz-ink); }
 html[data-modo="classic"] .ttra-collection-grid .ttra-category-brands h3 { color: var(--pz-ink); }
-html[data-modo="classic"] .ttra-collection-grid .ttra-brands-lista {
+html[data-modo="classic"] .ttra-collection-grid :is(.ttra-brands-lista, .ttra-action-subtitle) {
   margin: 4px 0 0; color: #4a4943;
   font: 600 14px/1.2 var(--pz-font); letter-spacing: .05em; text-transform: uppercase;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+html[data-modo="classic"] .ttra-collection-grid .ttra-brands-lista { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html[data-modo="classic"] .ttra-collection-grid .ttra-category-brands:focus-visible { outline-color: var(--pz-ink); }
 @media (hover: hover) and (pointer: fine) {
   html[data-modo="classic"] .ttra-collection-grid .ttra-category-brands:hover { background: #f7f6f0; }
 }
 @media (min-width: 701px) {
   /* Ya no ocupa toda la fila: comparte la última con Merchandising (4 filas de 2 columnas). */
-  html[data-modo="classic"] .ttra-collection-grid .ttra-brands-lista { font-size: 17px; }
+  html[data-modo="classic"] .ttra-collection-grid :is(.ttra-brands-lista, .ttra-action-subtitle) { font-size: 17px; }
 }
-/* LISTADO WHATSAPP: fila solo para mayoristas, esmalte como la búsqueda por marca. */
-html[data-modo="classic"] .ttra-collection-grid .ttra-category-listado[hidden] { display: none; }
-html[data-modo="classic"] .ttra-collection-grid .ttra-category-listado { background: var(--pz-plate); color: var(--pz-ink); }
-html[data-modo="classic"] .ttra-collection-grid .ttra-category-listado h3 { color: var(--pz-ink); }
-html[data-modo="classic"] .ttra-collection-grid .ttra-listado-icono { background: var(--pz-ink); }
-html[data-modo="classic"] .ttra-listado-icono rect { fill: var(--pz-ink); }
-html[data-modo="classic"] .ttra-listado-icono path { fill: none; stroke: var(--pz-amber); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-html[data-modo="classic"] .ttra-listado-icono path:first-of-type { fill: #1c1c1a; stroke: var(--pz-plate); stroke-width: 3; }
-html[data-modo="classic"] .ttra-collection-grid .ttra-category-listado:focus-visible { outline-color: var(--pz-ink); }
+/* Acciones al pie de Categorías. */
+html[data-modo="classic"] .ttra-collection-grid .ttra-category-action[hidden] { display: none; }
+html[data-modo="classic"] .ttra-collection-grid .ttra-category-action { background: var(--pz-plate); color: var(--pz-ink); }
+html[data-modo="classic"] .ttra-collection-grid .ttra-category-action h3 { color: var(--pz-ink); }
+html[data-modo="classic"] .ttra-collection-grid .ttra-action-icono { background: var(--pz-ink); }
+html[data-modo="classic"] .ttra-action-icono rect { fill: var(--pz-ink); }
+html[data-modo="classic"] .ttra-action-icono path { fill: none; stroke: var(--pz-amber); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+html[data-modo="classic"] .ttra-action-icono path:first-of-type { fill: #1c1c1a; stroke: var(--pz-plate); stroke-width: 3; }
+html[data-modo="classic"] .ttra-collection-grid .ttra-category-action:focus-visible { outline-color: var(--pz-ink); }
+html[data-modo="classic"] #ttra-aviso-stock {
+  background: color-mix(in srgb, var(--pz-amber) 42%, var(--pz-plate));
+}
+html[data-modo="classic"] #ttra-aviso-stock .ttra-action-subtitle { color: #523b16; }
+@media (max-width: 359px) {
+  html[data-modo="classic"] #ttra-aviso-stock { --pz-thumb: 56px; --pz-row-pad: 8px; }
+  html[data-modo="classic"] #ttra-aviso-stock .ttra-category-bottom { padding-inline: 10px 4px; gap: 6px; }
+}
 @media (hover: hover) and (pointer: fine) {
-  html[data-modo="classic"] .ttra-collection-grid .ttra-category-listado:hover { background: #f7f6f0; }
+  html[data-modo="classic"] .ttra-collection-grid .ttra-category-action:hover { background: #f7f6f0; }
+  html[data-modo="classic"] #ttra-aviso-stock:hover {
+    background: color-mix(in srgb, var(--pz-amber) 60%, var(--pz-plate));
+  }
 }
 @media (min-width: 701px) {
-  html[data-modo="classic"] .ttra-collection-grid .ttra-category-listado { grid-column: 1 / -1; }
+  html[data-modo="classic"] .ttra-collection-grid .ttra-category-action { grid-column: 1 / -1; }
 }
 /* Rows arrive with a short rise instead of the old card zoom and blur. */
 html[data-modo="classic"] .ttra-collection-grid .ttra-category[data-reveal].ttra-reveal-ready { transform: translateY(12px); filter: none; }
