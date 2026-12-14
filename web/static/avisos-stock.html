@@ -31,19 +31,17 @@
           <div class="ttra-stock-field ttra-stock-wide">
             <label for="aviso-stock-producto">¿Qué producto buscás?</label>
             <input id="aviso-stock-producto" name="busqueda" type="text" required minlength="3" maxlength="160" placeholder="Ej.: iPhone de 256 GB verde" aria-describedby="aviso-stock-ayuda">
-            <small id="aviso-stock-ayuda">Escribí el modelo y el color que buscás. Sumá la capacidad si tenés una preferencia.</small>
+            <small id="aviso-stock-ayuda">Escribí el modelo y el color que buscás. Especificá el color que querés.</small>
           </div>
           <div id="aviso-stock-email-wrap" class="ttra-stock-field ttra-stock-wide" hidden>
             <label for="aviso-stock-email">Tu email</label>
             <input id="aviso-stock-email" name="email" type="email" autocomplete="email" disabled maxlength="254" placeholder="vos@ejemplo.com">
-            <small>No necesitás crear una cuenta.</small>
           </div>
           <div class="ttra-stock-trap" aria-hidden="true"><label for="aviso-stock-web">Sitio web</label><input id="aviso-stock-web" name="sitio_web" tabindex="-1" autocomplete="off"></div>
           <div class="ttra-stock-actions ttra-stock-wide">
             <button type="submit" class="ttra-stock-submit" disabled><span>Enviar aviso</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg></button>
           </div>
           <p id="aviso-stock-cuenta" class="ttra-stock-note ttra-stock-wide" hidden>Te aviso al email de tu cuenta.</p>
-          <p class="ttra-stock-note ttra-stock-wide">Un solo correo cuando haya una coincidencia. Sin suscribirte a promociones.</p>
         </div>
         <p id="aviso-stock-status" class="ttra-stock-status" role="status" aria-live="polite" aria-atomic="true">Preparando el formulario…</p>
         <button id="aviso-stock-reintentar" class="ttra-stock-reset ttra-stock-wide" type="button" hidden>Volver a intentar</button>
