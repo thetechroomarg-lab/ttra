@@ -27,3 +27,7 @@ Regla permanente del usuario (19/10/2026): cada vez que se pasa precio de uno o 
 - Regla permanente del usuario (22/10/2026): acompañar cada cotización con un apartado separado de información para el usuario que indique qué proveedor tiene el producto y color cotizados. Mantenerlo fuera del mensaje para el cliente; indicar la fecha de la lista consultada y no confundir disponibilidad informada con stock confirmado.
 
 - Mapeo obligatorio (25/11/2026): toda imagen generada queda asignada en `outputs/catalogo-imagenes/manifest.json` (producto+color → asset) y se exporta con `scripts/export_catalog_images.py`, que usa la versión recortada `<id>-cut.webp` si existe (sin fondo blanco). Antes de generar nada, buscar si la imagen ya existe por modelo (mismo producto, otro nombre: reutilizar; mismo modelo, otro color: recolorear con `--ref`, no generar de cero). Al terminar correr `python scripts/verificar_mapeo_imagenes.py <productos.json>`: debe dar 0 sin asignación, 0 sin imagen y 0 opacas. El recorte local usa `scripts/recortar_fondo.swift` (Vision de macOS).
+
+# Estilo de comunicación
+
+Regla permanente del usuario (13/12/2026): responder siempre en singular, como una operación atendida por una sola persona. No mencionar equipos, miembros, colaboradores ni sugerir que participan otras personas.

@@ -5,4 +5,37 @@
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
+  <url>
+    <loc>https://www.thetechroomarg.com/plan-canje</loc>
+  </url>
+  <url>
+    <loc>https://www.thetechroomarg.com/avisos-stock</loc>
+  </url>
+  <url>
+    <loc>https://www.thetechroomarg.com/trabajo</loc>
+  </url>
+  <url>
+    <loc>https://www.thetechroomarg.com/catalogo</loc>
+  </url>
+  <url>
+    <loc>https://www.thetechroomarg.com/catalogo?categoria=Celulares</loc>
+  </url>
+  <url>
+    <loc>https://www.thetechroomarg.com/catalogo?categoria=Accesorios%20Celulares</loc>
+  </url>
+  <url>
+    <loc>https://www.thetechroomarg.com/catalogo?categoria=Tablets</loc>
+  </url>
+  <url>
+    <loc>https://www.thetechroomarg.com/catalogo?categoria=Notebooks%20y%20Macbooks</loc>
+  </url>
+  <url>
+    <loc>https://www.thetechroomarg.com/catalogo?categoria=Gaming</loc>
+  </url>
+  <url>
+    <loc>https://www.thetechroomarg.com/catalogo?categoria=Electro</loc>
+  </url>
+  <url>
+    <loc>https://www.thetechroomarg.com/catalogo?categoria=Merchandising</loc>
+  </url>
 </urlset>
