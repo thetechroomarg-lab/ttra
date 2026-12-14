@@ -6940,7 +6940,39 @@ def pagina_fendi(request: Request):
 def pagina_catalogo(request: Request):
     if _sesion_activa(request) and _debe_cambiar_password(request):
         return RedirectResponse("/login.html")
-    return FileResponse(str(BASE / "static" / "catalogo.html"))
+    categoria = request.query_params.get("categoria")
+    ruta = "/catalogo"
+    titulo = "Todo el catálogo"
+    descripcion = "Explorá las categorías de The Tech Room Arg en Córdoba."
+    if categoria in catalogo.SECCIONES:
+        ruta += "?categoria=" + quote(categoria)
+        titulo = categoria
+        descripcion = f"Consultá modelos y precios de {categoria} en Córdoba, en pesos y dólares."
+        # Solo nombres públicos, sin precios de sesión ni consultas de stock.
+        if categoria == merchandising.CATEGORIA:
+            nombres = sorted(merchandising.nombres())
+        else:
+            productos = catalogo.secciones_catalogo(_cargar_productos())[categoria]
+            nombres = list(dict.fromkeys(p["nombre"] for p in productos))
+        items = "".join(f"<li>{html.escape(n)}</li>" for n in nombres)
+    else:
+        items = "".join(
+            f'<li><a href="/catalogo?categoria={quote(c)}">{html.escape(c)}</a></li>'
+            for c in catalogo.SECCIONES
+        )
+
+    # catalogo.js reemplaza la lista inicial al cargar las tarjetas interactivas.
+    pagina = (BASE / "static" / "catalogo.html").read_text(encoding="utf-8")
+    pagina = pagina.replace(
+        "<title>THE TECH ROOM ARG — Catálogo</title>",
+        f'<title>{html.escape(titulo)} en Córdoba · The Tech Room Arg</title>\n'
+        f'  <link rel="canonical" href="https://www.thetechroomarg.com{ruta}">\n'
+        f'  <meta name="description" content="{html.escape(descripcion)}">',
+    )
+    pagina = pagina.replace("Todo el catálogo<span>", html.escape(titulo) + "<span>")
+    contenido = f"<ul>{items}</ul>" if items else ""
+    return HTMLResponse(pagina.replace('<main id="secciones"></main>',
+                                       f'<main id="secciones">{contenido}</main>'))
 
 
 @app.get("/listado-whatsapp")

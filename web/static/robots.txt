@@ -1,6 +1,4 @@
 User-agent: *
-Allow: /
-Disallow: /login.html
 Disallow: /perfil.html
 Disallow: /admin
 
