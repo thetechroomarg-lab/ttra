@@ -20,8 +20,8 @@ with sync_playwright() as p:
   expect(page.locator('body > header .ttra-site-rate')).to_be_hidden()
   page.locator('body > header .rc-perfil-boton, body > header .ttra-site-profile').click()
   expect(frame.locator('#rc-perfil-dropdown')).to_be_visible()
-  frame.locator('#rc-perfil-dropdown .ttra-theme').click()
-  assert page.locator('html').get_attribute('data-classic-theme')=='light'
+  assert frame.locator('#rc-perfil-dropdown .ttra-theme').count()==0
+  assert page.locator('html').get_attribute('data-classic-theme') in (None,'dark')
   page.locator('body > header .rc-perfil-boton, body > header .ttra-site-profile').click()
   page.locator('.ttra-cat-logo-toggle').click()
   page.wait_for_timeout(2200)

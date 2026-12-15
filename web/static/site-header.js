@@ -326,10 +326,6 @@
   if (document.body.id === 'rc-body-landing') {
     const homeActions = header.querySelector('.rc-modo-y-carrito');
     homeActions.prepend(rate);
-    const theme = homeActions.querySelector('.ttra-theme');
-    theme.classList.add('rc-perfil-opcion');
-    theme.setAttribute('role', 'menuitem');
-    homeActions.querySelector('#rc-perfil-dropdown').insertBefore(theme, homeActions.querySelector('#btn-logout-classic'));
     mountDock(homeActions);
     return;
   }
@@ -351,7 +347,6 @@
         <p class="ttra-site-error" role="status" hidden></p>
       </div>
     </div>
-    <button class="ttra-theme" type="button" aria-label="Cambiar tema" title="Cambiar tema">◐</button>
     <button class="ttra-site-cart" type="button" aria-label="Abrir carrito" aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
       <span class="ttra-cart-label">Carrito</span> <span class="ttra-site-count">0</span>
@@ -360,7 +355,6 @@
   const tools = document.createElement('div');
   tools.className = 'ttra-site-tools';
   actions.prepend(rate);
-  actions.querySelector('.ttra-site-menu').insertBefore(actions.querySelector('.ttra-theme'), actions.querySelector('.ttra-site-logout'));
   tools.append(actions);
   if (previousActions) previousActions.replaceWith(tools);
   else header.appendChild(tools);
@@ -415,33 +409,6 @@
     if (event.relatedTarget && !accountContainer.contains(event.relatedTarget)) closeMenu();
   });
 
-  const themeButton = actions.querySelector('.ttra-theme');
-  function updateThemeLabel() {
-    const label = root.dataset.classicTheme === 'light' ? 'Modo oscuro' : 'Modo claro';
-    themeButton.setAttribute('aria-label', label);
-    themeButton.title = label;
-    themeButton.textContent = label;
-  }
-  // Cross-fade between themes (View Transitions; CSS-transition fallback) and
-  // close the account menu in the same step, so the choice reads as "done".
-  function transitionTheme(update) {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { update(); return; }
-    if (document.startViewTransition) { document.startViewTransition(update); return; }
-    root.classList.add('ttra-theme-switching');
-    update();
-    setTimeout(() => root.classList.remove('ttra-theme-switching'), 500);
-  }
-  themeButton.addEventListener('click', () => {
-    transitionTheme(() => {
-      root.dataset.classicTheme = root.dataset.classicTheme === 'light' ? 'dark' : 'light';
-      try { localStorage.setItem('ttra_classic_theme', root.dataset.classicTheme); } catch {}
-      updateThemeLabel();
-      closeMenu();
-    });
-    toggle.focus({ preventScroll: true });
-  });
-  updateThemeLabel();
-
   function updateCartCount() {
     let count = 0;
     try {
@@ -454,10 +421,6 @@
   window.addEventListener('ttra:cart-change', updateCartCount);
   window.addEventListener('storage', (event) => {
     if (event.key === 'ttra_carrito' || event.key === null) updateCartCount();
-    if (event.key === 'ttra_classic_theme' || event.key === null) {
-      root.dataset.classicTheme = event.newValue === 'light' ? 'light' : 'dark';
-      updateThemeLabel();
-    }
   });
 
   const profileLink = actions.querySelector('.ttra-site-profile-link');

@@ -52,11 +52,8 @@ with sync_playwright() as p:
                 assert profile.bounding_box()['y'] < page.locator('.ttra-site-rate').bounding_box()['y']
             assert page.locator('.ttra-catalog-cta').count() == 0
             profile.click()
-            theme = page.locator('.ttra-theme')
-            theme.wait_for(state='visible')
-            before = page.locator('html').get_attribute('data-classic-theme')
-            theme.click()
-            assert before != page.locator('html').get_attribute('data-classic-theme')
+            assert page.locator('.ttra-theme').count() == 0
+            assert page.locator('html').get_attribute('data-classic-theme') in (None, 'dark')
             profile.click()
             url = page.url
             controls.locator('#btn-carrito, .ttra-site-cart').click()
