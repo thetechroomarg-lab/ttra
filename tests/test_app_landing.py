@@ -428,41 +428,26 @@ def test_carrito_fallout_mobile_permite_scroll_cuando_el_footer_es_mas_alto_que_
     assert "overscroll-behavior: contain;" in regla
 
 
-def test_classic_tiene_alternancia_light_persistente_solo_en_el_header():
+def test_classic_es_solo_oscuro_y_no_ofrece_modo_claro():
     html = (appmod.BASE / "static" / "index.html").read_text()
     script = leer_landing_js()
-    css = (appmod.BASE / "static" / "classic.css").read_text()
+    header = (appmod.BASE / "static" / "site-header.js").read_text()
 
-    dropdown_inicio = html.index('id="rc-perfil-dropdown"')
-    dropdown_fin = html.index("</div>", dropdown_inicio)
-    dropdown = html[dropdown_inicio:dropdown_fin]
-
-    assert 'id="btn-classic-theme"' not in html
-    assert 'id="ttra-theme"' in html
-    assert 'id="ttra-theme"' not in dropdown
-    assert 'const CLAVE_TEMA_CLASSIC = "ttra_classic_theme";' in script
-    assert 'document.documentElement.setAttribute("data-classic-theme", temaNormalizado);' in script
-    assert 'localStorage.setItem(CLAVE_TEMA_CLASSIC, temaNormalizado);' in script
-    assert 'html[data-modo="classic"][data-classic-theme="light"]' in css
-    assert "--rc-bg: #c7dbe7;" in css
-    assert "--rc-bg-panel: #e2ebf0;" in css
-    assert "--cl-azul-francia: #102a43;" in css
+    assert 'id="ttra-theme"' not in html
+    assert "ttra-theme" not in header
+    assert "Modo claro" not in html + header
+    assert 'document.documentElement.setAttribute("data-classic-theme", "dark");' in script
+    assert "localStorage.setItem(CLAVE_TEMA_CLASSIC" not in script
+    for pagina in (appmod.BASE / "static").glob("*.html"):
+        assert "=== 'light'" not in pagina.read_text(), pagina.name
+        assert '=== "light"' not in pagina.read_text(), pagina.name
 
 
-def test_login_recupera_el_tema_light_classic_antes_de_cargar_estilos():
-    login = (appmod.BASE / "static" / "login.html").read_text()
-
-    assert 'localStorage.getItem("ttra_classic_theme") === "light"' in login
-    assert 'document.documentElement.setAttribute("data-classic-theme", "light")' in login
-
-
-def test_landing_y_catalogo_recuperan_el_tema_light_classic_antes_de_cargar_estilos():
-    landing = (appmod.BASE / "static" / "index.html").read_text()
+def test_ninguna_pagina_recupera_un_tema_claro_guardado():
+    for nombre in ("login.html", "index.html", "catalogo.html"):
+        pagina = (appmod.BASE / "static" / nombre).read_text()
+        assert 'data-classic-theme", "light"' not in pagina, nombre
     catalogo = (appmod.BASE / "static" / "catalogo.html").read_text()
-
-    for pagina in (landing, catalogo):
-        assert 'localStorage.getItem("ttra_classic_theme") === "light"' in pagina
-        assert 'document.documentElement.setAttribute("data-classic-theme", "light")' in pagina
     # catalogo.html carga classic.css (mismo sistema de variables que el
     # resto del sitio, en vez de un bloque de --rc-* duplicado y propio).
     assert '<link rel="stylesheet" href="classic.css">' in catalogo

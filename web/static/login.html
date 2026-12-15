@@ -10,13 +10,7 @@
     gtag('config', 'G-ZPQR91G145');
   </script>
   <script>
-    try {
-      if (localStorage.getItem("ttra_classic_theme") === "light") {
-        document.documentElement.setAttribute("data-classic-theme", "light");
-      }
-    } catch {
-      // Sin storage, el login conserva el Classic oscuro por defecto.
-    }
+    try { localStorage.removeItem("ttra_classic_theme"); } catch {}
     // Cuando se abre dentro del <dialog> de login-drawer.js (ver site-header.js),
     // se oculta el header/footer de esta página y se muestra solo la tarjeta,
     // igual que hace el carrito embebido.

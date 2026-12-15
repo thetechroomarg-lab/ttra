@@ -469,23 +469,7 @@ html[data-modo="classic"] .ttra-hero {
 html[data-modo="classic"] #ttra-hero-title .ttra-cat-word:last-child {
   color: var(--pz-amber);
 }
-html[data-modo="classic"] .ttra-pz-product {
-  background: var(--pz-plate);
-  color: var(--pz-ink);
-  letter-spacing: 0;
-}
-html[data-modo="classic"] .ttra-pz-destacado:hover .ttra-pz-product {
-  background: #fff;
-  color: var(--pz-ink);
-}
 html[data-modo="classic"] .ttra-pz-product svg { color: var(--pz-red); }
-html[data-modo="classic"] .ttra-pz-foto {
-  background: radial-gradient(ellipse at 50% 100%, #aba79c, transparent 55%),
-              linear-gradient(155deg, #fff, var(--pz-plate) 60%, #d6d3ca);
-}
-html[data-modo="classic"] .ttra-pz-foto img {
-  filter: drop-shadow(0 12px 9px #201f1c40);
-}
 html[data-modo="classic"] .ttra-pz-flecha {
   border: 0;
   border-radius: 50%;
