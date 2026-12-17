@@ -102,8 +102,15 @@ _EXCLUIR_KW = ("modulo", "módulo", "bateria", "batería", "pantalla", "perfume"
 _KW_REPUESTO = ("bateria", "batería", "pantalla")
 
 
+# 17/12/2026 (Vladimir): sin stock de robots (aspiradoras, limpiavidrios, cortacésped) ni
+# limpiapiscinas. Los "robot de cocina" no entran en la exclusión.
+_ROBOT_O_PILETA = re.compile(r"\brobot(?!\s+de\s+cocina)|limpiapiscina|limpia\s*pileta|aiper|cortac[eé]sped", re.I)
+
+
 def _excluido(nombre):
     l = nombre.lower()
+    if _ROBOT_O_PILETA.search(nombre):
+        return True
     es_drone = bool(re.search(r"\bdrone\b", l))
     return any(k in l for k in _EXCLUIR_KW if not (es_drone and k in _KW_REPUESTO))
 

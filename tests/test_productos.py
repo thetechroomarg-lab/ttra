@@ -253,3 +253,13 @@ def test_electro_por_origen_no_cambia_el_precio():
     a = productos_mod.generar_productos([base], 1500)[0]
     b = productos_mod.generar_productos([con_pestana], 1500)[0]
     assert (a["usd"], a["pesos"], a["transferencia"]) == (b["usd"], b["pesos"], b["transferencia"])
+
+
+def test_excluido_robots_y_limpiapiscinas():
+    from web.productos import _excluido
+    for nombre in ("Aspiradora Xiaomi Robot Vacuum 5", "Robot Limpiapiscinas Aiper Scuba S1 2025 AR",
+                   "Aspirador Limpiapiscinas Inalámbrico Aiper - Pilot X1 AR", "Robot Cortacésped Anthbot Genie 1000 EU",
+                   "Robot limpiavidrios ECOVACS WINBOT MINI"):
+        assert _excluido(nombre), nombre
+    assert not _excluido("Robot de Cocina Cecotec Mambo Cooking Victory")
+    assert not _excluido("Xiaomi Mi Vacuum Cleaner Mini")
