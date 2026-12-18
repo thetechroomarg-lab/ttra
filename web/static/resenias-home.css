@@ -28,3 +28,29 @@ html[data-modo="classic"] .ttra-resena-autor { color: var(--pz-plate, #fff); }
   html[data-modo="classic"] .ttra-resenias > :is(.ttra-resenias-meta, .ttra-resenias-ventana) { max-width: 1240px; margin-inline: auto; }
   html[data-modo="classic"] .ttra-resenias > .ttra-resenias-meta { margin-bottom: 14px; }
 }
+
+/* Tocar una card abre la reseña completa en una ventana flotante con el fondo desenfocado. */
+html[data-modo="classic"] .ttra-resena { cursor: pointer; }
+html[data-modo="classic"] .ttra-resena:focus-visible { outline: 3px solid var(--pz-amber, #ffb81c); outline-offset: 3px; }
+html[data-modo="classic"] .ttra-resena-modal {
+  position: fixed; inset: 0; z-index: 9995; display: flex; align-items: center; justify-content: center;
+  padding: 20px; background: #000000a6; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+html[data-modo="classic"] .ttra-resena-panel { display: flex; flex-direction: column; gap: 16px; width: min(560px, 100%); max-height: 100%; }
+html[data-modo="classic"] .ttra-resena-completa { flex: 0 1 auto; min-height: 0; overflow-y: auto; cursor: default; }
+html[data-modo="classic"] .ttra-resena-completa .ttra-resena-texto { display: block; -webkit-line-clamp: unset; overflow: visible; }
+html[data-modo="classic"] .ttra-resena-completa { min-height: 0; padding: 26px 28px; gap: 20px; }
+html[data-modo="classic"] .ttra-resena-completa .ttra-resena-texto { font-size: 20px; line-height: 1.45; }
+html[data-modo="classic"] .ttra-resena-cerrar {
+  align-self: center; min-width: 160px; padding: 14px 28px; cursor: pointer;
+  background: var(--pz-amber, #ffb81c); color: #111; border: 0; border-radius: 4px;
+  font: 800 15px/1 var(--pz-font, sans-serif); letter-spacing: .08em; text-transform: uppercase;
+}
+html[data-modo="classic"] .ttra-resena-cerrar:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+body.ttra-resena-abierta { overflow: hidden; }
+@media (max-width: 600px) {
+  html[data-modo="classic"] .ttra-resena-modal { padding: 16px; }
+  html[data-modo="classic"] .ttra-resena-completa { padding: 20px; }
+  html[data-modo="classic"] .ttra-resena-completa .ttra-resena-texto { font-size: 17px; }
+  html[data-modo="classic"] .ttra-resena-cerrar { align-self: stretch; padding: 16px; }
+}
