@@ -11,13 +11,7 @@
     gtag('config', 'G-ZPQR91G145');
   </script>
   <script>
-    try {
-      if (localStorage.getItem("ttra_classic_theme") === "light") {
-        document.documentElement.setAttribute("data-classic-theme", "light");
-      }
-    } catch {
-      // Sin storage, la landing conserva el Classic oscuro por defecto.
-    }
+    try { localStorage.removeItem("ttra_classic_theme"); } catch {}
     const introParams = new URLSearchParams(location.search);
     if (window.parent !== window && ['carrito', 'perfil', 'pedidos'].includes(introParams.get('embed'))) {
       document.documentElement.classList.add('ttra-cart-embedded');
@@ -199,7 +193,6 @@
           </div>
           <button id="btn-modo-classic" type="button" class="btn-modo" data-modo="classic">Modo Classic</button>
           <span id="indicador-mayorista" class="indicador-mayorista" hidden>Cuenta mayorista · precios preferenciales</span>
-          <button class="ttra-theme ttra-editorial" id="ttra-theme" type="button" aria-label="Cambiar tema" title="Cambiar tema">◐</button>
           <button id="btn-carrito" type="button" aria-label="Abrir carrito">
             <svg class="rc-carrito-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="9" cy="21" r="1"/>

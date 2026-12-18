@@ -197,27 +197,9 @@ let estadoSesionCliente = null;
 // let modoVisual = new URLSearchParams(location.search).get("modo") === "fallout" ? "fallout" : "classic";
 let modoVisual = "classic";
 
-function temaClassicGuardado() {
-  try {
-    return localStorage.getItem(CLAVE_TEMA_CLASSIC) === "light" ? "light" : "dark";
-  } catch {
-    return "dark";
-  }
-}
-
-function aplicarTemaClassic(tema, persistir = false) {
-  const temaNormalizado = tema === "light" ? "light" : "dark";
-  document.documentElement.setAttribute("data-classic-theme", temaNormalizado);
-  if (persistir) {
-    try {
-      localStorage.setItem(CLAVE_TEMA_CLASSIC, temaNormalizado);
-    } catch {
-      // Sin storage, el tema se conserva durante esta visita.
-    }
-  }
-}
-
-aplicarTemaClassic(temaClassicGuardado());
+// El sitio es solo oscuro: no hay alternancia de tema para el cliente.
+document.documentElement.setAttribute("data-classic-theme", "dark");
+try { localStorage.removeItem(CLAVE_TEMA_CLASSIC); } catch {}
 
 // Fotos decorativas de la ciudad, solo visibles en la pantalla principal.
 // Cada archivo se muestra dentro de una "tarjeta" tipo terminal (ver
