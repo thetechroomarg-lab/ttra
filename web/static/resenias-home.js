@@ -31,7 +31,57 @@
     cuando.textContent = r.cuando ? r.cuando + ' · Google' : 'Google';
     pie.appendChild(autor); pie.appendChild(cuando);
     card.appendChild(est); card.appendChild(txt); card.appendChild(pie);
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    card.setAttribute('aria-haspopup', 'dialog');
+    card.setAttribute('aria-label', 'Leer la reseña completa de ' + r.autor);
+    card.addEventListener('click', function () { abrir(r, card); });
+    card.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir(r, card); }
+    });
     return card;
+  }
+
+  /* Reseña completa en una ventana flotante: fondo desenfocado y un único botón "Cerrar".
+     No se cierra tocando afuera; Escape también la cierra por accesibilidad. */
+  var modal = null, origen = null;
+  function abrir(r, card) {
+    if (modal) return;
+    origen = card; pausado = true;
+    modal = document.createElement('div');
+    modal.className = 'ttra-resena-modal';
+    var panel = document.createElement('div');
+    panel.className = 'ttra-resena-panel';
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    panel.setAttribute('aria-label', 'Reseña de ' + r.autor);
+    var det = crear(r);
+    det.className = 'ttra-resena ttra-resena-completa';
+    det.removeAttribute('tabindex'); det.removeAttribute('role'); det.removeAttribute('aria-haspopup');
+    det.removeAttribute('aria-label');
+    var cerrarBtn = document.createElement('button');
+    cerrarBtn.type = 'button';
+    cerrarBtn.className = 'ttra-resena-cerrar';
+    cerrarBtn.textContent = 'Cerrar';
+    cerrarBtn.addEventListener('click', cerrar);
+    panel.appendChild(det); panel.appendChild(cerrarBtn);
+    modal.appendChild(panel);
+    document.body.appendChild(modal);
+    document.body.classList.add('ttra-resena-abierta');
+    document.addEventListener('keydown', tecla);
+    cerrarBtn.focus();
+  }
+  function cerrar() {
+    if (!modal) return;
+    modal.remove(); modal = null;
+    document.body.classList.remove('ttra-resena-abierta');
+    document.removeEventListener('keydown', tecla);
+    pausado = false;
+    if (origen) { origen.focus(); origen = null; }
+  }
+  function tecla(e) {
+    if (e.key === 'Escape') cerrar();
+    else if (e.key === 'Tab') { e.preventDefault(); modal.querySelector('.ttra-resena-cerrar').focus(); }
   }
   function mover() {
     var tope = Math.max(items.length - porVista(), 0);

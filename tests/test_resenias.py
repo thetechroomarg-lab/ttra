@@ -59,3 +59,12 @@ def test_sin_api_key_o_si_google_falla_sirve_lo_guardado_sin_inventar(tmp_path, 
     monkeypatch.setattr(resenias.httpx, "get", falla)
     assert resenias.publicas(path, "KEY", AHORA)["resenias"] == []
     assert json.loads(path.read_text())["intento"]
+
+
+def test_card_de_reseña_abre_ventana_flotante_con_solo_cerrar():
+    from pathlib import Path
+    js = Path("web/static/resenias-home.js").read_text()
+    css = Path("web/static/resenias-home.css").read_text()
+    assert "ttra-resena-modal" in js and "textContent = 'Cerrar'" in js
+    assert js.count("createElement('button')") == 1  # un único botón: Cerrar
+    assert "backdrop-filter: blur" in css
