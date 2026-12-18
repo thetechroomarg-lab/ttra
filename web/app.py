@@ -7169,7 +7169,7 @@ def api_recomendados(request: Request, limit: int = 16):
 
 # Fallback para instalaciones antiguas o una actualización incompleta. La fuente
 # normal es la cotización publicada atómicamente con el catálogo.
-COTIZACION_DOLAR = 1730
+COTIZACION_DOLAR = 1710
 
 
 def _cargar_cotizacion_catalogo():
