@@ -1103,3 +1103,9 @@ def test_modulo_del_laburante_pausa_los_puntos_aun_con_play():
     css = _estatico("trabajo-home.css")
     pausa = css[css.index(".ttra-laburante .ttra-laburante-frase.play .pts i"):]
     assert "animation-play-state: paused" in pausa[:pausa.index("}")]
+
+
+def test_head_en_la_raiz_responde_200_como_get():
+    cliente = TestClient(appmod.app)
+    assert cliente.get("/").status_code == 200
+    assert cliente.head("/").status_code == 200

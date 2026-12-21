@@ -7530,7 +7530,7 @@ def mailing_asset_publico(campaign_id: str, filename: str):
     )
 
 
-@app.get("/")
+@app.api_route("/", methods=["GET", "HEAD"])
 def pagina_inicio(request: Request):
     if _sesion_activa(request) and _debe_cambiar_password(request):
         return FileResponse(str(BASE / "static" / "login.html"))
