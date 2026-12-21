@@ -39,46 +39,54 @@ def test_cada_imagen_fija_tiene_archivo_y_zoom():
                 assert (WEB / "zoom" / archivo).exists(), (nombre, archivo)
 
 
-def test_alias_catalogo_1812():
+def test_reutilizaciones_por_color_sobreviven_exportacion():
     from PIL import Image
 
     index = json.loads((WEB / "index.json").read_text(encoding="utf-8"))
+    banco = json.loads((RAIZ / "catalogo-imagenes-originales/banco.json").read_text(encoding="utf-8"))
+    mapeo = {(r["nombre"], r["color"], r["imagen"]) for r in banco["mapeo"]}
+    exportado = _export().fusionar_manuales(index, {})
+    colores_a57 = ["Awesome Gray", "Awesome Icyblue", "Awesome Lilac", "Awesome Navy"]
     casos = {
-        "A08 4GB 128GB con cargador": ("SAMSUNG A08 128/4GB Dual s/cargador", "Dark Blue"),
-        "SAMSUNG A36 5g 128/8GB Dual": ("SAMSUNG A36 5G 8GB 128GB", "Awesome Black"),
-        "SAMSUNG A57 5g 128/8GB Dual": ("SAMSUNG A57 5g 8GB 128GB Dual", "Awesome Gray"),
-        "SAMSUNG A57 5g 512-12GB Dual": ("Samsung A57 5G 12GB 512GB", "Navy"),
-        "XIAOMI POCO M7 128gb/8gb": ("POCO M7 8GB 256GB", "Blue"),
-        "A07 4GB 128GB caja con cargador": ("SAMSUNG A07 4GB 128GB con cargador", "Green"),
-        "Xiaomi Mi 15T 5G 12GB 512GB s/cargador": ("Xiaomi Mi 15T 5G 12GB 512GB", "Black"),
-        "Se 3ra Gen 40mm": ("Apple Watch Se 3ra Gen 40mm", "Midnight"),
-        "Apple Fuente Apple Tipo C 20W": ("CARGADOR APPLE 20w ORIGINAL TIPO C", "Blanco"),
+        "SAMSUNG A36 5g 128/8GB Dual": ["Awesome Black", "Awesome Lime", "Awesome White", "Awesome Lavender"],
+        "SAMSUNG A57 5g 128/8GB Dual": colores_a57,
+        "SAMSUNG A57 5g 512-12GB Dual": colores_a57,
+        "A07 4GB 128GB caja con cargador": ["Black", "Green", "Light Violet"],
+        "Xiaomi Mi 15T 5G 12GB 512GB s/cargador": ["Black", "Gray"],
+        "Se 3ra Gen 40mm": [
+            "Midnight", "Starlight", "midnight Aluminium Case with midnight Sport Band",
+            "Starlight Aluminium Case with Starlight Sport Band",
+        ],
+        "Apple Fuente Apple Tipo C 20W": ["Blanco"],
     }
-    reconstruido = {k: v for k, v in index.items() if k not in casos}
-    _export().completar_alias(reconstruido)
-    assert reconstruido == index
-    for alias, (modelo, color) in casos.items():
-        originales = {(v["color"], v["src"]) for v in index[modelo]}
-        variantes = index[alias]
-        assert any(v["color"] == color for v in variantes)
-        assert {(v["color"], v["src"]) for v in variantes if v["color"]} == originales
-        assert [v["src"] for v in variantes if v["color"] is None] == [index[modelo][0]["src"]]
-        for v in variantes:
+    originales = {(v["color"], v["src"]) for k, vs in index.items() if k not in casos for v in vs}
+    for nombre, colores in casos.items():
+        filas = exportado[nombre]
+        assert [v["color"] for v in filas] == colores + [None]
+        assert filas[-1]["src"] == filas[0]["src"]
+        for v in filas[:-1]:
+            assert (v["color"], v["src"]) in originales
+        for v in filas:
             archivo = v["src"].removeprefix("/catalog-images/")
+            assert (nombre, v["color"], archivo) in mapeo
             for carpeta in (WEB, WEB / "zoom"):
                 with Image.open(carpeta / archivo) as im:
                     im.load()
-                    if carpeta == WEB:
-                        assert im.getchannel("A").getextrema()[0] < 250
+                    assert im.getchannel("A").getextrema()[0] < 250
+                    assert max(im.size) == 640 if carpeta == WEB else 640 < max(im.size) <= 1100
+    assert exportado["SAMSUNG A57 5g 128/8GB Dual"] == exportado["SAMSUNG A57 5g 512-12GB Dual"]
 
 
-def test_alias_respeta_asignaciones_propias_y_no_inventa_colores():
-    alias = "A08 4GB 128GB con cargador"
-    modelo = "SAMSUNG A08 128/4GB Dual s/cargador"
-    propia = {"color": "Dark Blue", "src": "/catalog-images/propia.webp", "fija": True}
-    index = {alias: [propia], modelo: [{"color": "Dark Blue", "src": "/catalog-images/otra.webp"}]}
-    export = _export()
-    export.completar_alias(index)
-    export.completar_alias(index)
-    assert index[alias] == [propia, {"color": None, "src": propia["src"]}]
-    assert set(index) == {alias, modelo}
+def test_series_s_digital_solo_como_referencia_sin_color():
+    from PIL import Image
+
+    nombre = "Xbox Series S 512GB SSD DIGITAL"
+    index = json.loads((WEB / "index.json").read_text(encoding="utf-8"))
+    archivo = "xbox-series-s-512gb.webp"
+    filas = _export().fusionar_manuales(index, {})[nombre]
+    assert filas == [{"color": None, "src": "/catalog-images/" + archivo, "fija": True}]
+    for carpeta, lado in ((WEB, 640), (WEB / "zoom", 1100)):
+        with Image.open(carpeta / archivo) as im:
+            assert im.size == (lado, lado)
+            assert im.getchannel("A").getextrema() == (0, 255)
+    assert all(v["src"] != filas[0]["src"] for k, vs in index.items() if "Series X" in k for v in vs)

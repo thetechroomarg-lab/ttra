@@ -3379,7 +3379,12 @@
    "zoom": "web/static/catalog-images/zoom/resto-x17u_white.webp"
   },
   "usados/iphone-14-128gb-black-86-1.webp": {},
-  "usados/iphone-15-pro-128gb-black-87-1.webp": {}
+  "usados/iphone-15-pro-128gb-black-87-1.webp": {},
+  "xbox-series-s-512gb.webp": {
+   "zoom": "web/static/catalog-images/zoom/xbox-series-s-512gb.webp",
+   "original": "catalogo-imagenes-originales/xbox-series-s-512gb.png",
+   "estado": "generada_pendiente_revision"
+  }
  },
  "mapeo": [
   {
@@ -4203,6 +4208,11 @@
    "imagen": "1f39e043c6b58ad2.webp"
   },
   {
+   "nombre": "SAMSUNG A36 5g 128/8GB Dual",
+   "color": "Awesome Lavender",
+   "imagen": "1f39e043c6b58ad2.webp"
+  },
+  {
    "nombre": "SAMSUNG S25 ULTRA 5G 12GB 512GB",
    "color": "SilverBlue",
    "imagen": "2001bde2bc0f7210-cut.webp"
@@ -4261,6 +4271,26 @@
    "nombre": "MOTO G35 5G 4GB 256GB",
    "color": "Orange",
    "imagen": "24305bbe34d11089.webp"
+  },
+  {
+   "nombre": "SAMSUNG A57 5g 128/8GB Dual",
+   "color": null,
+   "imagen": "250875fded740c85.webp"
+  },
+  {
+   "nombre": "SAMSUNG A57 5g 128/8GB Dual",
+   "color": "Awesome Gray",
+   "imagen": "250875fded740c85.webp"
+  },
+  {
+   "nombre": "SAMSUNG A57 5g 512-12GB Dual",
+   "color": null,
+   "imagen": "250875fded740c85.webp"
+  },
+  {
+   "nombre": "SAMSUNG A57 5g 512-12GB Dual",
+   "color": "Awesome Gray",
+   "imagen": "250875fded740c85.webp"
   },
   {
    "nombre": "SAMSUNG A57 5g 8GB 128GB Dual",
@@ -4414,6 +4444,16 @@
   },
   {
    "nombre": "Xiaomi Mi 15T 5G 12GB 512GB",
+   "color": "Black",
+   "imagen": "2b71fd51ce9c97bf.webp"
+  },
+  {
+   "nombre": "Xiaomi Mi 15T 5G 12GB 512GB s/cargador",
+   "color": null,
+   "imagen": "2b71fd51ce9c97bf.webp"
+  },
+  {
+   "nombre": "Xiaomi Mi 15T 5G 12GB 512GB s/cargador",
    "color": "Black",
    "imagen": "2b71fd51ce9c97bf.webp"
   },
@@ -4953,6 +4993,16 @@
    "imagen": "42538bd2ba9dc829.webp"
   },
   {
+   "nombre": "SAMSUNG A57 5g 128/8GB Dual",
+   "color": "Awesome Icyblue",
+   "imagen": "4265e760e9b8df51.webp"
+  },
+  {
+   "nombre": "SAMSUNG A57 5g 512-12GB Dual",
+   "color": "Awesome Icyblue",
+   "imagen": "4265e760e9b8df51.webp"
+  },
+  {
    "nombre": "SAMSUNG A57 5g 8GB 128GB Dual",
    "color": "Awesome Icyblue",
    "imagen": "4265e760e9b8df51.webp"
@@ -5014,6 +5064,11 @@
   },
   {
    "nombre": "SAMSUNG A36 5G 8GB 256GB",
+   "color": "Awesome Lime",
+   "imagen": "4372ddcaec1562f1.webp"
+  },
+  {
+   "nombre": "SAMSUNG A36 5g 128/8GB Dual",
    "color": "Awesome Lime",
    "imagen": "4372ddcaec1562f1.webp"
   },
@@ -5743,6 +5798,16 @@
    "imagen": "5ff67fef991e1ffa.webp"
   },
   {
+   "nombre": "SAMSUNG A57 5g 128/8GB Dual",
+   "color": "Awesome Lilac",
+   "imagen": "601f952c23cd952d.webp"
+  },
+  {
+   "nombre": "SAMSUNG A57 5g 512-12GB Dual",
+   "color": "Awesome Lilac",
+   "imagen": "601f952c23cd952d.webp"
+  },
+  {
    "nombre": "SAMSUNG A57 5g 8GB 128GB Dual",
    "color": "Awesome Lilac",
    "imagen": "601f952c23cd952d.webp"
@@ -6263,6 +6328,11 @@
    "imagen": "71724bee56bbf225.webp"
   },
   {
+   "nombre": "Xiaomi Mi 15T 5G 12GB 512GB s/cargador",
+   "color": "Gray",
+   "imagen": "71724bee56bbf225.webp"
+  },
+  {
    "nombre": "Patinete Elétrico Xiaomi Mi Scooter Electric 6 Max BHR08QMUS Grey",
    "color": null,
    "imagen": "71bbd909514ced88.webp"
@@ -6518,6 +6588,16 @@
    "imagen": "7a70a0dc60615d90-v2.webp"
   },
   {
+   "nombre": "Se 3ra Gen 40mm",
+   "color": "Starlight",
+   "imagen": "7a70a0dc60615d90-v2.webp"
+  },
+  {
+   "nombre": "Se 3ra Gen 40mm",
+   "color": "Starlight Aluminium Case with Starlight Sport Band",
+   "imagen": "7a70a0dc60615d90-v2.webp"
+  },
+  {
    "nombre": "Apple Watch ULTRA 4 49MM CEL GPS",
    "color": "Black",
    "imagen": "7acbef5cdd214f21-cut.webp"
@@ -6733,6 +6813,11 @@
    "imagen": "82dc76676fe94663.webp"
   },
   {
+   "nombre": "SAMSUNG A36 5g 128/8GB Dual",
+   "color": "Awesome White",
+   "imagen": "82dc76676fe94663.webp"
+  },
+  {
    "nombre": "TARJETA DE MEMORIA MICRO SD KINGSTON 32GB + ADAPTADOR SD.",
    "color": "Black",
    "imagen": "836ba07e6c43b1ac.webp"
@@ -6933,6 +7018,16 @@
    "imagen": "91653b98ce55a5a7.webp"
   },
   {
+   "nombre": "SAMSUNG A57 5g 128/8GB Dual",
+   "color": "Awesome Navy",
+   "imagen": "91a6374a4b8ae4c3.webp"
+  },
+  {
+   "nombre": "SAMSUNG A57 5g 512-12GB Dual",
+   "color": "Awesome Navy",
+   "imagen": "91a6374a4b8ae4c3.webp"
+  },
+  {
    "nombre": "SAMSUNG A57 5g 8GB 128GB Dual",
    "color": "Awesome Navy",
    "imagen": "91a6374a4b8ae4c3.webp"
@@ -7106,6 +7201,11 @@
    "nombre": "iPad Pro 13\" M5 256GB",
    "color": "Space Black",
    "imagen": "9b0dc767f2342ad7-v2.webp"
+  },
+  {
+   "nombre": "A07 4GB 128GB caja con cargador",
+   "color": "Light Violet",
+   "imagen": "9b37783f953a421a.webp"
   },
   {
    "nombre": "SAMSUNG A07 4GB 128GB Dual (s/ cargador)",
@@ -8243,6 +8343,21 @@
    "imagen": "c5d1ce7366572d8c.webp"
   },
   {
+   "nombre": "Se 3ra Gen 40mm",
+   "color": null,
+   "imagen": "c5d1ce7366572d8c.webp"
+  },
+  {
+   "nombre": "Se 3ra Gen 40mm",
+   "color": "Midnight",
+   "imagen": "c5d1ce7366572d8c.webp"
+  },
+  {
+   "nombre": "Se 3ra Gen 40mm",
+   "color": "midnight Aluminium Case with midnight Sport Band",
+   "imagen": "c5d1ce7366572d8c.webp"
+  },
+  {
    "nombre": "IPHONE 15 128GB",
    "color": "Blue",
    "imagen": "c68f4c3470cc7c39.webp"
@@ -8548,6 +8663,16 @@
    "imagen": "d59d2ee14a2e21bd.webp"
   },
   {
+   "nombre": "SAMSUNG A36 5g 128/8GB Dual",
+   "color": null,
+   "imagen": "d59d2ee14a2e21bd.webp"
+  },
+  {
+   "nombre": "SAMSUNG A36 5g 128/8GB Dual",
+   "color": "Awesome Black",
+   "imagen": "d59d2ee14a2e21bd.webp"
+  },
+  {
    "nombre": "SAMSUNG A36 5g 6GB 128GB Dual",
    "color": "Negro",
    "imagen": "d59d2ee14a2e21bd.webp"
@@ -8636,6 +8761,11 @@
    "nombre": "iPhone 13 256GB CPO",
    "color": "Pink",
    "imagen": "d8e2d78d4b54fcd7.webp"
+  },
+  {
+   "nombre": "A07 4GB 128GB caja con cargador",
+   "color": "Green",
+   "imagen": "d8e5c9a403f9e0e3.webp"
   },
   {
    "nombre": "SAMSUNG A07 4GB 128GB",
@@ -9173,6 +9303,16 @@
    "imagen": "e84f7f57ea36ec30.webp"
   },
   {
+   "nombre": "Apple Fuente Apple Tipo C 20W",
+   "color": null,
+   "imagen": "e853773385a87912-v2.webp"
+  },
+  {
+   "nombre": "Apple Fuente Apple Tipo C 20W",
+   "color": "Blanco",
+   "imagen": "e853773385a87912-v2.webp"
+  },
+  {
    "nombre": "CARGADOR APPLE 20w ORIGINAL TIPO C",
    "color": "Blanco",
    "imagen": "e853773385a87912-v2.webp"
@@ -9671,6 +9811,16 @@
    "nombre": "Xiaomi Localizador Xiaomi Tag Bluetooth M2543T1",
    "color": "Blanco",
    "imagen": "f11573b60e055be8.webp"
+  },
+  {
+   "nombre": "A07 4GB 128GB caja con cargador",
+   "color": null,
+   "imagen": "f287df41cdda9f2f.webp"
+  },
+  {
+   "nombre": "A07 4GB 128GB caja con cargador",
+   "color": "Black",
+   "imagen": "f287df41cdda9f2f.webp"
   },
   {
    "nombre": "SAMSUNG A07 128/4GB Dual s/cargador",
@@ -11191,6 +11341,11 @@
    "nombre": "iPhone 15 Pro 128GB (Usado)",
    "color": "Black 87%",
    "imagen": "usados/iphone-15-pro-128gb-black-87-1.webp"
+  },
+  {
+   "nombre": "Xbox Series S 512GB SSD DIGITAL",
+   "color": null,
+   "imagen": "xbox-series-s-512gb.webp"
   }
  ]
 }
