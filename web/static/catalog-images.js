@@ -6,6 +6,15 @@
   // Spelling-tolerant keys so a catalog refresh (another supplier wins) does not drop the artwork.
   const plain = s => norm(s).normalize('NFD').replace(/[̀-ͯ]/g, '');
   const colorKey = s => plain(s).replace(/\b(pantone|awesome|awesomw|cosmic|deep)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  function variante(entry, c) {
+    const exacta = entry?.find(v => colorKey(v.color) === colorKey(c));
+    if (exacta) return exacta;
+    // Una referencia autorizada conserva color nulo en la card y en el visor.
+    const ref = entry?.find(v => v.color === null && v.referenciaPara?.includes(c));
+    if (ref) return ref;
+    if (!c && entry?.length === 1) return {...entry[0], color:null};
+    return {color:c, src:placeholder};
+  }
   const FILLER = new Set(['apple', 'samsung', 'xiaomi', 'redmi', 'motorola', 'moto', 'celular', 'smartphone', 'original', 'nuevo', 'dual']);
   const nameKey = s => plain(s).replace(/[^a-z0-9+]+/g, ' ').split(' ').filter(t => t && !FILLER.has(t)).sort().join(' ');
   const byKey = manifest.then(index => {
@@ -19,7 +28,8 @@
     const entry = index[p?.nombre] || keyed[nameKey(p?.nombre)];
     if (!entry?.length) return null;
     const c = p.colores?.[0];
-    const v = (c && entry.find(x => colorKey(x.color) === colorKey(c))) || entry[0];
+    const v = (c && entry.find(x => colorKey(x.color) === colorKey(c)))
+      || entry.find(x => x.referenciaPara?.includes(c)) || entry[0];
     return v?.src ? v : null;
   };
   const labels = ['Dólar contado', 'Dólar transf. USA', 'USDT', 'Pesos contado', 'Pesos transf.'];
@@ -113,9 +123,7 @@
       const grid=card.closest('.grilla');
       if (grid?.classList.contains('lista') && innerWidth>700) return;
       const colors = p.colores?.length ? p.colores : [null];
-      // Keep shared model matching while giving missing colors the common placeholder.
-      const variants = colors.map(c => entry?.find(v => colorKey(v.color)===colorKey(c))
-        || (!p.colores?.length && entry?.length===1 ? {...entry[0],color:null} : {color:c,src:placeholder}));
+      const variants = colors.map(c => variante(entry, c));
       const title=card.querySelector('h3'), oldPrices=card.querySelector('.precios');
       const links=card.querySelector('.catalog-product-links, .tarjeta-recomendado-iconos');
       if (!title || !oldPrices || !links) return;
@@ -176,7 +184,7 @@
       picture.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();ampliar(e);}});
       habilitarZoom(true);
       function selectColor(c, initial=false){
-        const v=variants.find(v=>colorKey(v.color)===colorKey(c==='Color único'?null:c)) || (initial?variants[0]:null);
+        const v=variants[colors.findIndex(value=>colorKey(value)===colorKey(c==='Color único'?null:c))] || (initial?variants[0]:null);
         if(!v){fallback();return;}
         const token=++serial; actual=v;
         // Usados con fotos reales: carrusel que se amplía al tocarlo (solo equipos "Usado").
