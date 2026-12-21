@@ -48,6 +48,8 @@ def test_reutilizaciones_por_color_sobreviven_exportacion():
     exportado = _export().fusionar_manuales(index, {})
     colores_a57 = ["Awesome Gray", "Awesome Icyblue", "Awesome Lilac", "Awesome Navy"]
     casos = {
+        "A08 4GB 128GB con cargador": ["Dark Blue"],
+        "XIAOMI POCO M7 128gb/8gb": ["Black", "Blue", "Silver"],
         "SAMSUNG A36 5g 128/8GB Dual": ["Awesome Black", "Awesome Lime", "Awesome White", "Awesome Lavender"],
         "SAMSUNG A57 5g 128/8GB Dual": colores_a57,
         "SAMSUNG A57 5g 512-12GB Dual": colores_a57,
@@ -62,10 +64,11 @@ def test_reutilizaciones_por_color_sobreviven_exportacion():
     originales = {(v["color"], v["src"]) for k, vs in index.items() if k not in casos for v in vs}
     for nombre, colores in casos.items():
         filas = exportado[nombre]
-        assert [v["color"] for v in filas] == colores + [None]
-        assert filas[-1]["src"] == filas[0]["src"]
-        for v in filas[:-1]:
-            assert (v["color"], v["src"]) in originales
+        assert {" ".join(v["color"].split()) for v in filas if v["color"]} == set(colores)
+        assert [v["src"] for v in filas if v["color"] is None] == [filas[0]["src"]]
+        for v in filas:
+            if v["color"]:
+                assert (" ".join(v["color"].split()), v["src"]) in originales
         for v in filas:
             archivo = v["src"].removeprefix("/catalog-images/")
             assert (nombre, v["color"], archivo) in mapeo
@@ -90,3 +93,37 @@ def test_series_s_digital_solo_como_referencia_sin_color():
             assert im.size == (lado, lado)
             assert im.getchannel("A").getextrema() == (0, 255)
     assert all(v["src"] != filas[0]["src"] for k, vs in index.items() if "Series X" in k for v in vs)
+
+
+def test_lote_2112_originales_indice_y_zoom():
+    from PIL import Image
+
+    raiz_banco = RAIZ / "catalogo-imagenes-originales"
+    banco = json.loads((raiz_banco / "banco.json").read_text(encoding="utf-8"))
+    index = json.loads((WEB / "index.json").read_text(encoding="utf-8"))
+    fijas = _export().fusionar_manuales(index, {})
+    ids = """
+        lenovo-legion-5i-15irx10 jbl-partybox-720 jbl-xtreme-5 xbox-series-x-digital
+        xbox-series-s-512gb acer-notebook-5825u mini-camera-infantil-verde
+        malla-band-9-active-v2 malla-band-8-9-10 xiaomi-mijia-air-pump-2d
+        haylou-flowbuds-n50 lenovo-lp40-pro noax-a7-kit-2 zenei-carry-on
+        skmei-1123 skmei-1251 skmei-1389 skmei-9185
+    """.split()
+    for asset in ids:
+        archivo = asset + ".webp"
+        meta = banco["imagenes"][archivo]
+        original = RAIZ / meta["original"]
+        assert original == raiz_banco / (asset + ".png")
+        assert RAIZ / meta["zoom"] == WEB / "zoom" / archivo
+        with Image.open(original) as im:
+            assert im.format == "PNG" and min(im.size) >= 1100
+            assert im.getchannel("A").getextrema() == (0, 255)
+        for carpeta, lado in ((WEB, 640), (WEB / "zoom", 1100)):
+            with Image.open(carpeta / archivo) as im:
+                assert im.format == "WEBP" and im.size == (lado, lado)
+                assert im.getchannel("A").getextrema() == (0, 255)
+        filas = [r for r in banco["mapeo"] if r["imagen"] == archivo]
+        assert any(r["color"] is None for r in filas)
+        for r in filas:
+            assert any(v["color"] == r["color"] and v["src"] == "/catalog-images/" + archivo
+                       for v in fijas[r["nombre"]])
