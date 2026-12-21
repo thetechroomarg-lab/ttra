@@ -5,6 +5,36 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+# Nombres exactos de proveedores del 18/12. Solo cambia la presentaci?n
+# comercial o la memoria. No normalizar globalmente modelos, tama?os ni colores.
+ALIAS = {
+    "A08 4GB 128GB con cargador": "SAMSUNG A08 128/4GB Dual s/cargador",
+    "SAMSUNG A36 5g 128/8GB Dual": "SAMSUNG A36 5G 8GB 128GB",
+    "SAMSUNG A57 5g 128/8GB Dual": "SAMSUNG A57 5g 8GB 128GB Dual",
+    "SAMSUNG A57 5g 512-12GB Dual": "Samsung A57 5G 12GB 512GB",
+    "XIAOMI POCO M7 128gb/8gb": "POCO M7 8GB 256GB",
+    "A07 4GB 128GB caja con cargador": "SAMSUNG A07 4GB 128GB con cargador",
+    "Xiaomi Mi 15T 5G 12GB 512GB s/cargador": "Xiaomi Mi 15T 5G 12GB 512GB",
+    "Se 3ra Gen 40mm": "Apple Watch Se 3ra Gen 40mm",
+    "Apple Fuente Apple Tipo C 20W": "CARGADOR APPLE 20w ORIGINAL TIPO C",
+}
+
+
+def completar_alias(index):
+    """Conservar las asignaciones propias y usar una referencia si falta el color."""
+    for alias, modelo in ALIAS.items():
+        if not index.get(modelo):
+            continue
+        variantes = index.setdefault(alias, [])
+        colores = {v["color"] for v in variantes}
+        for v in index[modelo]:
+            if v["color"] not in colores:
+                variantes.append({"color": v["color"], "src": v["src"]})
+                colores.add(v["color"])
+        if None not in colores:
+            variantes.append({"color": None, "src": variantes[0]["src"]})
+
+
 def fusionar_manuales(existing_index, index):
     """Las variantes manuales (fotos reales de usados -> 'fotos'; imágenes corregidas a mano con
     scripts/imagen_producto.py -> 'fija') se administran fuera del manifest generado: se conservan y
@@ -44,6 +74,7 @@ def main():
         shown = cut if (target / cut).exists() else name
         index.setdefault(row["nombre"], []).append({"color": row["color_original"], "src": "/catalog-images/" + shown})
     index = fusionar_manuales(existing_index, index)
+    completar_alias(index)
     (target / "index.json").write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")))
     print(f"{len(index)} products; {len(done)} reusable images; {sum(p.stat().st_size for p in target.iterdir())/1024/1024:.1f} MB")
 
