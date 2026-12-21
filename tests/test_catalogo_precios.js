@@ -10,6 +10,7 @@ const catalog = readFileSync(join(staticPath, 'catalogo.js'), 'utf8');
 
 // Evaluate the real render functions without starting catalog network requests.
 const context = {
+  window: {},
   document: {
     createElement: () => ({
       set textContent(value) { this.innerHTML = String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'); },
@@ -47,9 +48,10 @@ test('missing dollar prices do not become zero or NaN quotes', () => {
 test('home and catalog load shared pricing before their entry script', () => {
   for (const [page, entry] of [['index.html', 'landing.js'], ['catalogo.html', 'catalogo.js']]) {
     const html = readFileSync(join(staticPath, page), 'utf8');
-    const dependency = html.indexOf('<script src="precios.js">');
+    const scripts = Array.from(html.matchAll(/<script src="([^"]+)">/g), m => m[1].split('?')[0]);
+    const dependency = scripts.indexOf('precios.js');
     assert.ok(dependency >= 0);
-    assert.ok(dependency < html.indexOf(`<script src="${entry}">`));
+    assert.ok(dependency < scripts.indexOf(entry));
   }
 });
 
@@ -90,12 +92,19 @@ test('single-color products keep a dropdown with exactly their one option', () =
   assert.match(html, /<button class="btn-agregar"[^>]*disabled/);
 });
 
-test('used variants always use the battery label, even with only one option', () => {
+test('single used variant displays color and battery directly', () => {
   const html = context.tarjetaProducto({nombre:'iPhone 13 (Usado)', colores:['Blue 93%']});
+  assert.match(html, /catalog-color-usado.*Color:.*Blue.*Batería:.*93%/);
+  assert.doesNotMatch(html, /<select/);
+});
+
+test('multiple used variants keep the battery selector', () => {
+  const html = context.tarjetaProducto({nombre:'iPhone 13 (Usado)', colores:['Blue 93%', 'Red 85%']});
   assert.match(html, /Color y % de batería:/);
-  assert.equal((html.match(/<option /g) || []).length, 2);
+  assert.equal((html.match(/<option /g) || []).length, 3);
   assert.match(html, /value="" disabled selected hidden>Elegí una opción de color/);
   assert.match(html, /value="Blue 93%">Blue 93%/);
+  assert.match(html, /value="Red 85%">Red 85%/);
 });
 
 test('unknown color still offers a dropdown with "Color único" and requires choosing it', () => {
