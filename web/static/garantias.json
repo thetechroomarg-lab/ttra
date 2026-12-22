@@ -6,7 +6,7 @@
       "año"
     ],
     "desde": "Garantía oficial mundial, desde la activación.",
-    "alcance": "Todos los productos Apple tienen 1 año de garantía oficial mundial, válida desde la fecha de activación.",
+    "alcance": "Todos los productos Apple nuevos tienen 1 año de garantía oficial mundial, válida desde la fecha de activación.",
     "bloques": [
       {
         "tipo": "aviso",
@@ -72,10 +72,33 @@
         ],
         "cifraNota": "La garantía en equipos preactivados rara vez baja de este mínimo.",
         "items": [
-          "Todos los productos de The Tech Room Arg son nuevos y sellados.",
+          "Los equipos nuevos se entregan sellados.",
           "En casos poco frecuentes (MacBooks, iPads, periféricos), pueden venir preactivados, lo que podría reducir la garantía (rara vez baja de 8 meses).",
           "Se recomienda siempre usar cargadores originales."
         ]
+      },
+      {
+        "tipo": "destacado",
+        "soloWeb": true,
+        "titulo": "Apple usados",
+        "cifra": [
+          "60",
+          "días"
+        ],
+        "texto": "De garantía en los equipos Apple usados que vendo, desde la entrega. Cada equipo se entrega con fotografías reales del momento de la compra."
+      },
+      {
+        "tipo": "cobertura",
+        "soloWeb": true,
+        "titulo": "Usados: cobertura",
+        "cubre": [
+          "Fallas de funcionamiento."
+        ],
+        "noCubre": [
+          "Daños por golpes o líquidos.",
+          "Roturas de periféricos, como cables y fuentes."
+        ],
+        "nota": "Los equipos usados no tienen devolución por inconformidad."
       },
       {
         "tipo": "firma",
@@ -460,9 +483,9 @@
     ]
   },
   "usados": {
-    "titulo": "Usados Swap",
+    "titulo": "iPhones Usados",
     "plazo": [
-      "30",
+      "60",
       "días"
     ],
     "desde": "Corridos desde la entrega.",
@@ -474,14 +497,18 @@
           "Solo fallas de funcionamiento."
         ],
         "noCubre": [
+          "Daños por golpes o líquidos.",
+          "Roturas de periféricos, como cables y fuentes.",
+          "Devoluciones por inconformidad.",
           "Reclamos por “pieza desconocida” (cámara, batería o módulo).",
-          "Reclamos pasados los 30 días."
+          "Reclamos pasados los 60 días."
         ]
       },
       {
         "tipo": "lista",
         "titulo": "El equipo",
         "items": [
+          "El equipo se entrega con fotografías reales del momento de la compra.",
           "Las baterías al 100% son premium marca Ampsentrix.",
           "Los equipos se entregan sin accesorios. Si dice “caja”, es solo la caja, sin nada más."
         ]

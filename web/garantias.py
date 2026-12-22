@@ -15,7 +15,7 @@ from .productos import _categoria
 GARANTIAS_PATH = Path(__file__).resolve().parent / "static" / "garantias.json"
 
 # Orden en que se listan en el recibo (el mismo que las cards de la home).
-ORDEN = ("apple", "samsung", "motorola", "xiaomi", "notebooks", "gaming", "usados")
+ORDEN = ("apple", "usados", "samsung", "motorola", "xiaomi", "notebooks", "gaming")
 
 _USADO = re.compile(r"(?i)\busad[oa]s?\b")
 # "Certificado"/"réplica" son cargadores y cables no originales: no tienen
@@ -76,6 +76,9 @@ def secciones(garantia):
     indice = 0
     for bloque in garantia["bloques"]:
         tipo = bloque["tipo"]
+        # Lo de usados dentro de la card Apple: el recibo ya trae su propia garantía.
+        if bloque.get("soloWeb"):
+            continue
         if tipo == "firma":
             lineas = []
             if bloque.get("cierre"):
