@@ -12,14 +12,22 @@
   <link rel="stylesheet" href="/classic.css">
   <link rel="stylesheet" href="/classic-editorial.css">
   <link rel="stylesheet" href="/site-pages.css">
+  <link rel="stylesheet" href="/site-header.css">
+  <link rel="stylesheet" href="/disclosure.css">
+  <link rel="stylesheet" href="/carrito.css">
+  <link rel="stylesheet" href="/login-dialog.css">
+  <link rel="stylesheet" href="/pizarra.css">
+  <link rel="stylesheet" href="/classic-interaction.css">
   <link rel="stylesheet" href="/avisos-stock.css">
+  <script src="/sesion.js"></script>
+  <script src="/site-header.js" defer></script>
 </head>
 <body class="ttra-page ttra-stock-page">
   <header class="ttra-page-header">
     <a class="ttra-page-brand" href="/" aria-label="The Tech Room Arg">THE<br>TECH<br>ROOM<br>ARG<span>.</span></a>
-    <nav class="ttra-page-actions" aria-label="Navegación"><a class="ttra-page-link" href="/">Volver al inicio</a></nav>
   </header>
   <main id="ttra-aviso-stock" class="ttra-stock">
+    <a class="ttra-volver ttra-stock-volver" href="/"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Volver al inicio</a>
     <div class="ttra-stock-inner">
       <div class="ttra-stock-intro">
         <h1>Lo buscás<span class="ttra-stock-title-dot">.</span><br>Te aviso<span class="ttra-stock-title-dot">.</span></h1>
@@ -53,6 +61,8 @@
       </form>
     </div>
   </main>
+  <footer class="ttra-page-footer"><div class="ttra-page-footer-brand">THE<br>TECH<br>ROOM<br>ARG<span>.</span></div><p>© The Tech Room Arg · Córdoba</p></footer>
+  <script src="/avisos-stock-cuenta.js" type="module"></script>
   <script src="/avisos-stock.js" defer></script>
 </body>
 </html>

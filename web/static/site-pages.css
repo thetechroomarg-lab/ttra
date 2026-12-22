@@ -108,6 +108,22 @@ html[data-modo="classic"] body.ttra-page .catalog-header-actions :is(.catalog-lo
 .ttra-back::before { content: "←"; color: var(--ed-accent); font-size: 14px; transition: transform .15s ease; }
 .ttra-back:hover, .ttra-back:focus-visible { color: var(--rc-green-bright); }
 .ttra-back:hover::before, .ttra-back:focus-visible::before { transform: translateX(-3px); }
+/* La fuente del botón, para las páginas que no cargan pizarra.css. */
+@font-face { font-family: 'Barlow Condensed'; src: url('/fonts/barlow-condensed-latin-700-normal.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+/* Volver al inicio: un botón de verdad, no un enlace subrayado. El mismo en plan-canje, /trabajo y /avisos-stock. */
+html[data-modo="classic"] .ttra-volver {
+  display: inline-flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 24px 0 18px;
+  border: 2px solid var(--pz-plate, #ecebe4); background: transparent; color: var(--pz-plate, #ecebe4);
+  font: 700 20px/1 var(--pz-font, 'Barlow Condensed', 'Arial Narrow', sans-serif); letter-spacing: .08em; text-transform: uppercase; text-decoration: none;
+  transition: background-color .2s, border-color .2s, color .2s;
+}
+html[data-modo="classic"] .ttra-volver svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; transition: transform .3s cubic-bezier(.23, 1, .32, 1); }
+html[data-modo="classic"] .ttra-volver:hover { background: var(--pz-amber, #ffb21a); border-color: var(--pz-amber, #ffb21a); color: var(--pz-ink, #121211); }
+html[data-modo="classic"] .ttra-volver:hover svg { transform: translateX(-4px); }
+html[data-modo="classic"] .ttra-volver:active { transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) {
+  html[data-modo="classic"] .ttra-volver svg, html[data-modo="classic"] .ttra-volver:active { transition: none; transform: none; }
+}
 .ttra-page-display { margin: 0; color: var(--rc-green-bright); font-size: clamp(48px, 7vw, 104px); font-weight: 500; line-height: .96; letter-spacing: -.075em; }
 .ttra-page-display em { color: var(--ed-accent); font-family: var(--ed-font-serif, Georgia, serif); font-weight: 400; }
 .ttra-page-display span { color: var(--ed-accent); }
