@@ -121,6 +121,8 @@ html[data-modo="classic"] .ttra-volver svg { width: 22px; height: 22px; fill: no
 html[data-modo="classic"] .ttra-volver:hover { background: var(--pz-amber, #ffb21a); border-color: var(--pz-amber, #ffb21a); color: var(--pz-ink, #121211); }
 html[data-modo="classic"] .ttra-volver:hover svg { transform: translateX(-4px); }
 html[data-modo="classic"] .ttra-volver:active { transform: translateY(1px); }
+/* La vuelta al inicio es solo la flecha en un círculo; el nombre va en aria-label. */
+html[data-modo="classic"] .ttra-volver.ttra-volver-flecha { justify-content: center; flex: none; width: 48px; min-height: 48px; height: 48px; padding: 0; border-radius: 50%; }
 @media (prefers-reduced-motion: reduce) {
   html[data-modo="classic"] .ttra-volver svg, html[data-modo="classic"] .ttra-volver:active { transition: none; transform: none; }
 }
