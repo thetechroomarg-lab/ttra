@@ -48,6 +48,8 @@ html[data-modo="classic"] .ttra-resena-cerrar {
 }
 html[data-modo="classic"] .ttra-resena-cerrar:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 body.ttra-resena-abierta { overflow: hidden; }
+/* Los gatos del header (z-index 10040) pasan detrás de la ventana: siguen caminando, desenfocados por su fondo. */
+body.ttra-resena-abierta #ttra-header-cat-portal { z-index: 9992; }
 @media (max-width: 600px) {
   html[data-modo="classic"] .ttra-resena-modal { padding: 16px; }
   html[data-modo="classic"] .ttra-resena-completa { padding: 20px; }
