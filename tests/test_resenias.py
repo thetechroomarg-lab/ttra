@@ -68,3 +68,9 @@ def test_card_de_reseña_abre_ventana_flotante_con_solo_cerrar():
     assert "ttra-resena-modal" in js and "textContent = 'Cerrar'" in js
     assert js.count("createElement('button')") == 1  # un único botón: Cerrar
     assert "backdrop-filter: blur" in css
+
+
+def test_ventana_de_reseña_deja_los_gatos_desenfocados_detras():
+    from pathlib import Path
+    css = Path("web/static/resenias-home.css").read_text()
+    assert "body.ttra-resena-abierta #ttra-header-cat-portal { z-index: 9992; }" in css
