@@ -1306,6 +1306,10 @@
   "81e26e4b0aeac043-cut.webp": {
    "zoom": "web/static/catalog-images/zoom/81e26e4b0aeac043-cut.webp"
   },
+  "827696b39eeccec8.webp": {
+   "original": "catalogo-imagenes-originales/827696b39eeccec8.webp",
+   "zoom": "web/static/catalog-images/zoom/827696b39eeccec8.webp"
+  },
   "82aa6a70dbd6878c.webp": {
    "zoom": "web/static/catalog-images/zoom/82aa6a70dbd6878c.webp"
   },
@@ -6902,6 +6906,11 @@
    "nombre": "Xiaomi Aspiradora Robot Xiaomi Robot Vacuum S40C",
    "color": "Blanco",
    "imagen": "81e26e4b0aeac043-cut.webp"
+  },
+  {
+   "nombre": "Xiaomi Redmi Note 14 256gb/8gb",
+   "color": "Midnight Black",
+   "imagen": "827696b39eeccec8.webp"
   },
   {
    "nombre": "IPHONE 16 PRO MAX 512GB USADO Grado A",
