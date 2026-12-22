@@ -5,6 +5,9 @@
 
 /* ---- Cabecera del catálogo ---- */
 html[data-modo="classic"] .catalog-intro { background: var(--rc-bg); }
+/* Volver al inicio entre el header y el título de la categoría. */
+.catalog-volver { padding: 24px var(--ed-gutter) 0; }
+html[data-modo="classic"] .catalog-volver + .catalog-intro { padding-top: 20px; }
 html[data-modo="classic"] .catalog-intro h1 { font-size: clamp(44px, 7vw, 84px); line-height: .92; letter-spacing: 0; }
 html[data-modo="classic"] .catalog-intro h1 span { color: var(--pz-red); }
 html[data-modo="classic"] .catalog-intro > p:last-child { color: var(--pz-dim); font-size: 15px; }
