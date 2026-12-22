@@ -189,6 +189,7 @@ def obtener_cliente(client, cliente_id):
             "debe_cambiar_password": bool(perfil.get("debe_cambiar_password")),
             "condiciones_mayorista_aceptadas_en": perfil.get("condiciones_mayorista_aceptadas_en"),
             "sellos_fidelidad": int(perfil.get("sellos_fidelidad") or 0),
+            "fidelidad_resto_usd": float(perfil.get("fidelidad_resto_usd") or 0),
             "fidelidad_ultimo_codigo": perfil.get("fidelidad_ultimo_codigo")}
 
 

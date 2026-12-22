@@ -1417,18 +1417,17 @@ def _numero_json(valor):
     return int(valor) if valor == valor.to_integral_value() else float(valor)
 
 
-def _beneficios_para_recibo(client, cliente, request, primer_envio):
+def _beneficios_para_recibo(client, cliente, request, primer_envio, monto_usd):
     """Sellos (contando esta compra) y link de referido para el mail del recibo.
 
-    El mail sale antes de registrar el sello, así que en el primer envío se
-    muestra uno más. Los mayoristas no juntan sellos ni invitan.
+    El mail sale antes de registrar la compra, así que en el primer envío se
+    le suma acá. Los mayoristas no juntan sellos ni invitan.
     """
     if cliente.get("tipo_cliente") == "mayorista":
         return None
+    sellos, resto = fidelidad.calcular(cliente, monto_usd if primer_envio else 0)
     if cliente.get("fidelidad_ultimo_codigo"):
         sellos = fidelidad.SELLOS_PARA_PREMIO
-    else:
-        sellos = int(cliente.get("sellos_fidelidad") or 0) + (1 if primer_envio else 0)
     link = None
     try:
         codigo = referidos.obtener_o_crear_codigo(client, cliente["id"])
@@ -1439,6 +1438,8 @@ def _beneficios_para_recibo(client, cliente, request, primer_envio):
         logger.exception("No se pudo armar el link de referido del recibo")
     return {
         "sellos": sellos, "sellos_para_premio": fidelidad.SELLOS_PARA_PREMIO,
+        "resto_usd": resto, "usd_por_sello": fidelidad.USD_POR_SELLO,
+        "tramos": fidelidad.tramos_del_resto(resto),
         "premio_fidelidad_usd": fidelidad.DESCUENTO_FIDELIDAD_USD,
         "link_referido": link, "premio_referido_usd": referidos.PREMIO_REFERIDO_USD,
     }
@@ -1592,7 +1593,8 @@ async def admin_pedido_enviar_recibo(pedido_id: str, request: Request):
             fotos_pdf.append(contenido)
             adjuntos_fotos.append({"filename": nombre, "content": contenido})
         pdf_adjunto = recibos.pdf_recibo(cliente, pedido_para_mail, fotos=fotos_pdf)
-        beneficios = _beneficios_para_recibo(client, cliente, request, primer_envio=not pedido.get("recibo_enviado_en"))
+        beneficios = _beneficios_para_recibo(client, cliente, request, primer_envio=not pedido.get("recibo_enviado_en"),
+                                              monto_usd=pedido.get("total_usd"))
         enviar_email(
             cliente["email"],
             f"Recibo {recibo_id} — The Tech Room Arg",
@@ -1614,7 +1616,7 @@ async def admin_pedido_enviar_recibo(pedido_id: str, request: Request):
             actualizacion_pedido["observaciones_cadete"] = (
                 f"{observacion_previa} · Entregado por Alejo" if observacion_previa else "Entregado por Alejo"
             )
-    # Solo el primer envío cuenta como entrega: reenviar el recibo no suma otro sello.
+    # Solo el primer envío cuenta como entrega: reenviar el recibo no suma otra vez.
     primer_envio = not pedido.get("recibo_enviado_en")
     client.table("pedidos").update(actualizacion_pedido).eq("id", pedido_id).execute()
     ganancia_servicio.intentar(ganancia_servicio.conciliar_venta, client, pedido_id)
@@ -1645,7 +1647,7 @@ async def admin_pedido_enviar_recibo(pedido_id: str, request: Request):
             logger.exception("No se pudo consumir el descuento reservado del pedido %s", pedido_id)
     if pedido.get("cliente_id") and primer_envio:
         try:
-            fidelidad.registrar_entrega_completada(client, pedido["cliente_id"])
+            fidelidad.registrar_entrega_completada(client, pedido["cliente_id"], pedido.get("total_usd"))
         except Exception:
             # El recibo ya salió: perder un sello es preferible a mostrar un error.
             logger.exception("No se pudo registrar el sello de fidelidad del pedido %s", pedido_id)

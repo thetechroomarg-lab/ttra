@@ -305,6 +305,7 @@ def test_obtener_cliente_sin_columnas_de_fidelidad_arranca_en_cero():
     perfil = cuentas.obtener_cliente(fake, "cliente-1")
 
     assert perfil["sellos_fidelidad"] == 0
+    assert perfil["fidelidad_resto_usd"] == 0
     assert perfil["fidelidad_ultimo_codigo"] is None
 
 

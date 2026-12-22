@@ -50,6 +50,15 @@ def main():
                     ruta = SALIDA / f"sello-{tipo}-{i + 1}.png"
                     casilleros.nth(i).screenshot(path=str(ruta), omit_background=True)
                     _centrar_y_comprimir(ruta)
+            # Sello en curso: porciones de US$50 en cada casillero.
+            for posicion in range(5):
+                for tramos in range(1, 10):
+                    pestana.evaluate(
+                        f"mostrarTarjetaFidelidad({{sellos_fidelidad: {posicion}, "
+                        f"fidelidad_resto_usd: {tramos * 50}, tipo_cliente: 'minorista'}})")
+                    ruta = SALIDA / f"sello-parcial-{posicion + 1}-{tramos}.png"
+                    pestana.locator(".fidelidad-sello").nth(posicion).screenshot(path=str(ruta), omit_background=True)
+                    _centrar_y_comprimir(ruta)
             navegador.close()
 
 
