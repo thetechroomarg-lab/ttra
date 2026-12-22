@@ -19,13 +19,13 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
-MODELO_DEFAULT = "gpt-image-1.5"
+MODELO_DEFAULT = "gpt-image-2.6-sunburst"
 SALIDA_DEFAULT = Path("/Users/toraba/Precios Claude/Imagenes")
 API = "https://api.openai.com/v1/images"
 
 ENV_REPO = Path(__file__).resolve().parents[4] / ".env"
 
-# gpt-image solo genera cuadrado, apaisado o vertical: cada aspecto va al más cercano.
+# El script usa solo cuadrado, apaisado y vertical: cada aspecto va al más cercano.
 TAMANIOS = {
     "1:1": "1024x1024",
     "16:9": "1536x1024", "3:2": "1536x1024", "4:3": "1536x1024",
