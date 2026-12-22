@@ -23,7 +23,7 @@ import httpx
 from dotenv import load_dotenv
 from fastapi import BackgroundTasks, FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, FileResponse, RedirectResponse, HTMLResponse, Response
+from fastapi.responses import JSONResponse, FileResponse, RedirectResponse, HTMLResponse, PlainTextResponse, Response
 from web.public_static import PublicStaticFiles
 from pydantic import BaseModel, EmailStr, Field
 from starlette.middleware.sessions import SessionMiddleware
@@ -33,7 +33,7 @@ from web import listado_whatsapp, cadetes, canjes, paginas_canjes, pagos_entrega
 from web.login_rate_limit import LoginAttemptStore
 from web.ui_helpers import _clientes_admin_activo, admin_session_version
 from web.email_util import EnvioEmailError, enviar_email
-from web import mail_simple, resenias, merchandising
+from web import aeo, mcp_publico, mail_simple, resenias, merchandising
 from web.mailing import assets as mailing_assets, campanias, destinatarios, envio as mailing_envio, servicio as mailing_servicio, template as mailing_template
 from web.productos import resolver_proveedor
 from web.supabase_client import get_client
@@ -6938,6 +6938,31 @@ def pagina_fendi(request: Request):
     return FileResponse(str(BASE / "static" / "fendi.html"), headers={"Cache-Control": "no-store"})
 
 
+@app.post("/mcp")
+async def mcp(request: Request):
+    """MCP público de solo lectura (web/mcp_publico.py). El POST es el transporte
+    del protocolo: nada de lo que llega acá modifica datos."""
+    try:
+        mensaje = json.loads(await request.body())
+    except (ValueError, UnicodeError):
+        return JSONResponse({"jsonrpc": "2.0", "id": None,
+                             "error": {"code": -32700, "message": "Parse error"}}, status_code=400)
+    respuesta = mcp_publico.responder(mensaje, _cargar_productos, _cargar_cotizacion_catalogo)
+    if respuesta is None:
+        return Response(status_code=202)
+    return JSONResponse(respuesta)
+
+
+@app.api_route("/mcp", methods=["GET", "DELETE"])
+def mcp_sin_sesion():
+    return Response(status_code=405, headers={"Allow": "POST"})
+
+
+@app.get("/llms.txt")
+def llms_txt():
+    return PlainTextResponse(aeo.llms_txt(_cargar_productos(), _cargar_cotizacion_catalogo()))
+
+
 @app.get("/catalogo")
 def pagina_catalogo(request: Request):
     if _sesion_activa(request) and _debe_cambiar_password(request):
@@ -6946,17 +6971,27 @@ def pagina_catalogo(request: Request):
     ruta = "/catalogo"
     titulo = "Todo el catálogo"
     descripcion = "Explorá las categorías de The Tech Room Arg en Córdoba."
+    datos_productos = ""
     if categoria in catalogo.SECCIONES:
         ruta += "?categoria=" + quote(categoria)
         titulo = categoria
         descripcion = f"Consultá modelos y precios de {categoria} en Córdoba, en pesos y dólares."
-        # Solo nombres públicos, sin precios de sesión ni consultas de stock.
+        # Solo datos públicos: precios minoristas y únicamente sin sesión iniciada.
         if categoria == merchandising.CATEGORIA:
-            nombres = sorted(merchandising.nombres())
+            items = "".join(f"<li>{html.escape(n)}</li>" for n in sorted(merchandising.nombres()))
         else:
             productos = catalogo.secciones_catalogo(_cargar_productos())[categoria]
-            nombres = list(dict.fromkeys(p["nombre"] for p in productos))
-        items = "".join(f"<li>{html.escape(n)}</li>" for n in nombres)
+            unicos = list({p["nombre"]: p for p in productos}.values())
+            anonimo = not _sesion_activa(request)
+            items = "".join(
+                f"<li>{html.escape(p['nombre'])}"
+                + (f": {aeo.precios(p)}" if anonimo and aeo.con_precio([p]) else "")
+                + "</li>"
+                for p in unicos
+            )
+            if anonimo and aeo.con_precio(unicos):
+                datos_productos = ('\n  <script type="application/ld+json">'
+                                   f"{_json_para_script(aeo.item_list(categoria, unicos))}</script>")
     else:
         items = "".join(
             f'<li><a href="/catalogo?categoria={quote(c)}">{html.escape(c)}</a></li>'
@@ -6969,7 +7004,8 @@ def pagina_catalogo(request: Request):
         "<title>THE TECH ROOM ARG — Catálogo</title>",
         f'<title>{html.escape(titulo)} en Córdoba · The Tech Room Arg</title>\n'
         f'  <link rel="canonical" href="https://www.thetechroomarg.com{ruta}">\n'
-        f'  <meta name="description" content="{html.escape(descripcion)}">',
+        f'  <meta name="description" content="{html.escape(descripcion)}">'
+        f"{datos_productos}",
     )
     pagina = pagina.replace("Todo el catálogo<span>", html.escape(titulo) + "<span>")
     contenido = f"<ul>{items}</ul>" if items else ""

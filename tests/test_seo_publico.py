@@ -70,3 +70,44 @@ def test_busqueda_xiaomi_canonica_de_celulares():
         assert f'<link rel="canonical" href="{categoria}">' in page.text
         assert "noindex" not in page.text.lower()
     assert "buscar=1" not in client.get("/sitemap.xml").text
+
+
+def _catalogo_de_prueba(monkeypatch):
+    import web.app as appmod
+
+    monkeypatch.setattr(appmod, "_cargar_productos", lambda: [
+        {"nombre": "MOTO E15 2GB 64GB", "categoria": "Motorola", "usd": 170, "pesos": 290700,
+         "transferencia": 299691, "colores": ["Quarry Blue"], "proveedor": "secreto"},
+        {"nombre": "Parlante </script> raro", "categoria": "Motorola"},
+    ])
+    return TestClient(app, follow_redirects=False)
+
+
+def test_llms_txt_describe_la_tienda_y_lista_precios_publicos(monkeypatch):
+    r = _catalogo_de_prueba(monkeypatch).get("/llms.txt")
+
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/plain")
+    assert "Córdoba" in r.text and "https://wa.me/543512145217" in r.text
+    assert ("- [MOTO E15 2GB 64GB](https://www.thetechroomarg.com/?producto=MOTO%20E15%202GB%2064GB): "
+            "US$170 · $290.700 en efectivo · $299.691 por transferencia · colores: Quarry Blue") in r.text
+    assert "Garantía oficial mundial" in r.text
+    # Sin precio no se lista, y nunca datos internos.
+    assert "Parlante" not in r.text and "secreto" not in r.text
+
+
+def test_categoria_publica_datos_estructurados_de_productos(monkeypatch):
+    import json
+    import re
+
+    page = _catalogo_de_prueba(monkeypatch).get("/catalogo?categoria=Celulares")
+
+    bloque = re.search(r'<script type="application/ld\+json">(.*?)</script>', page.text, re.S).group(1)
+    datos = json.loads(bloque)
+    assert datos["@type"] == "ItemList"
+    productos = [e["item"] for e in datos["itemListElement"]]
+    assert productos[0]["name"] == "MOTO E15 2GB 64GB"
+    assert productos[0]["offers"]["price"] == 170
+    assert productos[0]["offers"]["priceCurrency"] == "USD"
+    assert "US$170 · $290.700" in page.text
+    assert "secreto" not in page.text and len(productos) == 1
