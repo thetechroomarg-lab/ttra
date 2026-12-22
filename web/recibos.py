@@ -1,4 +1,5 @@
 import html
+import math
 from pathlib import Path
 from urllib.parse import quote
 from io import BytesIO
@@ -95,8 +96,16 @@ _CARPETA_SELLOS = Path(__file__).resolve().parent / "mail_sellos"
 _LADO_SELLO_PX = 66
 
 
-def _cid_sello(indice, sellos):
-    return f"sello-{'lleno' if indice < sellos else 'vacio'}-{indice + 1}"
+def _usd_entero(monto):
+    return f"US${math.ceil(round(float(monto), 2)):,}".replace(",", ".")
+
+
+def _cid_sello(indice, sellos, tramos=0):
+    if indice < sellos:
+        return f"sello-lleno-{indice + 1}"
+    if indice == sellos and tramos:
+        return f"sello-parcial-{indice + 1}-{tramos}"
+    return f"sello-vacio-{indice + 1}"
 
 
 def adjuntos_sellos(beneficios):
@@ -107,7 +116,7 @@ def adjuntos_sellos(beneficios):
     sellos = min(int(beneficios.get("sellos") or 0), total)
     return [
         {"filename": f"{cid}.png", "content": (_CARPETA_SELLOS / f"{cid}.png").read_bytes(), "content_id": cid}
-        for cid in (_cid_sello(i, sellos) for i in range(total))
+        for cid in (_cid_sello(i, sellos, int(beneficios.get("tramos") or 0)) for i in range(total))
     ]
 
 
@@ -123,19 +132,27 @@ def _beneficios_html(beneficios):
     total = int(beneficios.get("sellos_para_premio") or 0)
     sellos = min(int(beneficios.get("sellos") or 0), total)
     premio = f"US${int(beneficios.get('premio_fidelidad_usd') or 0)}"
+    tramos = int(beneficios.get("tramos") or 0)
+    por_sello = int(beneficios.get("usd_por_sello") or 500)
+    resto = float(beneficios.get("resto_usd") or 0)
     # Las mismas imágenes del perfil (ver scripts/generar_sellos_mail.py),
     # embebidas en el mail: no dependen de que el cliente cargue imágenes.
     casilleros = "".join(
-        f"<td style='padding:0 4px 0 0'><img src='cid:{_cid_sello(i, sellos)}' width='{_LADO_SELLO_PX}' "
-        f"height='{_LADO_SELLO_PX}' alt='{'Sello' if i < sellos else 'Casillero'} {i + 1}' style='display:block'></td>"
+        f"<td style='padding:0 4px 0 0'><img src='cid:{_cid_sello(i, sellos, tramos)}' width='{_LADO_SELLO_PX}' "
+        f"height='{_LADO_SELLO_PX}' alt='{'Sello' if i < sellos else 'Sello en curso' if i == sellos and tramos else 'Casillero'} {i + 1}' style='display:block'></td>"
         for i in range(total)
     )
     puntos = f"<table role='presentation' cellpadding='0' cellspacing='0' style='border-collapse:collapse'><tr>{casilleros}</tr></table>"
     # Mismos textos que la tarjeta de fidelidad del perfil.
     if sellos >= total:
-        texto_sellos = f"¡Ganaste {premio} de descuento por tus {total} compras! Se aplica solo en tu {total + 1}ta compra."
+        texto_sellos = f"¡Ganaste {premio} de descuento por tus {total} sellos! Se aplica solo en tu próxima compra."
+        if resto > 0:
+            texto_sellos += f" Ya tenés {_usd_entero(resto)} guardados para la próxima tarjeta."
     else:
-        texto_sellos = f"{sellos} de {total} compras. A la quinta te regalo {premio} de descuento."
+        texto_sellos = (f"{sellos} de {total} sellos. Cada sello son US${por_sello} en compras; "
+                        f"al completar los {total} te regalo {premio} de descuento.")
+        if resto > 0:
+            texto_sellos += f" Te faltan {_usd_entero(por_sello - resto)} para el próximo sello."
     link = beneficios.get("link_referido")
     referido_html = (
         "<p style='margin:16px 0 6px;font-weight:700'>Invitá a tus amigos</p>"

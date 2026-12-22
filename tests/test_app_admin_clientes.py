@@ -297,7 +297,7 @@ def test_mail_del_recibo_muestra_sellos_con_esta_compra_y_link_de_referido(monke
     codigo = fake.table("clientes").select("*").eq("id", cliente["id"]).execute().data[0]["codigo_referido"]
     assert codigo
     assert f"ref={codigo}" in cuerpo
-    assert "2 de 5 compras. A la quinta te regalo US$20 de descuento." in cuerpo
+    assert "2 de 5 sellos. Cada sello son US$500 en compras" in cuerpo
     assert [a.get("content_id") for a in enviados[0][3] if a.get("content_id")] == [
         "sello-lleno-1", "sello-lleno-2", "sello-vacio-3", "sello-vacio-4", "sello-vacio-5"]
 
@@ -972,9 +972,10 @@ def test_descuento_reservado_se_consume_recien_al_enviar_el_recibo(monkeypatch):
     codigo = fake.table("codigos_descuento").select("*").eq("code", "TTRA-PREMIO01").execute().data[0]
     assert codigo["usado_en"]
     actualizado = fake.table("clientes").select("*").eq("id", cliente["id"]).execute().data[0]
-    # Se cerró el premio (vuelve a 0) y esta misma compra suma su sello.
+    # Se cerró el premio (vuelve a 0) y estos US$480 cuentan para la tarjeta nueva.
     assert actualizado["fidelidad_ultimo_codigo"] is None
-    assert actualizado["sellos_fidelidad"] == 1
+    assert actualizado["sellos_fidelidad"] == 0
+    assert actualizado["fidelidad_resto_usd"] == 480
 
 
 def test_admin_muestra_cada_item_y_el_descuento_como_renglones(monkeypatch):

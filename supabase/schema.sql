@@ -33,11 +33,14 @@ alter table clientes add column if not exists direccion text;
 alter table clientes add column if not exists condiciones_mayorista_aceptadas_en timestamptz;
 -- Listado WhatsApp: ganancia en USD elegida por franja de US$ 300 (ver migración 20261125).
 alter table clientes add column if not exists listado_ganancias jsonb not null default '{}'::jsonb;
--- Programa de fidelización: sube de a 1 por cada entrega completada de un
--- pedido con cuenta. Llega a 5 y se congela ahí hasta que el cliente use el
+-- Programa de fidelización: un sello por cada US$500 comprados en entregas de
+-- un pedido con cuenta. Llega a 5 y se congela ahí hasta que el cliente use el
 -- código de fidelidad_ultimo_codigo; recién entonces vuelve a 0.
 alter table clientes add column if not exists sellos_fidelidad integer not null default 0;
 alter table clientes add column if not exists fidelidad_ultimo_codigo text;
+-- Cada sello son US$500: acá queda lo comprado que todavía no completa uno
+-- (ver migración 20261222).
+alter table clientes add column if not exists fidelidad_resto_usd numeric not null default 0;
 -- Programa de referidos: cada cliente tiene un código personal para compartir.
 -- referido_por = quién lo invitó; referido_premiado_en = cuándo su primera
 -- compra (recibo enviado) le acreditó US$5 al referente (una sola vez).

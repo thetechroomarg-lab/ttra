@@ -233,14 +233,17 @@ function mostrarTarjetaFidelidad(datos) {
   const conPremio = Boolean(datos.fidelidad_ultimo_codigo);
   mensajePremio.textContent = datos.descuento_reservado_usd > 0
     ? "Tu descuento ya está aplicado en tu pedido en curso: se descuenta cuando se concreta la venta."
-    : "¡Ganaste US$20 de descuento por tus 5 compras! Se aplica solo en tu 6ta compra.";
+    : "¡Ganaste US$20 de descuento por tus 5 sellos! Se aplica solo en tu próxima compra.";
   mensajePremio.classList.toggle("oculto", !conPremio);
   const sellos = conPremio ? 5 : Math.min(Number(datos.sellos_fidelidad) || 0, 5);
+  // Cada sello son US$500; el que está en curso se pinta en porciones de US$50.
+  const resto = Math.max(0, Number(datos.fidelidad_resto_usd) || 0);
+  const tramos = sellos < 5 ? Math.floor((resto % 500) / 50) : 0;
   asegurarDibujoSello();
   const fila = document.createElement("div");
   fila.className = "fidelidad-fila";
   fila.setAttribute("role", "img");
-  fila.setAttribute("aria-label", `${sellos} de 5 sellos`);
+  fila.setAttribute("aria-label", `${sellos} de 5 sellos` + (tramos ? `, el siguiente al ${tramos * 10}%` : ""));
   for (let i = 0; i < 5; i++) {
     const sello = document.createElement("span");
     // El último sello ganado entra "estampado" y queda girando.
@@ -250,6 +253,11 @@ function mostrarTarjetaFidelidad(datos) {
       sello.innerHTML =
         '<span class="fidelidad-sello-giro"><svg class="cara" viewBox="0 0 100 100"><use href="#ttra-sello-lealtad"/></svg>' +
         '<svg class="dorso" viewBox="0 0 100 100"><use href="#ttra-sello-lealtad"/></svg></span>';
+    } else if (i === sellos && tramos) {
+      sello.className += " parcial";
+      sello.style.setProperty("--tramos", String(tramos));
+      sello.innerHTML =
+        `<svg viewBox="0 0 100 100"><use href="#ttra-sello-lealtad"/></svg>`;
     } else {
       sello.textContent = String(i + 1);
     }
@@ -258,9 +266,14 @@ function mostrarTarjetaFidelidad(datos) {
   contenedorSellos.append(fila);
   const ayuda = document.createElement("p");
   ayuda.className = "fidelidad-ayuda";
-  ayuda.textContent = conPremio
-    ? "Completaste tus 5 compras."
-    : `${sellos} de 5 compras. A la quinta te regalo US$20 de descuento.`;
+  const usdEntero = (monto) => `US$${Math.ceil(monto).toLocaleString("es-AR")}`;
+  if (conPremio) {
+    ayuda.textContent = "Completaste tus 5 sellos." +
+      (resto > 0 ? ` Ya tenés ${usdEntero(resto)} guardados para la próxima tarjeta.` : "");
+  } else {
+    ayuda.textContent = `${sellos} de 5 sellos. Cada sello son US$500 en compras; al completar los 5 te regalo US$20 de descuento.` +
+      (resto > 0 ? ` Te faltan ${usdEntero(500 - resto)} para el próximo sello.` : "");
+  }
   contenedorSellos.append(ayuda);
 }
 

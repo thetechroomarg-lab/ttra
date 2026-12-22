@@ -198,7 +198,7 @@ def test_html_recibo_muestra_sellos_y_link_de_referido():
         "premio_referido_usd": 5,
     })
 
-    assert "2 de 5 compras. A la quinta te regalo US$20 de descuento." in contenido
+    assert "2 de 5 sellos. Cada sello son US$500 en compras; al completar los 5 te regalo US$20 de descuento." in contenido
     assert contenido.count("cid:sello-lleno-") == 2
     assert contenido.count("cid:sello-vacio-") == 3
     assert "https://thetechroomarg.com/login.html?registro=1&amp;ref=ABC2345" in contenido
@@ -212,7 +212,7 @@ def test_html_recibo_avisa_cuando_el_premio_de_fidelidad_esta_listo():
         "link_referido": None, "premio_referido_usd": 5,
     })
 
-    assert "¡Ganaste US$20 de descuento por tus 5 compras!" in contenido
+    assert "¡Ganaste US$20 de descuento por tus 5 sellos!" in contenido
     assert "Invitá a tus amigos" not in contenido
 
 
@@ -234,3 +234,23 @@ def test_adjuntos_sellos_trae_una_imagen_inline_por_casillero_del_html():
     assert all(f"cid:{a['content_id']}" in contenido for a in adjuntos)
     assert all(a["content"].startswith(b"\x89PNG") for a in adjuntos)
     assert recibos.adjuntos_sellos(None) == []
+
+
+def test_html_recibo_muestra_el_sello_parcial_por_tramos_de_cincuenta():
+    beneficios = {"sellos": 2, "sellos_para_premio": 5, "premio_fidelidad_usd": 20, "resto_usd": 253,
+                  "usd_por_sello": 500, "tramos": 5, "link_referido": None, "premio_referido_usd": 5}
+
+    contenido = recibos.html_recibo({"nombre": "Ana"}, _pedido_minimo(), beneficios=beneficios)
+    adjuntos = recibos.adjuntos_sellos(beneficios)
+
+    assert [a["content_id"] for a in adjuntos] == [
+        "sello-lleno-1", "sello-lleno-2", "sello-parcial-3-5", "sello-vacio-4", "sello-vacio-5"]
+    assert all(f"cid:{a['content_id']}" in contenido for a in adjuntos)
+    assert "Te faltan US$247 para el próximo sello." in contenido
+
+
+def test_hay_imagen_para_cada_porcion_de_cada_casillero():
+    for posicion in range(1, 6):
+        for tramos in range(1, 10):
+            ruta = recibos._CARPETA_SELLOS / f"sello-parcial-{posicion}-{tramos}.png"
+            assert ruta.read_bytes().startswith(b"\x89PNG"), ruta.name

@@ -104,7 +104,7 @@ def test_ejemplo_de_vladimir_50_de_red_y_5_sellos():
     fake = FakeSupabaseClient()
     _red_de_nietos(fake, 20)            # 50 de red
     fake.table("clientes").update({"sellos_fidelidad": 4}).eq("id", "juan").execute()
-    fidelidad.registrar_entrega_completada(fake, "juan")
+    fidelidad.registrar_entrega_completada(fake, "juan", 500)
     assert _saldo(fake, "juan") == 35   # 20 de sellos + 15 de red
 
     _consumir(fake, "juan", 35)
@@ -178,7 +178,7 @@ def test_premio_de_referido_se_suma_al_de_fidelidad_pendiente():
     fake = FakeSupabaseClient()
     _alta(fake, "ana")
     fake.table("clientes").update({"sellos_fidelidad": 4}).eq("id", "ana").execute()
-    codigo_fidelidad = fidelidad.registrar_entrega_completada(fake, "ana")["codigo_emitido"]
+    codigo_fidelidad = fidelidad.registrar_entrega_completada(fake, "ana", 500)["codigo_emitido"]
     _alta(fake, "beto", referido_por="ana")
     _compra(fake, "beto")
     assert _leer(fake, "ana")["referidos_codigo_premio"] == codigo_fidelidad
@@ -223,7 +223,7 @@ def test_pasar_a_mayorista_borra_beneficios_y_al_volver_arranca_de_cero():
     fake = FakeSupabaseClient()
     _red_de_nietos(fake, 4)                     # Juan: 10 de red
     fake.table("clientes").update({"sellos_fidelidad": 4}).eq("id", "juan").execute()
-    fidelidad.registrar_entrega_completada(fake, "juan")
+    fidelidad.registrar_entrega_completada(fake, "juan", 500)
     codigo = _leer(fake, "juan")["referidos_codigo_premio"]
     assert _saldo(fake, "juan") == 30
 
