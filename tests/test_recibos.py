@@ -150,7 +150,17 @@ def test_garantias_del_recibo_son_las_mismas_de_la_web():
     assert "Garantía Apple: 1 año" in garantias and "One Click" in garantias and "MacStation" in garantias
     assert "Garantía Notebooks: 6 meses" in garantias and "30 días" in garantias
     assert "Garantía Gaming y Accesorios: 1 mes" in garantias
-    assert "Garantía Usados Swap: 30 días" in garantias and "Ampsentrix" in garantias
+    assert "Garantía iPhones Usados: 60 días" in garantias and "Ampsentrix" in garantias
+    assert "cables y fuentes" in garantias and "inconformidad" in garantias
+    assert "fotografías reales" in garantias
+
+
+def test_recibo_de_apple_nuevo_no_lleva_condiciones_de_usados():
+    from web import garantias
+    recibo = "\n".join(recibos.garantias_para_detalle([{"nombre": "Apple iPhone 17 256GB"}]))
+    assert "Usados" not in recibo and "60 días" not in recibo
+    web = garantias.cargar()["apple"]["bloques"]
+    assert any(b.get("soloWeb") and b.get("cifra") == ["60", "días"] for b in web)
 
 
 def test_misma_marca_no_repite_garantia():
