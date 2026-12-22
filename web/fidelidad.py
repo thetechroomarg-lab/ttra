@@ -5,6 +5,29 @@ from web import referidos
 
 DESCUENTO_FIDELIDAD_USD = 20
 SELLOS_PARA_PREMIO = 5
+# Cada sello son US$500 comprados; se dibuja en porciones de US$50.
+USD_POR_SELLO = 500
+USD_POR_TRAMO = 50
+_INTENTOS = 3
+
+
+def tramos_del_resto(resto_usd):
+    """Porciones (0 a 9) del sello en curso. Redondea hacia abajo."""
+    return int((float(resto_usd or 0) % USD_POR_SELLO) // USD_POR_TRAMO)
+
+
+def calcular(cliente, monto_usd):
+    """(sellos, resto_usd) del cliente después de comprar `monto_usd`.
+
+    `resto_usd` es lo comprado que todavía no es un sello. Con la tarjeta llena
+    (premio pendiente) se acumula ahí para la próxima tarjeta.
+    """
+    sellos = int(cliente.get("sellos_fidelidad") or 0)
+    total = round(float(cliente.get("fidelidad_resto_usd") or 0) + float(monto_usd or 0), 2)
+    if cliente.get("fidelidad_ultimo_codigo"):
+        return sellos, total
+    nuevos = max(0, min(int(total // USD_POR_SELLO), SELLOS_PARA_PREMIO - sellos))
+    return sellos + nuevos, round(total - nuevos * USD_POR_SELLO, 2)
 
 
 def _generar_codigo_fidelidad(client):
@@ -17,36 +40,43 @@ def _generar_codigo_fidelidad(client):
     raise RuntimeError("No se pudo generar un código de fidelidad único")
 
 
-def registrar_entrega_completada(client, cliente_id):
-    filas = client.table("clientes").select("*").eq("id", cliente_id).execute().data
-    if not filas:
-        return None
-    cliente = filas[0]
-    # Los códigos de descuento solo aplican a precio minorista: un mayorista
-    # juntaría un premio que nunca podría usar.
-    if cliente.get("tipo_cliente") == "mayorista":
-        return None
-    # Con un premio pendiente sin usar, el contador queda congelado en 5.
-    if cliente.get("fidelidad_ultimo_codigo"):
-        return None
+def registrar_entrega_completada(client, cliente_id, monto_usd):
+    for _ in range(_INTENTOS):
+        filas = client.table("clientes").select("*").eq("id", cliente_id).execute().data
+        if not filas:
+            return None
+        cliente = filas[0]
+        # Los códigos de descuento solo aplican a precio minorista: un mayorista
+        # juntaría un premio que nunca podría usar.
+        if cliente.get("tipo_cliente") == "mayorista":
+            return None
 
-    previo = int(cliente.get("sellos_fidelidad") or 0)
-    sellos = previo + 1
-    codigo_emitido = _generar_codigo_fidelidad(client) if sellos >= SELLOS_PARA_PREMIO else None
-    actualizacion = {"sellos_fidelidad": sellos}
-    if codigo_emitido:
-        actualizacion["fidelidad_ultimo_codigo"] = codigo_emitido
+        previo = int(cliente.get("sellos_fidelidad") or 0)
+        pendiente = cliente.get("fidelidad_ultimo_codigo")
+        resto_previo = cliente.get("fidelidad_resto_usd")
+        sellos, resto = calcular(cliente, monto_usd)
+        codigo_emitido = (
+            _generar_codigo_fidelidad(client)
+            if sellos >= SELLOS_PARA_PREMIO and not pendiente else None
+        )
+        actualizacion = {"sellos_fidelidad": sellos, "fidelidad_resto_usd": resto}
+        if codigo_emitido:
+            actualizacion["fidelidad_ultimo_codigo"] = codigo_emitido
 
-    # Update condicional: si otro envío de recibo cambió el contador entre la
-    # lectura y acá, no se pisa su sello ni se emite un segundo código.
-    ganado = (
-        client.table("clientes").update(actualizacion)
-        .eq("id", cliente_id)
-        .eq("sellos_fidelidad", previo)
-        .is_("fidelidad_ultimo_codigo", "null")
-        .execute().data
-    )
-    if not ganado:
+        # Update condicional: si otro envío de recibo cambió la tarjeta entre la
+        # lectura y acá, se vuelve a leer en vez de pisarla o emitir dos códigos.
+        consulta = (
+            client.table("clientes").update(actualizacion)
+            .eq("id", cliente_id)
+            .eq("sellos_fidelidad", previo)
+        )
+        consulta = (consulta.eq("fidelidad_ultimo_codigo", pendiente) if pendiente
+                    else consulta.is_("fidelidad_ultimo_codigo", "null"))
+        if resto_previo is not None:
+            consulta = consulta.eq("fidelidad_resto_usd", resto_previo)
+        if consulta.execute().data:
+            break
+    else:
         return None
 
     if codigo_emitido:
@@ -64,6 +94,7 @@ def registrar_entrega_completada(client, cliente_id):
         except Exception:
             client.table("clientes").update({
                 "sellos_fidelidad": previo, "fidelidad_ultimo_codigo": None,
+                "fidelidad_resto_usd": resto_previo or 0,
             }).eq("id", cliente_id).execute()
             raise
         # Solo entra un código por compra: los US$20 pasan al cupón único del

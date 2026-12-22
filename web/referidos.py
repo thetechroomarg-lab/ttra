@@ -242,6 +242,7 @@ def reiniciar_beneficios(client, cliente_id):
             client.table("codigos_descuento").update({"activo": False}).eq("code", fila["code"]).execute()
     client.table("clientes").update({
         "sellos_fidelidad": 0,
+        "fidelidad_resto_usd": 0,
         "fidelidad_ultimo_codigo": None,
         "referidos_codigo_premio": None,
         "saldo_directos_usd": 0,
