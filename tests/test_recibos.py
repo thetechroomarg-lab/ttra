@@ -264,3 +264,20 @@ def test_hay_imagen_para_cada_porcion_de_cada_casillero():
         for tramos in range(1, 10):
             ruta = recibos._CARPETA_SELLOS / f"sello-parcial-{posicion}-{tramos}.png"
             assert ruta.read_bytes().startswith(b"\x89PNG"), ruta.name
+
+
+def test_nombre_con_garantia_hasta_fecha_muestra_apple_y_no_usados():
+    from web import garantias, mail_pedido
+    detalle = [{"nombre": "iPhone 17 Pro 256GB (Usado) Deep Blue 100% open box sin uso, garantía hasta 22/12/2027"}]
+
+    (clave,) = garantias.claves_para_detalle(detalle)
+    g = garantias.obtener(clave)
+    texto = garantias.texto_plano(clave)
+
+    assert g["titulo"] == "Apple"
+    assert garantias.plazo_texto(g) == "hasta 22/12/2027"
+    assert "One Click" in texto
+    for ajeno in ("30 días", "Ampsentrix", "sin accesorios", "nuevos y sellados", "12 meses", "1 año"):
+        assert ajeno not in texto
+    assert mail_pedido.garantias_resumidas(detalle)[0]["unidad"] == "2027"
+    assert garantias.cargar()["apple"]["plazo"] == ["1", "año"]  # la original no se toca

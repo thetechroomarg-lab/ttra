@@ -35,10 +35,9 @@ FIRMA = "Vladimir · The Tech Room Arg"
 
 
 def _garantias_html(detalle):
-    datos = garantias.cargar()
     partes = []
     for clave in garantias.claves_para_detalle(detalle):
-        g = datos[clave]
+        g = garantias.obtener(clave)
         bloques = []
         if g.get("alcance"):
             bloques.append(f"<p style='margin:14px 0 0;color:#444;font-size:14px;line-height:1.6'>{html.escape(g['alcance'])}</p>")
@@ -312,9 +311,8 @@ def _garantias_pdf(detalle, normal):
         Paragraph("Estas son las condiciones de garantía de los productos que compraste.",
                   ParagraphStyle("GarIntro", parent=base, textColor=gris)),
     ]
-    datos = garantias.cargar()
     for clave in claves:
-        g = datos[clave]
+        g = garantias.obtener(clave)
         cabecera = Table([
             [Paragraph(f"Garantía {html.escape(g['titulo'])}", cab_titulo),
              Paragraph(html.escape(garantias.plazo_texto(g)), cab_plazo)],
