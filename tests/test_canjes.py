@@ -65,8 +65,10 @@ def _admin():
     return a
 
 
-def _enviar(c, equipo="iphone-15-128gb", cantidad=len(canjes.ROTULOS_FOTOS), caja="1", cable="1"):
+def _enviar(c, equipo="iphone-15-128gb", cantidad=len(canjes.ROTULOS_FOTOS), caja="1", cable="1", bateria="0"):
     datos = {"equipo": equipo}
+    if bateria is not None:
+        datos["bateria_80_85"] = bateria
     if caja is not None:
         datos["con_caja"] = caja
     if cable is not None:
@@ -427,3 +429,30 @@ def test_caja_y_cable_son_obligatorios_en_la_solicitud(monkeypatch):
     assert _enviar(c, caja=None).status_code == 400
     assert _enviar(c, cable="quizás").status_code == 400
     assert fake.table("canjes").select("*").execute().data == [] and correos == []
+
+
+def test_bateria_entre_80_y_85_se_toma_40_dolares_menos(monkeypatch):
+    fake, correos = _entorno(monkeypatch)
+    c, _ = _cliente_logueado(fake)
+    assert _enviar(c, "iphone-15-128gb", bateria="1").status_code == 201
+    fila = fake.table("canjes").select("*").execute().data[-1]
+    assert fila["valor_usd"] == 310 and fila["bateria_80_85"] is True
+    assert "Batería entre 80% y 85% (−US$ 40)" in correos[-1]["html"]
+    # Se suma a los faltantes de caja y cable.
+    assert _enviar(c, "iphone-15-128gb", caja="0", cable="0", bateria="1").status_code == 201
+    assert fake.table("canjes").select("*").execute().data[-1]["valor_usd"] == 280
+
+
+def test_la_bateria_se_declara_siempre(monkeypatch):
+    fake, correos = _entorno(monkeypatch)
+    c, _ = _cliente_logueado(fake)
+    assert _enviar(c, bateria=None).status_code == 400
+    assert _enviar(c, bateria="quizás").status_code == 400
+    assert fake.table("canjes").select("*").execute().data == [] and correos == []
+
+
+def test_la_pagina_tiene_la_condicion_y_la_casilla_de_bateria():
+    html = Path("web/static/plan-canje.html").read_text(encoding="utf-8")
+    assert "Las baterías entre el 80% y el 85% se tomarán a US$ 40 menos que las de 85% en adelante." in html
+    assert 'id="canje-bateria"' in html and "Tu teléfono tiene entre 80% y 85% de batería" in html
+    assert "Batería desde el 80% original" in html

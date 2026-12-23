@@ -34,6 +34,8 @@ ROTULOS_FOTOS = (
 # Un iPhone sin caja o sin cable se toma US$ 15 menos por cada faltante.
 DESCUENTO_SIN_CAJA_USD = 15
 DESCUENTO_SIN_CABLE_USD = 15
+# Con la batería entre 80% y 85% se toma US$ 40 menos; por debajo de 80% no se toma.
+DESCUENTO_BATERIA_80_85_USD = 40
 
 
 class CanjeError(Exception):
@@ -54,23 +56,27 @@ def toma_como(canje):
     return equipo.get("toma_como") or ""
 
 
-def valor_con_accesorios(valor_tabla, con_caja=True, con_cable=True):
-    """Valor de tabla menos lo que se descuenta por la caja y el cable que faltan."""
+def valor_con_accesorios(valor_tabla, con_caja=True, con_cable=True, bateria_80_85=False):
+    """Valor de tabla menos lo que se descuenta por caja, cable y batería."""
     valor = int(valor_tabla)
     if not con_caja:
         valor -= DESCUENTO_SIN_CAJA_USD
     if not con_cable:
         valor -= DESCUENTO_SIN_CABLE_USD
+    if bateria_80_85:
+        valor -= DESCUENTO_BATERIA_80_85_USD
     return max(valor, 0)
 
 
 def texto_accesorios(canje):
-    """'Sin caja (−US$ 15) · Sin cable (−US$ 15)' o '' si trae todo (o no se sabe)."""
+    """'Sin caja (−US$ 15) · Sin cable (−US$ 15) · Batería…' o '' si no hay descuentos (o no se sabe)."""
     partes = []
     if canje.get("con_caja") is False:
         partes.append(f"Sin caja (−US$ {DESCUENTO_SIN_CAJA_USD})")
     if canje.get("con_cable") is False:
         partes.append(f"Sin cable (−US$ {DESCUENTO_SIN_CABLE_USD})")
+    if canje.get("bateria_80_85") is True:
+        partes.append(f"Batería entre 80% y 85% (−US$ {DESCUENTO_BATERIA_80_85_USD})")
     return " · ".join(partes)
 
 
@@ -78,14 +84,15 @@ def _ahora():
     return datetime.now(timezone.utc).isoformat()
 
 
-def crear_solicitud(client, cliente_id, equipo, rutas_fotos, canje_id=None, con_caja=True, con_cable=True):
+def crear_solicitud(client, cliente_id, equipo, rutas_fotos, canje_id=None, con_caja=True, con_cable=True,
+                    bateria_80_85=False):
     fila = {
         "id": canje_id or str(uuid.uuid4()),
         "cliente_id": cliente_id,
         "equipo_id": equipo["id"],
         "modelo": equipo["modelo"],
         "capacidad": equipo["capacidad"],
-        "valor_usd": valor_con_accesorios(equipo["valor_usd"], con_caja, con_cable),
+        "valor_usd": valor_con_accesorios(equipo["valor_usd"], con_caja, con_cable, bateria_80_85),
         "fotos": list(rutas_fotos),
         "estado": "pendiente",
         "codigo": None,
@@ -100,7 +107,12 @@ def crear_solicitud(client, cliente_id, equipo, rutas_fotos, canje_id=None, con_
         client.table("canjes").update({"con_caja": con_caja, "con_cable": con_cable}).eq("id", fila["id"]).execute()
     except Exception:
         logger.exception("No se pudo anotar caja y cable del canje %s", fila["id"])
-    return {**fila, "con_caja": con_caja, "con_cable": con_cable}
+    # Aparte, para que una columna faltante no impida anotar la caja y el cable.
+    try:
+        client.table("canjes").update({"bateria_80_85": bateria_80_85}).eq("id", fila["id"]).execute()
+    except Exception:
+        logger.exception("No se pudo anotar la batería del canje %s", fila["id"])
+    return {**fila, "con_caja": con_caja, "con_cable": con_cable, "bateria_80_85": bateria_80_85}
 
 
 def obtener(client, canje_id):
@@ -246,7 +258,7 @@ def html_aviso_vlad(canje, cliente, url_sitio=URL_SITIO):
             ("Email", cliente.get("email") or "—"),
             ("Valor de tabla", f"US$ {int(canje['valor_usd']):,}".replace(",", ".")
              + (f" (precio de {toma_como(canje)})" if toma_como(canje) else "")),
-            ("Caja y cable", texto_accesorios(canje) or "Trae la caja y el cable"),
+            ("Caja, cable y batería", texto_accesorios(canje) or "Sin descuentos"),
             ("Fotos adjuntas", " · ".join(ROTULOS_FOTOS)),
         ]),
         _boton(f"{url_sitio}/admin/canjes", "Aprobar o rechazar"),
