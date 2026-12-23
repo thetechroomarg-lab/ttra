@@ -5,6 +5,7 @@ cards de Garantías de la home). Acá se decide qué garantía corresponde a cad
 ítem de un pedido y se aplanan los bloques a líneas que el PDF y el mail del
 recibo pueden dibujar.
 """
+import copy
 import json
 import re
 from functools import lru_cache
@@ -18,6 +19,10 @@ GARANTIAS_PATH = Path(__file__).resolve().parent / "static" / "garantias.json"
 ORDEN = ("apple", "usados", "samsung", "motorola", "xiaomi", "notebooks", "gaming")
 
 _USADO = re.compile(r"(?i)\busad[oa]s?\b")
+# Una unidad puntual (un open box) puede traer en el nombre hasta cuándo le queda
+# la garantía oficial de Apple: esa fecha manda sobre la garantía de usados.
+_HASTA = re.compile(r"(?i)garant[ií]a hasta (?:el )?(\d{2}/\d{2}/\d{4})")
+_CLAVE_HASTA = "apple-hasta:"
 # "Certificado"/"réplica" son cargadores y cables no originales: no tienen
 # garantía oficial de Apple aunque digan Apple en el nombre.
 _NO_ORIGINAL = re.compile(r"(?i)certificad|r[ée]plica")
@@ -32,6 +37,9 @@ def cargar():
 def clave_para_nombre(nombre):
     """Qué garantía corresponde a un producto, a partir de su nombre."""
     texto = nombre or ""
+    hasta = _HASTA.search(texto)
+    if hasta and re.search(r"(?i)\biphone\b", texto):
+        return _CLAVE_HASTA + hasta.group(1)
     if _USADO.search(texto):
         return "usados"
     categoria = _categoria(texto)
@@ -58,10 +66,31 @@ def claves_para_detalle(detalle):
     nombres_merch = merchandising.nombres()
     claves = {clave_para_nombre(item.get("nombre")) for item in (detalle or [])
               if item.get("nombre") not in nombres_merch}
-    return [clave for clave in ORDEN if clave in claves]
+    fechadas = sorted(clave for clave in claves if clave.startswith(_CLAVE_HASTA))
+    return fechadas + [clave for clave in ORDEN if clave in claves]
+
+
+def obtener(clave):
+    """La garantía de una clave devuelta por `claves_para_detalle`."""
+    if not clave.startswith(_CLAVE_HASTA):
+        return cargar()[clave]
+    fecha = clave[len(_CLAVE_HASTA):]
+    garantia = copy.deepcopy(cargar()["apple"])
+    dia_mes, anio = fecha.rsplit("/", 1)
+    texto = f"Garantía oficial de Apple, válida hasta el {fecha}."
+    garantia.update(plazo=[dia_mes, anio], hasta=fecha, desde=texto,
+                    alcance=f"Este equipo tiene garantía oficial de Apple hasta el {fecha}.")
+    # Las excepciones hablan de equipos nuevos y sellados: un open box no lo es.
+    garantia["bloques"] = [b for b in garantia["bloques"] if b["tipo"] != "excepciones"]
+    for bloque in garantia["bloques"]:
+        if bloque["tipo"] == "cobertura":
+            bloque["nota"] = "Apple decidirá si repara o reemplaza el equipo."
+    return garantia
 
 
 def plazo_texto(garantia):
+    if garantia.get("hasta"):
+        return f"hasta {garantia['hasta']}"
     numero, unidad = garantia["plazo"]
     return f"{numero} {unidad}".strip()
 
@@ -132,7 +161,7 @@ def secciones(garantia):
 
 def texto_plano(clave):
     """La garantía completa como texto corrido (para búsquedas y tests)."""
-    garantia = cargar()[clave]
+    garantia = obtener(clave)
     partes = [f"Garantía {garantia['titulo']}: {plazo_texto(garantia)}. {garantia['desde']}"]
     if garantia.get("alcance"):
         partes.append(garantia["alcance"])
