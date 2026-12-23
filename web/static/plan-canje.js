@@ -62,9 +62,14 @@ function pintar() {
   const equipo = tabla.find((fila) => fila.id === selector.value);
   // Cada faltante (caja, cable) baja el valor US$ 15. El servidor recalcula con lo mismo.
   const faltan = [!$('canje-caja').checked && 'sin caja', !$('canje-cable').checked && 'sin cable'].filter(Boolean);
-  const valor = equipo ? Math.max(equipo.valor_usd - 15 * faltan.length, 0) : 0;
+  const bateriaBaja = $('canje-bateria').checked; // entre 80% y 85%: US$ 40 menos
+  const descuentos = [
+    faltan.length && `${faltan.join(' y ')}: −US$ ${15 * faltan.length}`,
+    bateriaBaja && 'batería 80–85%: −US$ 40',
+  ].filter(Boolean);
+  const valor = equipo ? Math.max(equipo.valor_usd - 15 * faltan.length - (bateriaBaja ? 40 : 0), 0) : 0;
   $('canje-valor').textContent = !equipo ? ''
-    : `Te lo tomo a US$ ${valor.toLocaleString('es-AR')}${equipo.toma_como ? `, el precio de ${equipo.toma_como}` : ''}${faltan.length ? ` (${faltan.join(' y ')}: −US$ ${15 * faltan.length})` : ''}`;
+    : `Te lo tomo a US$ ${valor.toLocaleString('es-AR')}${equipo.toma_como ? `, el precio de ${equipo.toma_como}` : ''}${descuentos.length ? ` (${descuentos.join('; ')})` : ''}`;
   botonEnviar.disabled = enviando || !equipo || fotos.some((f) => !f);
 }
 
@@ -114,6 +119,7 @@ $('canje-archivo-uno').addEventListener('change', async (evento) => {
 selector.addEventListener('change', pintar);
 $('canje-caja').addEventListener('change', pintar);
 $('canje-cable').addEventListener('change', pintar);
+$('canje-bateria').addEventListener('change', pintar);
 
 function cerrarPanel() {
   dialogo.close();
@@ -124,6 +130,7 @@ $('canje-cerrar').addEventListener('click', () => {
   selector.value = '';
   $('canje-caja').checked = false;
   $('canje-cable').checked = false;
+  $('canje-bateria').checked = false;
   cerrarPanel();
 });
 
@@ -148,6 +155,7 @@ async function enviar() {
   datos.append('equipo', selector.value);
   datos.append('con_caja', $('canje-caja').checked ? '1' : '0');
   datos.append('con_cable', $('canje-cable').checked ? '1' : '0');
+  datos.append('bateria_80_85', $('canje-bateria').checked ? '1' : '0');
   fotos.forEach((f, i) => datos.append('fotos', f.archivo, `${i + 1}.jpg`));
   try {
     const r = await fetch('/api/canje/solicitudes', { method: 'POST', body: datos });
