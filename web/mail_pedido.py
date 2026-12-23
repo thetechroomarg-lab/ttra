@@ -144,10 +144,9 @@ def _items(pedido):
 
 def garantias_resumidas(detalle):
     """Lo esencial de cada garantía que aplica: plazo, desde cuándo, qué cubre y qué no."""
-    datos = garantias.cargar()
     resumen = []
     for clave in garantias.claves_para_detalle(detalle):
-        g = datos[clave]
+        g = garantias.obtener(clave)
         cobertura = next((b for b in g["bloques"] if b["tipo"] == "cobertura"), {})
         aviso = next((b for b in g["bloques"] if b["tipo"] == "aviso"), None)
         numero, unidad = g["plazo"]
