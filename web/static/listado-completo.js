@@ -36,17 +36,18 @@ const ListadoCompleto = (() => {
     const limite = 4000 - titulo.length - '\nParte 999999 de 999999'.length;
     let parte = '';
     for (const {nombre, items} of grupos) {
-      const encabezado = '\n\n*' + nombre + '*';
+      const icono = principales.includes(nombre) ? '📱' : '📦';
+      const encabezado = '\n\n' + icono + ' *' + nombre.toUpperCase() + '*';
       todo += encabezado;
       for (const item of items) {
         const [usd, usa, usdt, pesos, transf] = item.valores;
         const texto = [
           '', '', '*' + item.nombre + '*',
-          '💵 USD ' + usd + ' · Banco USA USD ' + usa,
-          '🪙 USDT ' + usdt,
-          '💰 Contado $' + pesos,
-          '🏦 Transferencia $' + transf,
-          enlace(item.nombre)
+          '💵 USD ' + usd + ' | 🪙 USDT ' + usdt,
+          '🏦 Banco USA: USD ' + usa,
+          '💰 Contado: $' + pesos,
+          '💳 Transf.: $' + transf,
+          '🔗 ' + enlace(item.nombre)
         ].join('\n');
         todo += texto;
         const inicio = item === items[0] ? encabezado : '';
@@ -131,28 +132,36 @@ const ListadoCompleto = (() => {
       link.href = '#' + section.id;
       link.textContent = grupo.nombre;
       nav.append(link);
-      section.innerHTML = '<div class="lc-fila"><h2></h2></div><div class="lc-tabla" tabindex="0"><table><thead><tr><th>Nombre</th><th>Precio USD</th><th>USD transferencia banco USA</th><th>USDT</th><th>Pesos contado</th><th>Pesos transferencia</th></tr></thead><tbody></tbody></table></div>';
+      section.innerHTML = '<div class="lc-fila"><h2></h2></div><div class="lc-productos"></div>';
       const cabecera = section.firstElementChild;
       cabecera.firstElementChild.textContent = grupo.nombre + ' · ' + grupo.items.length;
-      const tabla = section.querySelector('tbody');
+      const lista = section.querySelector('.lc-productos');
       grupo.items = grupo.items.map(p => {
         const precios = preciosDe(p);
         const valores = [precios.dolares, precios.bancoUsa, precios.usdt, p.pesos, p.transferencia].map(formato);
-        const fila = tabla.insertRow();
         const a = document.createElement('a');
         a.href = '/' + new URL(enlace(p.nombre)).search;
         a.className = 'lc-producto';
         a.textContent = p.nombre;
-        const producto = document.createElement('div');
+        const producto = document.createElement('article');
         producto.className = 'lc-item';
         const acciones = document.createElement('div');
         acciones.className = 'catalog-product-links';
         acciones.innerHTML = botonCompartirHtml() + botonEspecificacionesHtml(p) + botonFotoHtml(p);
         acciones.querySelector('.btn-compartir').addEventListener('click', () => abrirCompartirCatalogo(p));
-        producto.append(a, acciones);
-        fila.insertCell().append(producto);
-        valores.forEach(v => fila.insertCell().textContent = v);
-        filas.push({fila, texto:normalizar([grupo.nombre,p.nombre,p.marca].join(' '))});
+        const importes = document.createElement('dl');
+        const etiquetas = ['USD contado', 'USD banco USA', 'USDT', 'Pesos contado', 'Pesos transferencia'];
+        const monedas = ['USD ', 'USD ', '', '$', '$'];
+        valores.forEach((valor, i) => {
+          const etiqueta = document.createElement('dt');
+          etiqueta.textContent = etiquetas[i];
+          const importe = document.createElement('dd');
+          importe.textContent = valor === '—' ? valor : monedas[i] + valor;
+          importes.append(etiqueta, importe);
+        });
+        producto.append(a, importes, acciones);
+        lista.append(producto);
+        filas.push({fila:producto, texto:normalizar([grupo.nombre,p.nombre,p.marca].join(' '))});
         return {nombre:p.nombre, valores};
       });
       controles(cabecera, mensajes([grupo], fecha), grupo.nombre);
@@ -182,8 +191,7 @@ const ListadoCompleto = (() => {
         if (!fila.hidden) total++;
       }
       for (const {section,link} of grupos) {
-        link.hidden = section.hidden = !section.querySelector('tbody tr:not([hidden])');
-        section.lastElementChild.scrollTop = 0;
+        link.hidden = section.hidden = !section.querySelector('.lc-item:not([hidden])');
       }
       document.getElementById('contador-productos').textContent = total === filas.length ?
         total + ' productos' : total + ' de ' + filas.length + ' productos · Se copian las listas completas';

@@ -17,10 +17,25 @@ test('partes numeradas, sin perder ni cortar productos ni enlaces', () => {
   assert.ok(partes.length > 10);
   partes.forEach((p,i) => {
     assert.ok(p.length <= 4000 && p.includes('Parte '+(i+1)+' de '+partes.length));
-    assert.ok(p.includes('*Apple*'));
+    assert.ok(p.includes('*APPLE*'));
   });
   const urls = t => t.match(/https:[^\n]+/g);
   assert.deepEqual(urls(partes.join('\n')), urls(todo));
   assert.equal(urls(todo).length, 500);
   assert.equal(urls(todo)[0], 'https://thetechroomarg.com/?producto=M%C3%B3vil+%2B+0');
+});
+
+test('WhatsApp agrupa USD y USDT y conserva los cinco importes', () => {
+  const item = {nombre:'Modelo', valores:['810','831','819','1.385.100','1.427.938']};
+  const {todo, partes} = mensajes([{nombre:'Samsung',items:[item]}], '27/12/2026');
+  const bloque = `📱 *SAMSUNG*
+
+*Modelo*
+💵 USD 810 | 🪙 USDT 819
+🏦 Banco USA: USD 831
+💰 Contado: $1.385.100
+💳 Transf.: $1.427.938
+🔗 https://thetechroomarg.com/?producto=Modelo`;
+  assert.ok(todo.endsWith(bloque));
+  assert.ok(partes[0].endsWith(bloque));
 });

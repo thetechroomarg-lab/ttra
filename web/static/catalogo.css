@@ -407,27 +407,36 @@ html[data-modo="classic"] body.ttra-page .catalog-price-reset:focus-visible { bo
 .vista-listado summary { cursor: pointer; }
 .vista-listado details { width: 100%; }
 .vista-listado #secciones section { margin-top: 32px; }
-.vista-listado .lc-tabla { overflow: auto; max-height: 60dvh; margin-top: 12px; }
-.lc-tabla table { width: 100%; border-spacing: 0; font: 500 15px var(--rc-font); font-variant-numeric: tabular-nums; }
-.lc-tabla :is(th,td) { padding: 12px; text-align: right; border-bottom: 1px solid var(--pz-frame); min-width: 96px; }
-.lc-tabla th { position: sticky; top: 0; z-index: 2; background: var(--pz-cell); color: var(--pz-amber); font: 700 16px var(--pz-font); text-transform: uppercase; }
-.lc-tabla :is(th,td):first-child { position: sticky; left: 0; text-align: left; width: 36%; min-width: 130px; }
-.lc-tabla td:first-child { background: var(--pz-ink); z-index: 1; }
-.lc-tabla th:first-child { z-index: 3; }
-.lc-tabla a { color: inherit; text-decoration: none; overflow-wrap: anywhere; }
-.lc-tabla a:hover { text-decoration: underline; }
 .vista-listado .lc-subir { position: fixed; right: var(--ed-gutter); bottom: calc(100px + env(safe-area-inset-bottom)); z-index: 4; }
-@media (max-width: 760px) {
-  .lc-tabla :is(th,td) { padding: 10px 6px; font-size: 14px; }
-  .lc-tabla :is(th,td):first-child { width: 38vw; max-width: 38vw; min-width: 38vw; }
+.lc-productos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 315px), 1fr));
+  column-gap: 32px;
+  margin-top: 12px;
 }
-
-.lc-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.lc-item .lc-producto { min-width: 0; text-decoration: underline; text-underline-offset: 3px; }
-.lc-item .catalog-product-links { margin: 0; flex-wrap: nowrap; gap: 4px; }
+.lc-item:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 0;
+  border-top: 1px solid var(--ed-line);
+}
+.lc-item .lc-producto {
+  color: var(--pz-plate);
+  font: 600 17px/1.35 var(--rc-font);
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lc-item dl {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: baseline;
+  gap: 6px 8px;
+  margin: auto 0 0;
+}
+.lc-item dt { font: 700 16px/1.2 var(--pz-font); text-transform: uppercase; color: var(--pz-dim); }
+.lc-item dd { margin: 0; text-align: right; font: 600 16px var(--rc-font); font-variant-numeric: tabular-nums; }
+.lc-item dl :is(dt,dd):first-of-type { font: 700 22px/1.1 var(--pz-font); color: var(--pz-amber); }
+.lc-item .catalog-product-links { margin: 0; justify-content: flex-end; }
 .lc-item .btn-foto { box-sizing: border-box; }
-@media (max-width: 1000px) {
-  .lc-item { flex-direction: column; align-items: stretch; }
-  .lc-item .catalog-product-links { justify-content: flex-end; gap: 0; }
-  .lc-tabla :is(th,td):first-child { min-width: 144px; }
-}
