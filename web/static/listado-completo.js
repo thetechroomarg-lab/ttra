@@ -33,7 +33,7 @@ const ListadoCompleto = (() => {
     const bloques = [];
     let todo = titulo;
     // Reservar lugar para numeración y repetir la marca al cambiar de parte.
-    const limite = 4000 - titulo.length - '\nParte 999999 de 999999'.length;
+    const limite = 65_536 - titulo.length - '\nParte 999999 de 999999'.length;
     let parte = '';
     for (const {nombre, items} of grupos) {
       const icono = principales.includes(nombre) ? '📱' : '📦';

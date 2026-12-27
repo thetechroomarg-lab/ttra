@@ -14,9 +14,10 @@ test('cada artículo aparece una vez, con las marcas principales primero', () =>
 test('partes numeradas, sin perder ni cortar productos ni enlaces', () => {
   const items = Array.from({length:500}, (_,i) => ({nombre:'Móvil + ' + i, valores:['100','103','102','100.000','103.093']}));
   const {todo, partes} = mensajes([{nombre:'Apple', items}], '27/12/2026');
-  assert.ok(partes.length > 10);
+  assert.equal(partes.length, 2);
+  assert.ok(partes[0].length > 65_000);
   partes.forEach((p,i) => {
-    assert.ok(p.length <= 4000 && p.includes('Parte '+(i+1)+' de '+partes.length));
+    assert.ok(p.length <= 65_536 && p.includes('Parte '+(i+1)+' de '+partes.length));
     assert.ok(p.includes('*APPLE*'));
   });
   const urls = t => t.match(/https:[^\n]+/g);
