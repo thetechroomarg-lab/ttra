@@ -645,6 +645,10 @@ async function cargarCatalogo() {
       return;
     }
     const parametros = new URLSearchParams(window.location.search);
+    if (parametros.get("filtro") === "listado") {
+      ListadoCompleto.mostrar(SECCIONES_DATA);
+      return;
+    }
     const regreso = window.TTRAComparar?.readReturn()?.context;
     const categoriaSolicitada = regreso ? regreso.categoria : parametros.get("categoria");
     if (!regreso && parametros.get("filtro") === "marca" && !categoriaSolicitada && !parametros.get("marca")) {
@@ -736,7 +740,7 @@ document.getElementById("condition-filter").addEventListener("change", (event) =
 
 document.getElementById('compartir-busqueda').addEventListener('click', () => abrirCompartirCatalogo());
 
-document.getElementById('catalog-search').addEventListener('input', () => { if (catalogoListo) pintarSeccion(categoriaActiva); });
+document.getElementById('catalog-search').addEventListener('input', () => { if (catalogoListo && !document.body.classList.contains("vista-listado")) pintarSeccion(categoriaActiva); });
 
 document.getElementById("cuotas-filter").addEventListener("change", (event) => {
   soloCuotas = event.target.checked;

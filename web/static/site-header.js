@@ -175,6 +175,7 @@
       ['Electro', '/catalogo?categoria=Electro'],
       ['Accesorios', '/catalogo?categoria=Accesorios%20Celulares'],
       ['Búsqueda por marca', '/catalogo?filtro=marca'],
+      ['Listado completo', '/catalogo?filtro=listado'],
     ];
     for (const [title, href] of links) {
       const link = document.createElement('a');

@@ -377,7 +377,7 @@ html[data-modo="classic"] body.ttra-page .catalog-price-reset:focus-visible { bo
   .catalog-price-tag { display: none; }
 }
 
-#compartir-busqueda {
+#compartir-busqueda, .vista-listado .lc-boton {
   align-self: flex-start;
   min-height: 44px;
   padding: 10px 16px;
@@ -392,3 +392,49 @@ html[data-modo="classic"] body.ttra-page .catalog-price-reset:focus-visible { bo
 
 .catalog-color-usado { margin: 0; line-height: 1.4; }
 .catalog-color-usado span { font-weight: 700; }
+
+/* Listado completo: mismos controles y paleta de la pizarra del catálogo. */
+.vista-listado .lc-acciones, .vista-listado #secciones { padding: 16px var(--ed-gutter); }
+.vista-listado .lc-fila { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.vista-listado .lc-boton { box-sizing: border-box; text-decoration: none; }
+.vista-listado .lc-boton:is(:hover,:focus-visible,.lc-ok) { color: var(--pz-amber); border-color: currentColor; }
+.vista-listado .lc-acciones > button, .vista-listado #secciones h2 {
+  font: 700 22px/1.1 var(--pz-font); text-transform: uppercase; margin: 0;
+}
+.vista-listado .lc-acciones p, .vista-listado summary {
+  font: 700 17px var(--pz-font); color: var(--pz-amber); margin: 12px 0;
+}
+.vista-listado summary { cursor: pointer; }
+.vista-listado details { width: 100%; }
+.vista-listado #secciones section { margin-top: 32px; }
+.vista-listado .lc-subir { position: fixed; right: var(--ed-gutter); bottom: calc(100px + env(safe-area-inset-bottom)); z-index: 4; }
+.lc-productos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 315px), 1fr));
+  column-gap: 32px;
+  margin-top: 12px;
+}
+.lc-item:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 0;
+  border-top: 1px solid var(--ed-line);
+}
+.lc-item .lc-producto {
+  color: var(--pz-plate);
+  font: 600 17px/1.35 var(--rc-font);
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.lc-item dl {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: baseline;
+  gap: 6px 8px;
+  margin: auto 0 0;
+}
+.lc-item dt { font: 700 16px/1.2 var(--pz-font); text-transform: uppercase; color: var(--pz-dim); }
+.lc-item dd { margin: 0; text-align: right; font: 600 16px var(--rc-font); font-variant-numeric: tabular-nums; }
+.lc-item dl :is(dt,dd):first-of-type { font: 700 22px/1.1 var(--pz-font); color: var(--pz-amber); }
