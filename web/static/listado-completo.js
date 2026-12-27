@@ -145,10 +145,6 @@ const ListadoCompleto = (() => {
         a.textContent = p.nombre;
         const producto = document.createElement('article');
         producto.className = 'lc-item';
-        const acciones = document.createElement('div');
-        acciones.className = 'catalog-product-links';
-        acciones.innerHTML = botonCompartirHtml() + botonEspecificacionesHtml(p) + botonFotoHtml(p);
-        acciones.querySelector('.btn-compartir').addEventListener('click', () => abrirCompartirCatalogo(p));
         const importes = document.createElement('dl');
         const etiquetas = ['USD contado', 'USD banco USA', 'USDT', 'Pesos contado', 'Pesos transferencia'];
         const monedas = ['USD ', 'USD ', '', '$', '$'];
@@ -159,7 +155,7 @@ const ListadoCompleto = (() => {
           importe.textContent = valor === '—' ? valor : monedas[i] + valor;
           importes.append(etiqueta, importe);
         });
-        producto.append(a, importes, acciones);
+        producto.append(a, importes);
         lista.append(producto);
         filas.push({fila:producto, texto:normalizar([grupo.nombre,p.nombre,p.marca].join(' '))});
         return {nombre:p.nombre, valores};

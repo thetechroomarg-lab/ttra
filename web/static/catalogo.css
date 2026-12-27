@@ -438,5 +438,3 @@ html[data-modo="classic"] body.ttra-page .catalog-price-reset:focus-visible { bo
 .lc-item dt { font: 700 16px/1.2 var(--pz-font); text-transform: uppercase; color: var(--pz-dim); }
 .lc-item dd { margin: 0; text-align: right; font: 600 16px var(--rc-font); font-variant-numeric: tabular-nums; }
 .lc-item dl :is(dt,dd):first-of-type { font: 700 22px/1.1 var(--pz-font); color: var(--pz-amber); }
-.lc-item .catalog-product-links { margin: 0; justify-content: flex-end; }
-.lc-item .btn-foto { box-sizing: border-box; }
