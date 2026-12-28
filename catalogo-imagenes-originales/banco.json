@@ -1530,6 +1530,10 @@
   "a2bd6e4e230876b9-v3.webp": {
    "zoom": "web/static/catalog-images/zoom/a2bd6e4e230876b9-v3.webp"
   },
+  "a317f0ea5fd57b5d.webp": {
+   "original": "catalogo-imagenes-originales/a317f0ea5fd57b5d.webp",
+   "zoom": "web/static/catalog-images/zoom/a317f0ea5fd57b5d.webp"
+  },
   "a328ad0bf58e8172.webp": {
    "zoom": "web/static/catalog-images/zoom/a328ad0bf58e8172.webp"
   },
@@ -7516,6 +7520,11 @@
    "nombre": "CARGADOR APPLE 35W CERTIFICADO USB C",
    "color": "Blanco",
    "imagen": "a2bd6e4e230876b9-v3.webp"
+  },
+  {
+   "nombre": "Moto G86 Power 5G 8GB 256GB",
+   "color": "Pantone Chrysanthemum (Pink)",
+   "imagen": "a317f0ea5fd57b5d.webp"
   },
   {
    "nombre": "Samsung S26 5G 12GB 512GB",

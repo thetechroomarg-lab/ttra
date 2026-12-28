@@ -21,6 +21,14 @@
 5. Recién después ejecutar consolidación final, reutilización/generación de imágenes, tests, `check_catalog_images.py`, verificación de staging y promoción de los mismos cambios a main.
 6. No publicar un catálogo parcial sin VA o FR. Si solo llega una de las dos listas, conservar el candidato en espera y avisar cuál falta, sin duplicar el trabajo ya preparado.
 
+## Cambio de fuentes AZ / Mike — 28/12/2026 (Vladimir)
+
+Manda sobre lo que diga más abajo.
+
+- La planilla "Lista de precios - Mike" (la que se venía leyendo como AZ, pestañas `TELEFONOS` A:C y `Notebook Windows`) ahora es **Mike** (`mike`, `entrada_mike.json`). Mismas columnas y filtros.
+- **AZ** (`az`) lo pega Vladimir a mano, junto con FR y VA. No se publica sin las tres listas.
+- La cotización general (y OH = general − $30) se sigue leyendo de esa misma planilla.
+
 ## Correspondencias confirmadas por el usuario
 
 | Chat (nombre observado en WhatsApp) | Proveedor |
