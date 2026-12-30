@@ -142,7 +142,7 @@ def test_acciones_monetarias_esperan_catalogo_reconciliado_antes_de_abrirse():
         "function calcularDescuento(carrito)",
         "function descuentoMailingAplicado(carrito)",
         "function abrirCarrito()",
-        "function armarMensajeWhatsapp(carrito, fechaEntrega)",
+        "function armarMensajeWhatsapp(carrito, fechaEntrega,",
         "async function aplicarCodigoMailing()",
         "async function aplicarCodigoMailingPorValor(codigo)",
         "async function procesarCheckoutPendiente()",

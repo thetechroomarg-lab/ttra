@@ -54,8 +54,8 @@
     return capa;
   }
 
-  // oferta: { pedido_id, talles: [{ talle, disponible }] }. Resuelve true si
-  // la remera quedó guardada en el pedido.
+  // oferta: { pedido_id, talles: [{ talle, disponible }] }. Resuelve el
+  // talle guardado en el pedido, o null.
   window.TTRARemeraGratis = function TTRARemeraGratis(oferta) {
     return new Promise((resolver) => {
       const dialog = el("dialog", "ttra-oferta-cargador ttra-dialogo ttra-remera");
@@ -131,7 +131,7 @@
         const guardada = dialog.dataset.guardada === "1";
         dialog.remove();
         if (foco && typeof foco.focus === "function") foco.focus();
-        resolver(guardada);
+        resolver(guardada ? elegido : null);
       });
       document.body.append(dialog);
       dialog.showModal();
