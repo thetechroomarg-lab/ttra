@@ -292,7 +292,7 @@ def _fila_item(item, cotizacion, agregado=False):
         meta.append(f"{_usd(item['usd_unitario'])} c/u")
     lista = (f'<div style="margin-top:16px;padding:16px;background:{_BG};border:1px solid {_BORDE}">'
              f'{_lista_precios(item["usd_subtotal"], cotizacion)}</div>'
-             if item.get("usd_subtotal") is not None else "")
+             if item.get("usd_subtotal") else "")  # un regalo (US$ 0) no lista precios
     marca = (f'<p style="margin:0 0 10px"><span style="display:inline-block;padding:5px 8px;background:{_CORAL};'
              f'font:700 10px/1 {_MONO};letter-spacing:2px;text-transform:uppercase;color:{_FONDO}">+ Agregado</span></p>'
              if agregado else "")

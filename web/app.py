@@ -8,6 +8,7 @@ import posixpath
 import re
 import secrets
 import string
+import threading
 import time
 import unicodedata
 import uuid
@@ -5394,6 +5395,31 @@ def _mandar_mail_pedido(request, cliente_id, pedido):
     mail_pedido.notificar_pedido(get_client(), cliente_id, pedido, _public_app_base_url(request))
 
 
+# Con remera para elegir, el mail de confirmación espera el talle para mostrarla.
+# Si el cliente no lo elige, sale igual al vencer el plazo.
+ESPERA_TALLE_SEG = 600
+_mails_en_espera = {}
+
+
+def _despachar_mail_en_espera(pedido_id, regalo=None):
+    """Manda el mail retenido de un pedido, una sola vez."""
+    pendiente = _mails_en_espera.pop(pedido_id, None)
+    if not pendiente:
+        return
+    request, cliente_id, carga = pendiente
+    if regalo:
+        carga = {**carga, "detalle": list(carga.get("detalle") or []) + [regalo]}
+    _mandar_mail_pedido(request, cliente_id, carga)
+
+
+def _retener_mail_pedido(pedido_id, request, cliente_id, carga):
+    _despachar_mail_en_espera(pedido_id)  # una carga anterior del mismo pedido no se pierde
+    _mails_en_espera[pedido_id] = (request, cliente_id, carga)
+    reloj = threading.Timer(ESPERA_TALLE_SEG, _despachar_mail_en_espera, args=(pedido_id,))
+    reloj.daemon = True
+    reloj.start()
+
+
 @app.post("/api/envio/cotizar")
 def api_cotizar_envio(entrada: CotizarEnvioIn, request: Request):
     # Cada cotización nueva consulta Google Routes (API con costo): tope por
@@ -5805,7 +5831,7 @@ def _crear_pedido(entrada: PedidoIn, request: Request, background_tasks: Backgro
     )
     # El mail muestra lo que se compró ahora, aunque se haya sumado a un pedido
     # pendiente del mismo día y domicilio.
-    background_tasks.add_task(_mandar_mail_pedido, request, cliente_id, {
+    carga_mail = {
         **(guardado or {}),
         "productos": productos_pedido,
         "detalle": detalle,
@@ -5815,7 +5841,7 @@ def _crear_pedido(entrada: PedidoIn, request: Request, background_tasks: Backgro
         "direccion_entrega": (entrada.direccion_entrega or "").strip() or None,
         "piso_entrega": domicilios.opcional(entrada.piso_entrega),
         "depto_entrega": domicilios.opcional(entrada.depto_entrega),
-    })
+    }
     respuesta = {"ok": True}
     try:
         if (
@@ -5831,6 +5857,10 @@ def _crear_pedido(entrada: PedidoIn, request: Request, background_tasks: Backgro
                 respuesta["remera"] = {"pedido_id": guardado["id"], **oferta_remera}
     except Exception:
         logger.exception("No se pudo evaluar la remera de regalo")
+    if "remera" in respuesta:
+        _retener_mail_pedido(guardado["id"], request, cliente_id, carga_mail)
+    else:
+        background_tasks.add_task(_mandar_mail_pedido, request, cliente_id, carga_mail)
     return respuesta
 
 
@@ -5839,7 +5869,7 @@ class RemeraIn(BaseModel):
 
 
 @app.post("/api/pedidos/{pedido_id}/remera")
-def api_pedido_elegir_remera(pedido_id: str, entrada: RemeraIn, request: Request):
+def api_pedido_elegir_remera(pedido_id: str, entrada: RemeraIn, request: Request, background_tasks: BackgroundTasks):
     cliente_id = request.session.get("cliente_id")
     if not cliente_id:
         raise HTTPException(status_code=401, detail="Sesión requerida")
@@ -5860,9 +5890,11 @@ def api_pedido_elegir_remera(pedido_id: str, entrada: RemeraIn, request: Request
             {"error": f"Ya no quedan remeras talle {entrada.talle}. Elegí otro talle."},
             status_code=409,
         )
+    regalo = remeras.item_regalo(entrada.talle)
     client.table("pedidos").update(
-        {"detalle": detalle + [remeras.item_regalo(entrada.talle)]}
+        {"detalle": detalle + [regalo]}
     ).eq("id", pedido_id).execute()
+    background_tasks.add_task(_despachar_mail_en_espera, pedido_id, regalo)
     return {"ok": True, "talle": entrada.talle}
 
 
