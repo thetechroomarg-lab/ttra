@@ -6691,7 +6691,7 @@ async def api_canje_solicitar(request: Request):
     con_caja, con_cable = caja == "1", cable == "1"
     bateria = str(formulario.get("bateria_80_85") or "")
     if bateria not in ("0", "1"):
-        return JSONResponse({"error": "Actualizá la página e indicá si tu batería está entre 80% y 85%"}, status_code=400)
+        return JSONResponse({"error": "Actualizá la página e indicá si tu batería tiene menos de 85%"}, status_code=400)
     fotos = [f for f in formulario.getlist("fotos") if getattr(f, "filename", None)]
     if len(fotos) != _CANJE_FOTOS:
         return JSONResponse({"error": f"Necesito las {_CANJE_FOTOS} fotos: frente, reverso, lados, bordes y las capturas de batería y de piezas y servicio"},

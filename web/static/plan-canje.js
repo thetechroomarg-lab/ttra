@@ -2,6 +2,8 @@
 // solicitud (mail con las fotos + WhatsApp armado). Hace falta cuenta: sin
 // sesión se abre el login en esta misma página y las fotos se conservan.
 const ROTULOS = ['Frente', 'Reverso', 'Lado izquierdo', 'Lado derecho', 'Borde superior', 'Borde inferior', 'Batería', 'Piezas y servicio'];
+// Las dos capturas llevan "Ver pasos": abre la ventana con la ruta en Ajustes.
+const AYUDAS = { 'Batería': 'bateria', 'Piezas y servicio': 'piezas' };
 const fotos = ROTULOS.map(() => null);
 let enviando = false;
 
@@ -26,6 +28,15 @@ $('canje-slots').append(...ROTULOS.map((rotulo, i) => {
   nombre.textContent = rotulo;
   boton.append(guia, nombre);
   item.append(boton);
+  if (AYUDAS[rotulo]) {
+    const info = document.createElement('button');
+    info.type = 'button';
+    info.className = 'canje-info';
+    info.dataset.ayuda = AYUDAS[rotulo];
+    info.textContent = 'Ver pasos';
+    info.setAttribute('aria-label', `Ver pasos: ${rotulo}`);
+    item.append(info);
+  }
   return item;
 }));
 
@@ -62,14 +73,10 @@ function pintar() {
   const equipo = tabla.find((fila) => fila.id === selector.value);
   // Cada faltante (caja, cable) baja el valor US$ 15. El servidor recalcula con lo mismo.
   const faltan = [!$('canje-caja').checked && 'sin caja', !$('canje-cable').checked && 'sin cable'].filter(Boolean);
-  const bateriaBaja = $('canje-bateria').checked; // entre 80% y 85%: US$ 40 menos
-  const descuentos = [
-    faltan.length && `${faltan.join(' y ')}: −US$ ${15 * faltan.length}`,
-    bateriaBaja && 'batería 80–85%: −US$ 40',
-  ].filter(Boolean);
-  const valor = equipo ? Math.max(equipo.valor_usd - 15 * faltan.length - (bateriaBaja ? 40 : 0), 0) : 0;
+  const bateriaBaja = $('canje-bateria').checked; // menos de 85%: US$ 50 menos
+  const valor = equipo ? Math.max(equipo.valor_usd - 15 * faltan.length - (bateriaBaja ? 50 : 0), 0) : 0;
   $('canje-valor').textContent = !equipo ? ''
-    : `Te lo tomo a US$ ${valor.toLocaleString('es-AR')}${equipo.toma_como ? `, el precio de ${equipo.toma_como}` : ''}${descuentos.length ? ` (${descuentos.join('; ')})` : ''}`;
+    : `Te lo tomo a US$ ${valor.toLocaleString('es-AR')}${equipo.toma_como ? `, el precio de ${equipo.toma_como}` : ''}`;
   botonEnviar.disabled = enviando || !equipo || fotos.some((f) => !f);
 }
 

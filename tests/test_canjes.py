@@ -1,3 +1,4 @@
+import json
 import re
 from io import BytesIO
 from pathlib import Path
@@ -431,16 +432,16 @@ def test_caja_y_cable_son_obligatorios_en_la_solicitud(monkeypatch):
     assert fake.table("canjes").select("*").execute().data == [] and correos == []
 
 
-def test_bateria_entre_80_y_85_se_toma_40_dolares_menos(monkeypatch):
+def test_bateria_menor_a_85_se_toma_50_dolares_menos(monkeypatch):
     fake, correos = _entorno(monkeypatch)
     c, _ = _cliente_logueado(fake)
     assert _enviar(c, "iphone-15-128gb", bateria="1").status_code == 201
     fila = fake.table("canjes").select("*").execute().data[-1]
-    assert fila["valor_usd"] == 300 and fila["bateria_80_85"] is True
-    assert "Batería entre 80% y 85% (−US$ 40)" in correos[-1]["html"]
+    assert fila["valor_usd"] == 290 and fila["bateria_80_85"] is True
+    assert "Batería de menos de 85%, cambio obligatorio (−US$ 50)" in correos[-1]["html"]
     # Se suma a los faltantes de caja y cable.
     assert _enviar(c, "iphone-15-128gb", caja="0", cable="0", bateria="1").status_code == 201
-    assert fake.table("canjes").select("*").execute().data[-1]["valor_usd"] == 270
+    assert fake.table("canjes").select("*").execute().data[-1]["valor_usd"] == 260
 
 
 def test_la_bateria_se_declara_siempre(monkeypatch):
@@ -453,6 +454,16 @@ def test_la_bateria_se_declara_siempre(monkeypatch):
 
 def test_la_pagina_tiene_la_condicion_y_la_casilla_de_bateria():
     html = Path("web/static/plan-canje.html").read_text(encoding="utf-8")
-    assert "Las baterías entre el 80% y el 85% se tomarán a US$ 40 menos que las de 85% en adelante." in html
-    assert 'id="canje-bateria"' in html and "Tu teléfono tiene entre 80% y 85% de batería" in html
-    assert "Batería desde el 80% original" in html
+    assert "Lo tomo igual, por US$ 50 menos." in html
+    assert 'id="canje-bateria"' in html and "Tiene menos de 85% de batería" in html
+    assert "Menos de 85% de batería: cambio obligatorio" in html
+
+
+def test_la_linea_e_no_se_toma(monkeypatch, tmp_path):
+    tabla = tmp_path / "tabla.json"
+    tabla.write_text(json.dumps([{"id": f"x{i}", "modelo": m} for i, m in enumerate(("iPhone 16e", "iPhone 17e", "iPhone 13 mini", "iPhone 16 Plus", "iPhone Fold", "iPhone 16"))]))
+    monkeypatch.setattr(canjes, "TABLA_PATH", tabla)
+    assert [fila["modelo"] for fila in canjes.cargar_tabla()] == ["iPhone 16"]
+    assert canjes.buscar_equipo("x3") is None
+    html = Path("web/static/plan-canje.html").read_text(encoding="utf-8")
+    assert "<th scope=\"row\">iPhone 16e</th>" not in html and "<th scope=\"row\">iPhone 17e</th>" not in html

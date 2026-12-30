@@ -10,6 +10,7 @@ import html
 import json
 import logging
 import math
+import re
 import secrets
 import string
 import uuid
@@ -34,8 +35,13 @@ ROTULOS_FOTOS = (
 # Un iPhone sin caja o sin cable se toma US$ 15 menos por cada faltante.
 DESCUENTO_SIN_CAJA_USD = 15
 DESCUENTO_SIN_CABLE_USD = 15
-# Con la batería entre 80% y 85% se toma US$ 40 menos; por debajo de 80% no se toma.
-DESCUENTO_BATERIA_80_85_USD = 40
+# Con menos de 85% de batería se toma US$ 50 menos: va a cambio de batería obligatorio.
+# El campo `bateria_80_85` conserva su nombre porque así se llama la columna.
+DESCUENTO_BATERIA_BAJA_USD = 50
+
+
+# No se toman mini, Plus, plegables ni la línea "e": se filtran aunque vuelvan a aparecer en la tabla.
+MODELO_EXCLUIDO = re.compile(r"\b(mini|plus|fold|flip|duo|ultra|plegable|\d+e)\b", re.IGNORECASE)
 
 
 class CanjeError(Exception):
@@ -43,7 +49,8 @@ class CanjeError(Exception):
 
 
 def cargar_tabla():
-    return json.loads(TABLA_PATH.read_text(encoding="utf-8"))
+    filas = json.loads(TABLA_PATH.read_text(encoding="utf-8"))
+    return [fila for fila in filas if not MODELO_EXCLUIDO.search(fila["modelo"])]
 
 
 def buscar_equipo(equipo_id):
@@ -64,7 +71,7 @@ def valor_con_accesorios(valor_tabla, con_caja=True, con_cable=True, bateria_80_
     if not con_cable:
         valor -= DESCUENTO_SIN_CABLE_USD
     if bateria_80_85:
-        valor -= DESCUENTO_BATERIA_80_85_USD
+        valor -= DESCUENTO_BATERIA_BAJA_USD
     return max(valor, 0)
 
 
@@ -76,7 +83,7 @@ def texto_accesorios(canje):
     if canje.get("con_cable") is False:
         partes.append(f"Sin cable (−US$ {DESCUENTO_SIN_CABLE_USD})")
     if canje.get("bateria_80_85") is True:
-        partes.append(f"Batería entre 80% y 85% (−US$ {DESCUENTO_BATERIA_80_85_USD})")
+        partes.append(f"Batería de menos de 85%, cambio obligatorio (−US$ {DESCUENTO_BATERIA_BAJA_USD})")
     return " · ".join(partes)
 
 
