@@ -131,6 +131,10 @@
   "0cac888588efcba3.webp": {
    "zoom": "web/static/catalog-images/zoom/0cac888588efcba3.webp"
   },
+  "0cba21bad442b352.webp": {
+   "original": "catalogo-imagenes-originales/0cba21bad442b352.webp",
+   "zoom": "web/static/catalog-images/zoom/0cba21bad442b352.webp"
+  },
   "0cc6afb353bf4078.webp": {
    "zoom": "web/static/catalog-images/zoom/0cc6afb353bf4078.webp"
   },
@@ -199,6 +203,10 @@
   },
   "1614b873909790c2.webp": {
    "zoom": "web/static/catalog-images/zoom/1614b873909790c2.webp"
+  },
+  "168311b31be6f4f5.webp": {
+   "original": "catalogo-imagenes-originales/168311b31be6f4f5.webp",
+   "zoom": "web/static/catalog-images/zoom/168311b31be6f4f5.webp"
   },
   "16d85c7b2e00638b.webp": {
    "zoom": "web/static/catalog-images/zoom/16d85c7b2e00638b.webp"
@@ -671,6 +679,10 @@
   },
   "497d8a3c4c834426-v2.webp": {
    "zoom": "web/static/catalog-images/zoom/497d8a3c4c834426-v2.webp"
+  },
+  "49c7484c7a48f1e1.webp": {
+   "original": "catalogo-imagenes-originales/49c7484c7a48f1e1.webp",
+   "zoom": "web/static/catalog-images/zoom/49c7484c7a48f1e1.webp"
   },
   "4b19f862ba836ccb-cut.webp": {
    "zoom": "web/static/catalog-images/zoom/4b19f862ba836ccb-cut.webp"
@@ -1856,6 +1868,10 @@
   },
   "c4d1543077f57ecc-cut.webp": {
    "zoom": "web/static/catalog-images/zoom/c4d1543077f57ecc-cut.webp"
+  },
+  "c4d82f9de68d2df4.webp": {
+   "original": "catalogo-imagenes-originales/c4d82f9de68d2df4.webp",
+   "zoom": "web/static/catalog-images/zoom/c4d82f9de68d2df4.webp"
   },
   "c4f6599db5af5bbe-v2.webp": {
    "zoom": "web/static/catalog-images/zoom/c4f6599db5af5bbe-v2.webp"
@@ -3867,6 +3883,11 @@
    "imagen": "0cac888588efcba3.webp"
   },
   {
+   "nombre": "Infinix Smart 20 4GB 128GB",
+   "color": "Shadow Black",
+   "imagen": "0cba21bad442b352.webp"
+  },
+  {
    "nombre": "SKMEI Reloj Skmei 1243",
    "color": "Negro",
    "imagen": "0cc6afb353bf4078.webp"
@@ -4020,6 +4041,11 @@
    "nombre": "Xiaomi Mi Casual Daypack 13.3",
    "color": "Azul Oscuro",
    "imagen": "1614b873909790c2.webp"
+  },
+  {
+   "nombre": "NOTEBOOK Lenovo 1 15IRU7 Core i5-1335U 256GB SSD 16GB 15.6\" (1920x1080) WIN11 CLOUD GREY",
+   "color": null,
+   "imagen": "168311b31be6f4f5.webp"
   },
   {
    "nombre": "POCO F9 PRO 5G 12GB 256GB",
@@ -5310,6 +5336,11 @@
    "nombre": "GMKtec Mini PC M8 AMD Ryzen 5 PRO 6650H 6C/12T 4.50GHz Dual NIC LAN 2.5GbE 16GB LPDDR5 RAM 512GB PCIe SSD Oculink USB4 HDMI USB-C",
    "color": null,
    "imagen": "497d8a3c4c834426-v2.webp"
+  },
+  {
+   "nombre": "NOTEBOOK Dell Latitude 3440 Intel Core i5-1335U 256GB SSD 8GB 14\" (1920x1080) WIN11 Pro",
+   "color": null,
+   "imagen": "49c7484c7a48f1e1.webp"
   },
   {
    "nombre": "Xiaomi Mi Electric Scooter 6 Pro BHR08QQGL",
@@ -8455,6 +8486,11 @@
    "nombre": "Xiaomi Redmi Buds 8 Wireless",
    "color": "Blanco",
    "imagen": "c4d1543077f57ecc-cut.webp"
+  },
+  {
+   "nombre": "iPhone 17E 256GB",
+   "color": "White",
+   "imagen": "c4d82f9de68d2df4.webp"
   },
   {
    "nombre": "XIAOMI 50W WIRELESS CAR CHARGER",
