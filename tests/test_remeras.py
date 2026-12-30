@@ -160,3 +160,43 @@ def test_recibo_enviado_descuenta_la_remera_del_stock(monkeypatch):
     assert remeras.leer_stock()["L"] == 74
     c.post("/admin/pedidos/pedido-remera/recibo")  # reenvío: no vuelve a restar
     assert remeras.leer_stock()["L"] == 74
+
+
+def _mails(monkeypatch):
+    enviados = []
+    monkeypatch.setattr(appmod, "_mandar_mail_pedido", lambda _r, _c, pedido: enviados.append(pedido))
+    return enviados
+
+
+def test_con_oferta_el_mail_espera_el_talle_y_lleva_la_remera(monkeypatch):
+    c, _ = _cliente(monkeypatch)
+    enviados = _mails(monkeypatch)
+    pedido_id = _pedido(c).json()["remera"]["pedido_id"]
+    assert enviados == []
+    c.post(f"/api/pedidos/{pedido_id}/remera", json={"talle": "XL"})
+    assert len(enviados) == 1
+    assert remeras.talles_del_detalle(enviados[0]["detalle"]) == ["XL"]
+    appmod._despachar_mail_en_espera(pedido_id)  # el plazo vence después: no se repite
+    assert len(enviados) == 1
+
+
+def test_si_no_elige_talle_el_mail_sale_igual_al_vencer_el_plazo(monkeypatch):
+    c, _ = _cliente(monkeypatch)
+    enviados = _mails(monkeypatch)
+    pedido_id = _pedido(c).json()["remera"]["pedido_id"]
+    appmod._despachar_mail_en_espera(pedido_id)
+    assert len(enviados) == 1
+    assert remeras.talles_del_detalle(enviados[0]["detalle"]) == []
+
+
+def test_sin_oferta_el_mail_sale_al_confirmar(monkeypatch):
+    c, _ = _cliente(monkeypatch, costo=150)
+    enviados = _mails(monkeypatch)
+    _pedido(c)
+    assert len(enviados) == 1
+
+
+def test_el_regalo_no_muestra_precios_en_cero():
+    from web import mail_pedido
+    fila = mail_pedido._fila_item(remeras.item_regalo("L"), 1000)
+    assert "talle L" in fila and "U$D 0" not in fila
