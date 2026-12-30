@@ -170,6 +170,8 @@ html[data-modo="classic"] .canje-page .ttra-canje-reglas li.canje-regla-clave sp
 .canje-campo { display: block; margin: 0 0 8px; font-size: 13px; color: var(--rc-green-dim); }
 .canje-dialog select { box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 12px; border: 1px solid var(--ed-line); border-radius: 2px; background: var(--rc-bg); color: var(--rc-green); font: 500 15px var(--rc-font); }
 .canje-valor { min-height: 1.4em; margin: 10px 0 18px; font: 600 15px/1.4 var(--rc-font); color: var(--rc-green-bright); }
+.canje-aviso { margin: 0 0 12px; font-size: 14px; line-height: 1.5; }
+.canje-aviso strong { display: block; }
 .canje-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 16px; padding: 0; list-style: none; }
 .canje-slot { position: relative; display: grid; width: 100%; aspect-ratio: 4 / 3; place-items: center; align-content: center; gap: 6px; padding: 0; overflow: hidden; border: 1px dashed var(--ed-line); border-radius: 2px; background: var(--rc-bg); color: var(--rc-green-dim); font: 500 13px var(--rc-font); cursor: pointer; }
 .canje-slot-vacio { font: 300 30px/1 var(--rc-font); color: var(--rc-green-bright); }
@@ -232,6 +234,7 @@ html[data-modo="classic"] .canje-nav + .canje-titulo { margin-top: 28px; }
 /* "Cómo obtenerla": botón chico bajo la descripción y ventana con los pasos encadenados con flechas. */
 .canje-info { display: flex; width: fit-content; white-space: nowrap; align-items: center; gap: 6px; margin: 8px 0 0; padding: 0; min-height: 32px; border: 0; background: none; font: 600 12px/1.2 var(--rc-font); letter-spacing: -.01em; color: var(--ed-accent); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .canje-info::before { content: ""; width: 14px; height: 14px; flex: none; border-radius: 50%; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill-rule='evenodd' d='M7 0a7 7 0 1 0 0 14A7 7 0 0 0 7 0Zm-.9 3.2a.9.9 0 1 1 1.8 0 .9.9 0 0 1-1.8 0ZM6.2 6h1.6v5H6.2V6Z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill-rule='evenodd' d='M7 0a7 7 0 1 0 0 14A7 7 0 0 0 7 0Zm-.9 3.2a.9.9 0 1 1 1.8 0 .9.9 0 0 1-1.8 0ZM6.2 6h1.6v5H6.2V6Z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.canje-slots .canje-info { margin: 2px auto 0; min-height: 40px; }
 .canje-info:hover { text-decoration-thickness: 2px; }
 .canje-info:focus-visible { outline: 2px solid var(--ed-accent); outline-offset: 3px; }
 .canje-ayuda .canje-dialog-cuerpo { display: grid; gap: 0; }
