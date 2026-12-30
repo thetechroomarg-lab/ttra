@@ -2199,7 +2199,7 @@ function cerrarCarrito() {
   document.getElementById("overlay-carrito").classList.add("oculto");
 }
 
-function armarMensajeWhatsapp(carrito, fechaEntrega) {
+function armarMensajeWhatsapp(carrito, fechaEntrega, { envioUsd = 0, envioACoordinar = false } = {}) {
   if (!catalogoListo) return null;
   const lineas = carrito.map((it) => {
     const color = it.color ? ` (${it.color})` : "";
@@ -2220,10 +2220,21 @@ function armarMensajeWhatsapp(carrito, fechaEntrega) {
     lineas.push(`- 🎁 ${regaloPromo.producto_regalo} — Regalo (código ${regaloPromo.codigo})\n  Gratis`);
   }
   const t = totales(carrito);
-  const totalUsd = t.usd - (descuento?.usd || 0) - (descuentoMailing?.usd || 0);
-  const totalPesos = t.pesos - (descuento?.pesos || 0) - (descuentoMailing?.pesos || 0);
+  const envioPesos = envioUsd ? Math.round(envioUsd * (cotizacionActual ?? t.pesos / t.usd)) : 0;
+  if (envioUsd) {
+    lineas.push(`- 🚚 Envío fuera de zona\n  ${preciosWhatsapp(preciosDe({ usd: envioUsd, pesos: envioPesos }))}`);
+  } else if (envioACoordinar) {
+    lineas.push("- 🚚 Envío\n  A coordinar por WhatsApp");
+  }
+  const totalUsd = Math.round((t.usd - (descuento?.usd || 0) - (descuentoMailing?.usd || 0) + envioUsd) * 100) / 100;
+  const totalPesos = t.pesos - (descuento?.pesos || 0) - (descuentoMailing?.pesos || 0) + envioPesos;
   const total = `Total:\n${preciosWhatsapp(preciosDe({ usd: totalUsd, pesos: totalPesos }))}`;
   return `Hola! Quiero encargar:\n${lineas.join("\n")}\n\nEntrega solicitada: ${fechaEntrega}\n${total}`;
+}
+
+// La remera se elige con el pedido ya guardado: se suma a las líneas del detalle.
+function sumarRegaloRemera(mensaje, talle) {
+  return mensaje.replace("\n\nEntrega solicitada:", `\n- 🎁 Remera The Tech Room Arg (talle ${talle}) — Regalo\n  Gratis\n\nEntrega solicitada:`);
 }
 
 async function cargarOpcionesEntrega() {
@@ -2468,8 +2479,10 @@ function pedirConfirmacionEnvio(envio) {
 }
 
 // Devuelve los US$ de envío aceptados, o null si el cliente no sigue.
+let envioACoordinarPorWhatsapp = false;
 async function confirmarCostoEnvio(coords) {
   const envio = await cotizarEnvio(coords);
+  envioACoordinarPorWhatsapp = envio?.zona === "consultar";
   if (!envio) return 0;
   if (envio.zona === "consultar") {
     // Fuera de zona: solo se avisa (un único botón) y el pedido sigue. Nunca bloquea el checkout.
@@ -2519,10 +2532,10 @@ async function confirmarPedidoCarrito(carrito) {
   const direccionEntrega = document.getElementById("direccion-entrega").value.trim();
   if (!direccionEntrega) { await avisar({ etiqueta: "Falta un dato", titulo: "Especificá la dirección de entrega", texto: "Tocá «Dirección de entrega» en el carrito." }); return false; }
   if (!fechaEntrega) { await avisar({ etiqueta: "Falta un dato", titulo: "Elegí una fecha de entrega" }); return false; }
-  const mensaje = armarMensajeWhatsapp(carrito, fechaEntrega);
-  if (!mensaje) return false;
   const envioUsd = await confirmarCostoEnvio(coordsDireccionEntregaActual);
   if (envioUsd === null) return false;
+  const mensaje = armarMensajeWhatsapp(carrito, fechaEntrega, { envioUsd, envioACoordinar: envioACoordinarPorWhatsapp });
+  if (!mensaje) return false;
   // "No todavía": el cliente se toma su tiempo y el carrito queda como estaba.
   if (!(await confirmarEquipoElegido())) return false;
   const boton = document.getElementById("btn-whatsapp");
@@ -2546,6 +2559,17 @@ async function confirmarPedidoCarrito(carrito) {
     abrirCarrito();
     document.getElementById("pedido-confirmado-estado").textContent = "Si WhatsApp no se abrió, tocá Abrir WhatsApp. El resumen queda disponible para copiar.";
     document.getElementById("pedido-confirmado-titulo").focus();
+    // La remera va antes de abrir WhatsApp para que figure en el mensaje.
+    const ofertaRemera = ofertaRemeraPendiente;
+    ofertaRemeraPendiente = null;
+    if (ofertaRemera && window.TTRARemeraGratis) {
+      const talle = await window.TTRARemeraGratis(ofertaRemera);
+      if (talle) {
+        ultimoResumenPedido = sumarRegaloRemera(ultimoResumenPedido, talle);
+        try { sessionStorage.setItem("ttra_ultimo_resumen_pedido", ultimoResumenPedido); } catch {}
+        mostrarResumenPedidoGuardado();
+      }
+    }
     // Keep the receipt in this tab even when the browser blocks the popup.
     // A regular link in the panel retries with a fresh user gesture.
     try {
@@ -2556,10 +2580,6 @@ async function confirmarPedidoCarrito(carrito) {
     registrarInteraccion("complete_checkout", {
       metadata: { cantidad: carrito.reduce((n, it) => n + it.cantidad, 0) },
     });
-    const ofertaRemera = ofertaRemeraPendiente;
-    ofertaRemeraPendiente = null;
-    // Al tocar OK el cliente vuelve al carrito, que ya muestra el pedido registrado.
-    if (ofertaRemera && window.TTRARemeraGratis) await window.TTRARemeraGratis(ofertaRemera);
     return true;
   } finally {
     confirmandoPedido = false;
