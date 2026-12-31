@@ -122,6 +122,18 @@ def crear_solicitud(client, cliente_id, equipo, rutas_fotos, canje_id=None, con_
     return {**fila, "con_caja": con_caja, "con_cable": con_cable, "bateria_80_85": bateria_80_85}
 
 
+VENTANA_REENVIO_SEG = 60
+
+
+def es_reenvio(canje, equipo, con_caja, con_cable, bateria_80_85):
+    """True si esta solicitud pendiente es la misma que acaba de entrar."""
+    valor = valor_con_accesorios(equipo["valor_usd"], con_caja, con_cable, bateria_80_85)
+    if canje.get("equipo_id") != equipo["id"] or canje.get("valor_usd") != valor:
+        return False
+    hace = datetime.now(timezone.utc) - datetime.fromisoformat(canje["creado_en"])
+    return hace.total_seconds() < VENTANA_REENVIO_SEG
+
+
 def obtener(client, canje_id):
     filas = client.table("canjes").select("*").eq("id", canje_id).execute().data
     return filas[0] if filas else None
