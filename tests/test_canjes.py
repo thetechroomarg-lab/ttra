@@ -118,9 +118,9 @@ def test_solicitud_guarda_fotos_manda_mail_con_adjuntos_y_arma_whatsapp(monkeypa
 def test_limite_de_solicitudes_pendientes(monkeypatch):
     fake, _ = _entorno(monkeypatch)
     c, _ = _cliente_logueado(fake)
-    for _ in range(3):
-        assert _enviar(c).status_code == 201
-    assert _enviar(c).status_code == 429
+    for equipo in ("iphone-15-128gb", "iphone-15-pro-128gb", "iphone-16-256gb"):
+        assert _enviar(c, equipo).status_code == 201
+    assert _enviar(c, "iphone-17-pro-max-2tb").status_code == 429
 
 
 def test_panel_de_canjes_exige_admin(monkeypatch):
@@ -467,3 +467,18 @@ def test_la_linea_e_no_se_toma(monkeypatch, tmp_path):
     assert canjes.buscar_equipo("x3") is None
     html = Path("web/static/plan-canje.html").read_text(encoding="utf-8")
     assert "<th scope=\"row\">iPhone 16e</th>" not in html and "<th scope=\"row\">iPhone 17e</th>" not in html
+
+
+def test_reenviar_la_misma_solicitud_no_la_duplica(monkeypatch):
+    fake, correos = _entorno(monkeypatch)
+    c, _ = _cliente_logueado(fake)
+    primera, segunda = _enviar(c), _enviar(c)
+    assert segunda.status_code == 201 and segunda.json()["id"] == primera.json()["id"]
+    assert len(fake.table("canjes").select("*").execute().data) == 1
+    assert len(correos) == 1
+
+
+def test_el_boton_se_bloquea_antes_de_verificar_la_sesion():
+    js = Path("web/static/plan-canje.js").read_text(encoding="utf-8")
+    cuerpo = js[js.index("async function enviar()"):js.index("botonEnviar.addEventListener")]
+    assert cuerpo.index("enviando = true") < cuerpo.index("await hayCuenta()")
