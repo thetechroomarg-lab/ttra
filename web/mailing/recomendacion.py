@@ -90,9 +90,18 @@ def _en_grupo(producto, grupo):
     return any(palabra in texto for palabra in regla["palabras"])
 
 
+def _items_comprados(pedido):
+    """El detalle sin lo que no es una compra: el envío y los regalos."""
+    return [
+        item for item in pedido.get("detalle") or []
+        if item.get("nombre")
+        and item.get("proveedor") not in ("envío", "regalo")
+        and not item["nombre"].startswith("Envío")
+    ]
+
+
 def _nombres_comprados(pedido):
-    detalle = pedido.get("detalle") or []
-    nombres = [item.get("nombre") for item in detalle if item.get("nombre")]
+    nombres = [item["nombre"] for item in _items_comprados(pedido)]
     return nombres or [n for n in (pedido.get("productos") or []) if n]
 
 
@@ -109,17 +118,22 @@ def recomendar(pedido, catalogo, cantidad=CANTIDAD):
     familias_excluidas = set(familias) - {"otros"}
     # Nada más caro que lo más caro que compró: a quien gastó US$1500 en una
     # Mac no le sugerimos un monitor de US$2200.
+    # Vale lo que pagó: el equipo puede haber salido del catálogo y entonces el
+    # tope quedaba en el precio del cargador (mail sin ningún producto).
     precios = {p.get("nombre"): p.get("usd") or 0 for p in catalogo}
+    precios.update({i["nombre"]: i["usd_unitario"] for i in _items_comprados(pedido) if i.get("usd_unitario")})
     tope = max((precios.get(nombre, 0) for nombre in comprados), default=0) or None
 
-    elegibles = [
+    posibles = [
         p for p in catalogo
         if p.get("nombre") not in comprados
         and not es_usado(p)
         and "cargador" not in (p.get("nombre") or "").lower()
-        and 0 < (p.get("usd") or 0) <= (tope or float("inf"))
+        and (p.get("usd") or 0) > 0
         and _familia(p.get("nombre"), p.get("categoria", "")) not in familias_excluidas
     ]
+    # Si nada entra en el tope, mejor recomendar algo más caro que nada.
+    elegibles = [p for p in posibles if p["usd"] <= (tope or float("inf"))] or posibles
     rng = random.Random(str(pedido.get("id")))
     rng.shuffle(elegibles)
 
@@ -217,6 +231,9 @@ def enviar_recomendaciones(client, catalogo, hoy=None, enviar_email_fn=None):
                 _marcar(client, pedido["id"])
             continue
         productos = recomendar(pedido, catalogo)
+        if not productos:
+            fallidos += 1  # no se marca: se reintenta con el catálogo de mañana
+            continue
         try:
             enviar_email_fn(
                 email,

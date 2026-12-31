@@ -148,16 +148,20 @@ async function hayCuenta() {
 async function enviar() {
   if (enviando) return;
   mostrarError('');
+  // Se bloquea antes de verificar la sesión: un segundo toque mandaba todo de nuevo.
+  enviando = true;
+  botonEnviar.textContent = 'Enviando…';
+  pintar();
   if (!(await hayCuenta())) {
+    enviando = false;
+    botonEnviar.textContent = 'Enviar';
+    pintar();
     // Sin cuenta: login o registro sobre esta página y, al volver, se envía.
     const { abrirLoginEnPagina } = await import('/login-drawer.js');
     dialogo.close();
     abrirLoginEnPagina($('canje-abrir'), async () => { await abrirPanel(); enviar(); });
     return;
   }
-  enviando = true;
-  botonEnviar.textContent = 'Enviando…';
-  pintar();
   const datos = new FormData();
   datos.append('equipo', selector.value);
   datos.append('con_caja', $('canje-caja').checked ? '1' : '0');

@@ -225,3 +225,34 @@ def test_a_una_consola_le_recomienda_joysticks():
     nombres = _nombres(recomendacion.recomendar(pedido, catalogo))
 
     assert "Joystick PlayStation 5 Original" in nombres
+
+
+def test_un_equipo_que_ya_no_esta_en_el_catalogo_usa_lo_que_pago():
+    pedido = {"id": "p-sin-catalogo", "detalle": [
+        {"nombre": "SAMSUNG A56 5G 8GB 128GB", "cantidad": 1, "usd_unitario": 400},
+        {"nombre": "Cargador Samsung 45W Turbo Charge Original", "cantidad": 1, "usd_unitario": 40},
+    ]}
+    catalogo = CATALOGO + [{"nombre": "Cargador Samsung 45W Turbo Charge Original", "categoria": "Otros", "usd": 40}]
+    nombres = _nombres(recomendacion.recomendar(pedido, catalogo))
+    assert len(nombres) == 5 and "QCY T13 ANC2" in nombres
+
+
+def test_el_envio_y_el_regalo_no_cuentan_como_compra():
+    pedido = {"id": "p-envio", "detalle": [
+        {"nombre": "IPHONE 16 128GB", "cantidad": 1, "usd_unitario": 900},
+        {"nombre": "Envío fuera de zona", "cantidad": 1, "usd_unitario": 3, "proveedor": "envío"},
+        {"nombre": "Remera The Tech Room Arg (talle L) — Regalo", "cantidad": 1, "usd_unitario": 0, "proveedor": "regalo"},
+    ]}
+    html = recomendacion.html_recomendacion({"id": "c1", "nombre": "Juan"}, pedido, [])
+    assert "Envío" not in html and "Regalo" not in html
+
+
+def test_nunca_manda_el_mail_sin_productos():
+    fake = FakeSupabaseClient()
+    _cliente(fake)
+    _pedido(fake, "2026-09-05T15:00:00+00:00")
+    enviados = []
+    resultado = recomendacion.enviar_recomendaciones(
+        fake, [{"nombre": "Nada que ver usado", "categoria": "Apple - iPhone Usado", "usd": 10}],
+        hoy=HOY, enviar_email_fn=lambda *a, **k: enviados.append(a))
+    assert enviados == [] and resultado["enviados"] == 0

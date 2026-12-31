@@ -6743,6 +6743,10 @@ async def api_canje_solicitar(request: Request):
     if cliente is None:
         raise HTTPException(status_code=404, detail="Cliente no encontrado")
     abiertas = [c for c in client.table("canjes").select("*").eq("cliente_id", cliente_id).eq("estado", "pendiente").execute().data or []]
+    # El mismo formulario mandado dos veces (doble toque, reintento) es una sola solicitud.
+    repetida = next((c for c in abiertas if canjes.es_reenvio(c, equipo, con_caja, con_cable, bateria == "1")), None)
+    if repetida:
+        return _respuesta_canje(repetida, cliente, equipo)
     if len(abiertas) >= _CANJE_PENDIENTES_MAX:
         return JSONResponse({"error": "Ya tenés solicitudes esperando mi respuesta. Esperá a que las revise."}, status_code=429)
 
@@ -6766,11 +6770,15 @@ async def api_canje_solicitar(request: Request):
     except Exception:
         # La solicitud ya está guardada y se ve en /admin/canjes.
         logger.exception("No se pudo enviar el aviso del canje %s", canje_id)
+    return _respuesta_canje(canje, cliente, equipo)
+
+
+def _respuesta_canje(canje, cliente, equipo):
     mensaje = (f"Hola Vlad, soy {cliente.get('nombre') or ''} {cliente.get('apellido') or ''}. "
                f"Te mandé las fotos de mi {equipo['modelo']} {equipo['capacidad']} para el Plan Canje "
                f"(US$ {canje['valor_usd']}"
                f"{', ' + canjes.texto_accesorios(canje) if canjes.texto_accesorios(canje) else ''}). ¿Lo podés revisar?").replace("  ", " ")
-    return {"ok": True, "id": canje_id, "whatsapp_url": f"{WHATSAPP}?text={quote(mensaje)}"}
+    return {"ok": True, "id": canje["id"], "whatsapp_url": f"{WHATSAPP}?text={quote(mensaje)}"}
 
 
 def _canje_admin_o_401(request: Request):
