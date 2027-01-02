@@ -1857,9 +1857,9 @@ _ADMIN_CLIENTES_ESTILO = """
     --op-text: #f2f4f8;
     --op-text-dim: #aab0bd;
     --op-text-faint: #6f7683;
-    --op-accent: #c8102e;
-    --op-accent-hover: #dd1533;
-    --op-accent-press: #a10d24;
+    --op-accent: #d52f27;
+    --op-accent-hover: #b3231c;
+    --op-accent-press: #9c211b;
     --op-accent-bg: #2a1216;
     --op-accent-border: #5c2430;
     --op-danger-text: #ff9baa;
@@ -1884,7 +1884,7 @@ _ADMIN_CLIENTES_ESTILO = """
   .tarjeta button { width:100%; height:44px; border:none; border-radius:var(--op-r-sm); background:var(--op-accent);
                     color:#fff; font-size:15px; font-weight:700; cursor:pointer;
                     transition:background-color var(--op-dur) var(--op-ease), transform var(--op-dur) var(--op-ease), box-shadow var(--op-dur) var(--op-ease); }
-  .tarjeta button:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(200,16,46,.35); }
+  .tarjeta button:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(213,47,39,.35); }
   .tarjeta button:active { background:var(--op-accent-press); transform:translateY(0); }
   .error { color:var(--op-danger-text); font-size:13px; margin:0 0 10px; }
   .panel { background:var(--op-surface); border-radius:var(--op-r-lg); padding:20px; max-width:1000px; width:100%;
@@ -1946,7 +1946,7 @@ _ADMIN_CLIENTES_ESTILO = """
   .form-tarea-entrega input { font-size:16px; }
   .form-tarea-entrega button { cursor:pointer; }
   .tarea-toggle { border:0; border-radius:var(--op-r-sm); background:var(--op-accent); color:#fff; cursor:pointer; font:inherit; font-weight:700; min-height:38px; padding:0 14px; transition:background-color var(--op-dur) var(--op-ease), transform var(--op-dur) var(--op-ease), box-shadow var(--op-dur) var(--op-ease); }
-  .tarea-toggle:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(200,16,46,.35); }
+  .tarea-toggle:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(213,47,39,.35); }
   .tarea-toggle:active { background:var(--op-accent-press); transform:translateY(0); }
   .tarea-campos { display:grid; gap:8px; grid-template-columns:1.2fr 1.2fr 1.5fr 1.5fr auto; margin-top:8px; }
   .tarea-campos[hidden] { display:none; }
@@ -1955,7 +1955,7 @@ _ADMIN_CLIENTES_ESTILO = """
   .tarea-direccion-wrap input { width:100%; }
   .tarea-campos input::placeholder { color:var(--op-text-dim); }
   .tarea-campos button { border:0; border-radius:var(--op-r-sm); background:var(--op-accent); color:#fff; cursor:pointer; font:inherit; font-weight:700; min-height:38px; padding:0 14px; transition:background-color var(--op-dur) var(--op-ease), transform var(--op-dur) var(--op-ease), box-shadow var(--op-dur) var(--op-ease); }
-  .tarea-campos button:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(200,16,46,.35); }
+  .tarea-campos button:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(213,47,39,.35); }
   .tarea-campos button:active { background:var(--op-accent-press); transform:translateY(0); }
   .tarea-enviar-alejo { display:flex; align-items:center; gap:6px; color:var(--op-text); font-size:14px; white-space:nowrap; }
   .tarea-direccion-sugerencias { position:absolute; z-index:50; top:calc(100% + 4px); left:0; right:0; max-height:180px; overflow-y:auto; margin:0; padding:0; list-style:none; border:1px solid var(--op-border-strong); border-radius:var(--op-r-sm); background:var(--op-input-bg); box-shadow:0 8px 18px rgba(0,0,0,.28); }
@@ -1980,7 +1980,7 @@ _ADMIN_CLIENTES_ESTILO = """
   .btn-direcciones:hover, .btn-agregar-direccion:hover, .btn-agregar-direccion-tarea:hover, .btn-editar-direccion:hover, .btn-editar-direccion-tarea:hover, .btn-editar-texto-tarea:hover,
   .btn-editar-entrega:hover, .btn-editar-tarea:hover, .btn-derivar-entrega:hover { background:var(--op-surface-3); }
   .btn-enviar-recibo, .btn-completar-tarea, .btn-recibo-nota { background:var(--op-accent); border:0; color:#fff; }
-  .btn-enviar-recibo:hover, .btn-completar-tarea:hover, .btn-recibo-nota:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(200,16,46,.35); }
+  .btn-enviar-recibo:hover, .btn-completar-tarea:hover, .btn-recibo-nota:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(213,47,39,.35); }
   .btn-enviar-recibo:active, .btn-completar-tarea:active, .btn-recibo-nota:active { background:var(--op-accent-press); transform:translateY(0); }
   .btn-enviar-recibo:disabled, .btn-recibo-nota:disabled { opacity:.55; cursor:not-allowed; }
   .btn-eliminar-entrega, .btn-eliminar-tarea { border-color:var(--op-accent-border); color:var(--op-danger-text); }
@@ -2042,7 +2042,7 @@ _ADMIN_CLIENTES_ESTILO = """
   #series-agregar, #series-cancelar { background:var(--op-surface-2); border:1px solid var(--op-border-strong); color:var(--op-text); }
   #series-agregar:hover, #series-cancelar:hover { background:var(--op-surface-3); }
   #series-enviar { background:var(--op-accent); margin-left:auto; transition:background-color var(--op-dur) var(--op-ease), transform var(--op-dur) var(--op-ease), box-shadow var(--op-dur) var(--op-ease); }
-  #series-enviar:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(200,16,46,.35); }
+  #series-enviar:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(213,47,39,.35); }
   #series-enviar:active { background:var(--op-accent-press); transform:translateY(0); }
   .modal-direccion { position:fixed; inset:0; z-index:30; background:rgba(0,0,0,.7); align-items:center; justify-content:center; padding:20px; }
   .modal-direccion[hidden] { display:none; }
@@ -2067,12 +2067,12 @@ _ADMIN_CLIENTES_ESTILO = """
   #direccion-cancelar { background:var(--op-surface-2); border:1px solid var(--op-border-strong); color:var(--op-text); }
   #direccion-cancelar:hover { background:var(--op-surface-3); }
   #direccion-guardar { background:var(--op-accent); margin-left:auto; transition:background-color var(--op-dur) var(--op-ease), transform var(--op-dur) var(--op-ease), box-shadow var(--op-dur) var(--op-ease); }
-  #direccion-guardar:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(200,16,46,.35); }
+  #direccion-guardar:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(213,47,39,.35); }
   #direccion-guardar:active { background:var(--op-accent-press); transform:translateY(0); }
   #fecha-entrega-cancelar { background:var(--op-surface-2); border:1px solid var(--op-border-strong); color:var(--op-text); }
   #fecha-entrega-cancelar:hover { background:var(--op-surface-3); }
   #fecha-entrega-guardar { background:var(--op-accent); margin-left:auto; transition:background-color var(--op-dur) var(--op-ease), transform var(--op-dur) var(--op-ease), box-shadow var(--op-dur) var(--op-ease); }
-  #fecha-entrega-guardar:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(200,16,46,.35); }
+  #fecha-entrega-guardar:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(213,47,39,.35); }
   #fecha-entrega-guardar:active { background:var(--op-accent-press); transform:translateY(0); }
   .modal-mail-contenido { width:min(520px, 100%); background:var(--op-surface); border:1px solid var(--op-border-strong); border-radius:var(--op-r-md); padding:20px; box-sizing:border-box; box-shadow:0 1px 2px rgba(0,0,0,.4), 0 12px 28px -8px rgba(0,0,0,.55); }
   .modal-mail h2 { margin:0 0 8px; color:var(--op-text); font-size:var(--op-fs-title); }
@@ -2090,7 +2090,7 @@ _ADMIN_CLIENTES_ESTILO = """
   #mail-cancelar { background:var(--op-surface-2); color:var(--op-text); border:1px solid var(--op-border-strong); }
   #mail-cancelar:hover { background:var(--op-surface-3); }
   #mail-enviar { background:var(--op-accent); color:#fff; transition:background-color var(--op-dur) var(--op-ease), transform var(--op-dur) var(--op-ease), box-shadow var(--op-dur) var(--op-ease); }
-  #mail-enviar:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(200,16,46,.35); }
+  #mail-enviar:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(213,47,39,.35); }
   #mail-enviar:active { background:var(--op-accent-press); transform:translateY(0); }
   .panel-header a.volver { color:var(--op-text-dim); text-decoration:none; font-weight:700; font-size:14px; }
   .panel-header a.volver:hover { color:var(--op-text); }
@@ -2106,7 +2106,7 @@ _ADMIN_CLIENTES_ESTILO = """
   .acciones-mailing button { border:none; background:var(--op-accent); color:#fff; border-radius:var(--op-r-sm);
                              padding:10px 14px; cursor:pointer; font-weight:700;
                              transition:background-color var(--op-dur) var(--op-ease), transform var(--op-dur) var(--op-ease), box-shadow var(--op-dur) var(--op-ease); }
-  .acciones-mailing button:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(200,16,46,.35); }
+  .acciones-mailing button:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(213,47,39,.35); }
   .acciones-mailing button:active { background:var(--op-accent-press); transform:translateY(0); }
   .acciones-mailing button[disabled] { opacity:.45; cursor:not-allowed; }
   .acciones-mailing span { color:var(--op-text-dim); font-size:var(--op-fs-small); }
@@ -2192,9 +2192,9 @@ _CADETE_ESTILO = """
     --op-text: #f2f4f8;
     --op-text-dim: #aab0bd;
     --op-text-faint: #6f7683;
-    --op-accent: #c8102e;
-    --op-accent-hover: #dd1533;
-    --op-accent-press: #a10d24;
+    --op-accent: #d52f27;
+    --op-accent-hover: #b3231c;
+    --op-accent-press: #9c211b;
     --op-accent-bg: #2a1216;
     --op-accent-border: #5c2430;
     --op-danger-text: #ff9baa;
@@ -2214,7 +2214,7 @@ _CADETE_ESTILO = """
   .tarjeta input, .tarjeta button { width:100%; padding:14px; border-radius:var(--op-r-sm); border:1px solid var(--op-border-strong); font-size:16px; margin-bottom:10px; box-sizing:border-box; }
   .tarjeta input { background:var(--op-surface-2); color:var(--op-text); font-family:inherit; }
   .tarjeta button { background:var(--op-accent); color:#fff; border:0; font-weight:700; cursor:pointer; transition:background-color var(--op-dur) var(--op-ease), transform var(--op-dur) var(--op-ease), box-shadow var(--op-dur) var(--op-ease); }
-  .tarjeta button:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(200,16,46,.35); }
+  .tarjeta button:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(213,47,39,.35); }
   .tarjeta button:active { background:var(--op-accent-press); transform:translateY(0); }
   .error { color:var(--op-danger-text); font-size:14px; }
   .panel { max-width:480px; margin:0 auto; padding:16px; }
@@ -2232,7 +2232,7 @@ _CADETE_ESTILO = """
   .form-fecha-label { display:block; margin:8px 0 4px; font-size:13px; color:var(--op-text-dim); }
   .tarea-toggle, .tarea-cerrar { cursor:pointer; font:inherit; }
   .tarea-toggle { border:0; border-radius:var(--op-r-sm); background:var(--op-accent); color:#fff; font-weight:700; min-height:44px; padding:0 16px; transition:background-color var(--op-dur) var(--op-ease), transform var(--op-dur) var(--op-ease), box-shadow var(--op-dur) var(--op-ease); }
-  .tarea-toggle:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(200,16,46,.35); }
+  .tarea-toggle:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(213,47,39,.35); }
   .tarea-toggle:active { background:var(--op-accent-press); transform:translateY(0); }
   .tarea-cerrar { border:0; background:transparent; color:var(--op-text-dim); font-size:20px; line-height:1; padding:4px 8px; margin:0 0 8px; }
   .tarea-cerrar:hover, .tarea-cerrar:focus-visible { color:var(--op-text); }
@@ -2247,7 +2247,7 @@ _CADETE_ESTILO = """
   .tarea-direccion-sugerencias li:last-child button { border-bottom:0; }
   .tarea-direccion-sugerencias button:hover, .tarea-direccion-sugerencias button:focus-visible { background:var(--op-surface-3); outline:0; }
   .nota-campos button { border:0; border-radius:var(--op-r-sm); background:var(--op-accent); color:#fff; cursor:pointer; font:inherit; font-weight:700; min-height:44px; padding:0 14px; transition:background-color var(--op-dur) var(--op-ease), transform var(--op-dur) var(--op-ease), box-shadow var(--op-dur) var(--op-ease); }
-  .nota-campos button:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(200,16,46,.35); }
+  .nota-campos button:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(213,47,39,.35); }
   .nota-campos button:active { background:var(--op-accent-press); transform:translateY(0); }
   .nota-derivar-vlad-label { display:flex; align-items:center; gap:6px; color:var(--op-text); font-size:14px; }
   .nota-derivar-vlad-label input { width:auto; min-height:0; border:0; background:none; padding:0; border-radius:0; }
@@ -2284,7 +2284,7 @@ _CADETE_ESTILO = """
   .btn-visto.visto, .btn-visto.visto:disabled { border:0; background:#16a34a; color:#fff; opacity:1; cursor:default; }
   .btn-direcciones:hover, .btn-editar-entrega:hover, .btn-derivar-vlad:hover, .btn-agregar-direccion-cadete:hover { background:var(--op-surface-3); }
   .btn-enviar-recibo, .btn-completar-tarea { border:0; background:var(--op-accent); color:#fff; }
-  .btn-enviar-recibo:hover, .btn-completar-tarea:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(200,16,46,.35); }
+  .btn-enviar-recibo:hover, .btn-completar-tarea:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(213,47,39,.35); }
   .btn-enviar-recibo:active, .btn-completar-tarea:active { background:var(--op-accent-press); transform:translateY(0); }
   @media (max-width: 700px) {
     .pedido-acciones { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); }
@@ -2338,7 +2338,7 @@ _CADETE_ESTILO = """
   .series-acciones button { min-height:48px; border-radius:var(--op-r-sm); font-weight:700; cursor:pointer; border:1px solid var(--op-border-strong); background:var(--op-surface-2); color:var(--op-text); transition:background-color var(--op-dur) var(--op-ease); }
   .series-acciones button:hover { background:var(--op-surface-3); }
   #series-enviar { border:0; background:var(--op-accent); color:#fff; transition:background-color var(--op-dur) var(--op-ease), transform var(--op-dur) var(--op-ease), box-shadow var(--op-dur) var(--op-ease); }
-  #series-enviar:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(200,16,46,.35); }
+  #series-enviar:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(213,47,39,.35); }
   #series-enviar:active { background:var(--op-accent-press); transform:translateY(0); }
   button, a[class*="btn"] { cursor:pointer; }
   button:focus-visible, a[class*="btn"]:focus-visible { outline:2px solid var(--op-accent); outline-offset:2px; }
@@ -2348,7 +2348,7 @@ _CADETE_ESTILO = """
 
 _ADMIN_CLIENTES_PWA_HEAD = """
 <script src="/fechas.js" defer></script>
-<link rel="stylesheet" href="/admin-dialogos.css?v=2">
+<link rel="stylesheet" href="/admin-dialogos.css?v=3">
 <script src="/admin-dialogos.js?v=2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="/admin-clientes.webmanifest">
@@ -2358,7 +2358,7 @@ _ADMIN_CLIENTES_PWA_HEAD = """
 
 _CADETE_PWA_HEAD = """
 <script src="/fechas.js" defer></script>
-<link rel="stylesheet" href="/admin-dialogos.css?v=2">
+<link rel="stylesheet" href="/admin-dialogos.css?v=3">
 <script src="/admin-dialogos.js?v=2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="/admin-cadete.webmanifest">
@@ -4645,7 +4645,7 @@ def admin_clientes_historial(cliente_id: str, request: Request):
 <div class="panel">
   <div class="panel-header">
     <h1>Historial de {html.escape(nombre_cliente) or "cliente"}</h1>
-    <a class="volver" href="/admin/clientes/lista">← Volver</a>
+    <a class="volver admin-volver ttra-volver ttra-volver-flecha" href="/admin/clientes/lista" aria-label="Volver" title="Volver"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
   </div>
   {saldo_html}
   <section class="subseccion">
@@ -6139,7 +6139,7 @@ def _pagina_papelera(request: Request, titulo_pagina: str, pedidos_borrados, tar
 </head><body>
 <div class="panel">
   <div class="panel-header"><h1>{titulo_pagina}</h1>
-    <div class="panel-header-acciones"><a class="btn-clientes" href="{url_salir}">Volver</a></div>
+    <div class="panel-header-acciones"><a class="volver admin-volver ttra-volver ttra-volver-flecha" href="{url_salir}" aria-label="Volver" title="Volver"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a></div>
   </div>
   <section>{items_html}</section>
 </div>
@@ -7739,7 +7739,7 @@ _SALDO_CADETE_ESTILO = """
   .saldo-total.a-favor strong { color:var(--op-success); }
   .pago-ayuda { margin:0; color:var(--op-text-dim); font-size:var(--op-fs-small); }
   .ver-comprobante, .btn-subir-comprobante { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; min-height:40px; margin-top:8px; padding:0 14px; border:0; border-radius:var(--op-r-sm); background:var(--op-accent); color:#fff; font:inherit; font-weight:700; text-decoration:none; cursor:pointer; transition:background-color var(--op-dur) var(--op-ease), transform var(--op-dur) var(--op-ease), box-shadow var(--op-dur) var(--op-ease); }
-  .ver-comprobante:hover, .btn-subir-comprobante:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(200,16,46,.35); }
+  .ver-comprobante:hover, .btn-subir-comprobante:hover { background:var(--op-accent-hover); transform:translateY(-1px); box-shadow:0 4px 10px rgba(213,47,39,.35); }
   .ver-comprobante:active, .btn-subir-comprobante:active { background:var(--op-accent-press); transform:translateY(0); }
   .sin-comprobante { display:block; margin-top:4px; color:var(--op-text-dim); font-size:var(--op-fs-micro); }
   a.volver { color:var(--op-text-dim); text-decoration:none; font-weight:700; }
@@ -7848,7 +7848,7 @@ def admin_cadete_saldo(request: Request):
     return f"""<!doctype html><html lang="es"><head><meta charset="utf-8">
 <title>Saldo</title>{_CADETE_PWA_HEAD}{_CADETE_ESTILO}{_SALDO_CADETE_ESTILO}</head><body class="op-cadete">
 <div class="panel">
-  <div class="panel-header"><h1>Saldo{" de " + html.escape(nombre_vista) if es_admin else ""}</h1><a class="volver" href="{volver}">← Volver</a></div>
+  <div class="panel-header"><h1>Saldo{" de " + html.escape(nombre_vista) if es_admin else ""}</h1><a class="volver admin-volver ttra-volver ttra-volver-flecha" href="{volver}" aria-label="Volver" title="Volver"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a></div>
   {selector_html}
   <div class="saldo-total{" a-favor" if saldo < 0 else ""}"><p>{titulo_total}</p><strong>$ {_formatear_entero_ar(abs(saldo))}</strong>
     <p>{detalle_total}</p></div>
@@ -7878,7 +7878,7 @@ formPago?.addEventListener("submit", async (e) => {{
   e.preventDefault();
   const saldo = Number(formPago.dataset.saldo) || 0;
   const situacion = saldo > 0 ? `Le debés ${{pesos(saldo)}}.` : saldo < 0 ? `Tenés ${{pesos(-saldo)}} a favor.` : "No le debés nada.";
-  const valor = await TTRAdminPedir(`¿Cuánto le transferiste? ${{situacion}}`, "", "Enviar", "numeric");
+  const valor = await TTRAdminPedir(`¿Cuánto le transferiste? ${{situacion}} Ingresá pesos enteros, sin puntos ni comas.`, "", "Enviar", "numeric");
   if (valor === null) return;
   const monto = Math.round(Number(valor.replace(/[^0-9]/g, "")) || 0);
   if (monto <= 0) {{ await TTRAdminAviso("Ingresá un monto mayor a cero"); return; }}
@@ -7921,7 +7921,7 @@ document.querySelectorAll("input[type=file][data-pago]").forEach((input) => inpu
   location.reload();
 }}));
 document.querySelectorAll(".btn-monto").forEach((b) => b.addEventListener("click", async () => {{
-  const v = await TTRAdminPedir("Nuevo monto en pesos", b.dataset.monto, "Enviar", "decimal");
+  const v = await TTRAdminPedir("Nuevo monto en pesos (sin puntos ni comas)", b.dataset.monto, "Enviar", "numeric");
   if (v !== null && v.trim() !== "" && !isNaN(Number(v))) enviar("/admin/cadete/movimientos/" + b.dataset.id, "PUT", {{monto_ars: Math.round(Number(v))}});
 }}));
 document.querySelectorAll(".btn-borrar-mov").forEach((b) => b.addEventListener("click", async () => {{
@@ -7960,7 +7960,7 @@ def admin_cadetes(request: Request):
     return f"""<!doctype html><html lang="es"><head><meta charset="utf-8">
 <title>Cadetes</title>{_CADETE_PWA_HEAD}{_CADETE_ESTILO}{_SALDO_CADETE_ESTILO}</head><body class="op-cadete">
 <div class="panel">
-  <div class="panel-header"><h1>Cadetes</h1><a class="volver" href="/admin/clientes">← Volver</a></div>
+  <div class="panel-header"><h1>Cadetes</h1><a class="volver admin-volver ttra-volver ttra-volver-flecha" href="/admin/clientes" aria-label="Volver" title="Volver"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a></div>
   <p class="pago-ayuda">Quien se registra con la clave del cadete queda pendiente hasta que lo apruebes. Solo los aprobados aparecen para derivarles entregas y notas.</p>
   <p id="aviso" role="status" class="pago-ayuda"></p>
   <section>{lista}</section>

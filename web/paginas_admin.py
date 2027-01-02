@@ -1254,7 +1254,7 @@ def admin_clientes_historial(cliente_id: str, request: Request):
 <div class="panel">
   <div class="panel-header">
     <h1>Historial de {html.escape(nombre_cliente) or "cliente"}</h1>
-    <a class="volver" href="/admin/clientes/lista">← Volver</a>
+    <a class="volver admin-volver ttra-volver ttra-volver-flecha" href="/admin/clientes/lista" aria-label="Volver" title="Volver"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
   </div>
   <section class="subseccion">
     <h2>Pedidos confirmados</h2>

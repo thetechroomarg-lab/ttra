@@ -9,8 +9,8 @@ def test_campos_de_importes_solicitan_teclado_numerico():
     assert re.search(r'id="mov-monto"[^>]*inputmode="numeric"', app)
     assert re.search(r'input\.type = "number";\s*input\.inputMode = "decimal";', app)
     assert re.search(r'id="alta-celular"[^>]*inputmode="numeric"', app)
-    assert 'TTRAdminPedir(`¿Cuánto le transferiste? ${{situacion}}`, "", "Enviar", "numeric")' in app
-    assert 'TTRAdminPedir("Nuevo monto en pesos", b.dataset.monto, "Enviar", "decimal")' in app
+    assert 'TTRAdminPedir(`¿Cuánto le transferiste? ${{situacion}} Ingresá pesos enteros, sin puntos ni comas.`, "", "Enviar", "numeric")' in app
+    assert 'TTRAdminPedir("Nuevo monto en pesos (sin puntos ni comas)", b.dataset.monto, "Enviar", "numeric")' in app
 
 
 def test_todos_los_inputs_number_explicitan_el_teclado():

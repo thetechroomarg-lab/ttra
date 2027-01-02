@@ -8,26 +8,26 @@
   @font-face { font-family: 'Instrument Serif'; src: url('/fonts/instrument-serif-latin-400-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
 
   :root {
-    --op-bg: #141414;
-    --op-surface: #1c1c1c;
-    --op-surface-2: #252525;
-    --op-surface-3: #303030;
-    --op-border: #2c2c2c;
-    --op-border-strong: #404040;
-    --op-text: #f2f2f2;
-    --op-text-dim: #ababab;
-    --op-text-faint: #8a8a8a;
-    --op-accent: #d7262f;
-    --op-accent-hover: #ea3a40;
-    --op-accent-press: #b51d25;
+    --op-bg: #0d0d0c;
+    --op-surface: #1c1c1a;
+    --op-surface-2: #2a2926;
+    --op-surface-3: #393733;
+    --op-border: #2a2926;
+    --op-border-strong: #494640;
+    --op-text: #ecebe4;
+    --op-text-dim: #9d9b92;
+    --op-text-faint: #8f8b80;
+    --op-accent: #d52f27;
+    --op-accent-hover: #b3231c;
+    --op-accent-press: #9c211b;
     --op-accent-bg: #2e1617;
     --op-accent-border: #6b2a2c;
     --op-danger-text: #ff8a85;
     --op-success: #4ade9b;
     --op-success-bg: #12261c;
     --op-success-border: #24563b;
-    --op-warning: #f2c46d;
-    --op-input-bg: #171717;
+    --op-warning: #ffb21a;
+    --op-input-bg: #131311;
     --op-r-sm: 8px;
     --op-r-md: 10px;
     --op-r-lg: 14px;
@@ -42,7 +42,7 @@
     --op-serif: 'Instrument Serif', Georgia, serif;
     --op-mono: 'Geist Mono', ui-monospace, monospace;
     --op-shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 12px 32px -18px rgba(0,0,0,.7);
-    --op-focus: #ff7a6e;
+    --op-focus: #ffb21a;
   }
   html[data-classic-theme="light"] {
     --op-bg: #f4f4f2;
@@ -130,13 +130,13 @@
     border-radius: var(--op-r-sm); font-weight: 600; letter-spacing: -.005em;
     transition: background-color var(--op-dur) var(--op-ease), border-color var(--op-dur) var(--op-ease), color var(--op-dur) var(--op-ease), transform var(--op-dur) var(--op-ease), box-shadow var(--op-dur) var(--op-ease);
   }
-  body :is(.tarjeta button, .tarea-toggle, .tarea-campos button, .nota-campos button, .btn-enviar-recibo, .btn-completar-tarea, #series-enviar, #direccion-guardar, #fecha-entrega-guardar, #mail-enviar, .acciones-mailing button, #btn-nuevo-cliente, .admin-vista button[type=submit]) {
+  body :is(.tarjeta button, .tarea-toggle, .tarea-campos button, .nota-campos button, .btn-enviar-recibo, .btn-completar-tarea, #series-enviar, #recibo-manual-enviar, #direccion-cadete-guardar, #confirmar-completado-aceptar, #direccion-guardar, #fecha-entrega-guardar, #mail-enviar, .acciones-mailing button, #btn-nuevo-cliente, .admin-vista button[type=submit]) {
     background: var(--op-accent); border: 1px solid var(--op-accent); color: #fff;
-    box-shadow: 0 1px 0 rgba(255,255,255,.14) inset, 0 6px 16px -10px rgba(215,38,47,.9);
+    box-shadow: 0 1px 0 rgba(255,255,255,.14) inset, 0 6px 16px -10px rgba(213,47,39,.9);
   }
-  body :is(.tarjeta button, .tarea-toggle, .tarea-campos button, .nota-campos button, .btn-enviar-recibo, .btn-completar-tarea, #series-enviar, #direccion-guardar, #fecha-entrega-guardar, #mail-enviar, .acciones-mailing button, #btn-nuevo-cliente, .admin-vista button[type=submit]):hover:not(:disabled) {
+  body :is(.tarjeta button, .tarea-toggle, .tarea-campos button, .nota-campos button, .btn-enviar-recibo, .btn-completar-tarea, #series-enviar, #recibo-manual-enviar, #direccion-cadete-guardar, #confirmar-completado-aceptar, #direccion-guardar, #fecha-entrega-guardar, #mail-enviar, .acciones-mailing button, #btn-nuevo-cliente, .admin-vista button[type=submit]):hover:not(:disabled) {
     background: var(--op-accent-hover); border-color: var(--op-accent-hover); transform: translateY(-1px);
-    box-shadow: 0 1px 0 rgba(255,255,255,.16) inset, 0 10px 20px -10px rgba(215,38,47,.95);
+    box-shadow: 0 1px 0 rgba(255,255,255,.16) inset, 0 10px 20px -10px rgba(213,47,39,.95);
   }
   body :is(button, a[class*="btn"]):active:not(:disabled) { transform: translateY(0) scale(.98); }
   body :is(button, a[class*="btn"]):disabled { opacity: .45; cursor: not-allowed; transform: none; box-shadow: none; }
@@ -211,6 +211,8 @@
   body :is(.modal-series, .modal-direccion, .modal-fecha-entrega, .modal-mail) h2 { margin: 0 0 12px; font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
   @keyframes op-entrar { from { opacity: 0; transform: translateY(10px) scale(.985); } to { opacity: 1; transform: none; } }
 
+  /* El ámbar de la pizarra destaca los importes, sin sustituir los CTA ni los estados de éxito. */
+  body :is(.entrega-totales dd, .entrega-total strong, .pago-base strong, .total-cadete, .recibo-manual-total, .saldo-cadete-resumen strong, .saldo-total:not(.a-favor)>strong) { color: var(--op-warning); }
   /* --- Vacíos y avisos --- */
   body .vacio { padding: 40px 16px; border: 1px dashed var(--op-border); border-radius: var(--op-r-md); color: var(--op-text-faint); }
   body .tarea-direccion-sugerencias { border-radius: var(--op-r-sm); overflow: hidden; box-shadow: 0 16px 32px -16px rgba(0,0,0,.7); }
