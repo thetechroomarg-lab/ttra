@@ -89,6 +89,16 @@
     document.body.append(dlg); document.documentElement.classList.add('ai-visor-abierto');
     visorAbierto = dlg; dlg.showModal(); ir(0); cerrar.focus({ preventScroll: true });
   }
+  window.ttraAbrirImagenProducto = async (producto, origen) => {
+    if (visorAbierto || !origen?.isConnected) return false;
+    const [index, keyed] = await Promise.all([manifest, byKey]);
+    const entry = index[producto?.nombre] || keyed[nameKey(producto?.nombre)];
+    const color = producto.colores?.[0];
+    const imagen = color ? variante(entry, color) : entry?.[0];
+    if (!imagen?.src || imagen.src === placeholder || !origen.isConnected || visorAbierto) return false;
+    abrirVisor([zoomDe(imagen.src)], 0, producto.nombre + (imagen.color ? ' · ' + imagen.color : ' · Imagen de referencia'), origen, [imagen.src], true);
+    return true;
+  };
   function carrusel(fotos, alt) {
     let i = 0; const n = fotos.length;
     const caja = document.createElement('div'); caja.className = 'ai-carrusel';

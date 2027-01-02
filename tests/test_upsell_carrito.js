@@ -1,0 +1,17 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const ctx={window:{}};
+vm.createContext(ctx); vm.runInContext(fs.readFileSync('web/static/carrito.js','utf8'),ctx);
+const c=ctx.window.TTRACarrito;
+const base={nombre:'Base',usd:1000,cantidad:1};
+const acc={nombre:'Acc',usd:60,pesos:102900,transferencia:106082,cantidad:1,sugerido_de:'Base',upsell_descuento:true};
+const catalogo={'Base':base,'Acc':{nombre:'Acc',usd:65,pesos:111475,transferencia:114923}};
+assert.equal(c.precioSugerido(catalogo.Acc,true).usd,60);
+assert.equal(c.precioSugerido(catalogo.Acc,false).usd,65);
+assert.equal(c.ajustarSugeridos([base,acc],catalogo)[1].usd,60);
+assert.equal(c.ajustarSugeridos([acc],catalogo).length,0);
+assert.equal(c.ajustarSugeridos([base,acc],{'Base':base}).length,1);
+assert.equal(c.ajustarSugeridos([base,{...acc,cantidad:2}],catalogo)[1].cantidad,1);
+assert.ok(fs.readFileSync('web/static/catalog-images.js','utf8').includes('window.ttraAbrirImagenProducto'));
+console.log('Upsell cart tests OK');
