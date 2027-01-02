@@ -1714,7 +1714,8 @@ function cargarCarrito() {
 }
 
 function guardarCarrito(carrito) {
-  const normalizado = catalogoListo ? ajustarCargadoresPromo(carrito, catalogoPlanoActual()) : carrito;
+  const plano = catalogoPlanoActual();
+  const normalizado = catalogoListo ? TTRACarrito.ajustarSugeridos(ajustarCargadoresPromo(carrito, plano), plano) : carrito;
   localStorage.setItem(CLAVE_CARRITO, JSON.stringify(normalizado));
   renderCarrito();
 }
@@ -1839,7 +1840,7 @@ function descuentoMailingAplicado(carrito) {
   let transferencia = 0;
 
   carrito.forEach((it) => {
-    if (it.promo || it.merch || (!conTope && !productosElegibles.has(it.nombre)) || !it.usd) return;
+    if (it.promo || it.merch || it.upsell_descuento || (!conTope && !productosElegibles.has(it.nombre)) || !it.usd) return;
     const descuentoUsdUnit = Math.min(Number(descuento.descuento_usd_por_item) || 0, Number(it.usd) || 0);
     if (descuentoUsdUnit <= 0) return;
     cantidad += it.cantidad;
@@ -1939,6 +1940,7 @@ function cambiarCantidad(nombre, color, delta) {
   const carrito = cargarCarrito();
   const item = carrito.find((it) => mismoItemCarrito(it, nombre, color));
   if (!item) return;
+  if (item.sugerido_de && delta > 0) return;
   item.cantidad += delta;
   const nuevo = item.cantidad > 0 ? carrito : carrito.filter((it) => !mismoItemCarrito(it, nombre, color));
   guardarCarrito(nuevo);
@@ -1995,7 +1997,7 @@ function calcularDescuento(carrito) {
 function calcularDescuentoMinorista(carrito) {
   // El cargador de premio promocional no cuenta para el descuento por cantidad.
   // Tampoco cuenta el merchandising propio: no tiene descuento por cantidad.
-  const productos = carrito.filter((it) => !it.promo && !it.merch);
+  const productos = carrito.filter((it) => !it.promo && !it.merch && !it.upsell_descuento);
   const cantidadTotal = productos.reduce((n, it) => n + it.cantidad, 0);
   const porUnidad = descuentoPorUnidad(cantidadTotal);
   if (porUnidad === 0) return null;
@@ -2015,12 +2017,12 @@ function itemCarritoHtml(it) {
   const precios = preciosDe({ usd: totalUsd, pesos: totalPesos });
   return `
     <div class="item-carrito">
-      <p class="item-nombre">${escapeHtml(it.nombre)}${colorTexto}</p>
+      <p class="item-nombre">${escapeHtml(it.nombre)}${colorTexto}${it.upsell_descuento ? " · Promoción US$ 5" : ""}</p>
       <p class="item-precios">${preciosCarritoHtml(precios)}</p>
       <div class="item-controles">
         <button class="btn-menos" data-nombre="${escapeHtml(it.nombre)}" data-color="${colorAttr}" type="button">-</button>
         <span>${it.cantidad}</span>
-        <button class="btn-mas" data-nombre="${escapeHtml(it.nombre)}" data-color="${colorAttr}" type="button">+</button>
+        <button class="btn-mas" data-nombre="${escapeHtml(it.nombre)}" data-color="${colorAttr}" type="button" ${it.sugerido_de ? "disabled" : ""}>+</button>
         <button class="btn-quitar" data-nombre="${escapeHtml(it.nombre)}" data-color="${colorAttr}" type="button">Quitar</button>
       </div>
     </div>
@@ -2978,6 +2980,10 @@ document.getElementById("btn-aplicar-codigo").addEventListener("click", async ()
     await avisar({ titulo: "Tu carrito está vacío", texto: "Agregá productos al carrito antes de aplicar un código." });
     return;
   }
+  if (carrito.some(it => it.upsell_descuento)) {
+    await avisar({titulo:"Elegí una promoción",texto:"El descuento de complementos no se acumula con códigos. Para usar tu código, quitá el complemento promocional y volvé a agregarlo desde el catálogo."});
+    return;
+  }
   const input = document.getElementById("input-codigo-mailing");
   const codigo = (input?.value || "").trim().toUpperCase();
   if (!codigo) {
@@ -3036,6 +3042,7 @@ async function registrarPedidoEnClientes(carrito, fecha_entrega, direccion_entre
     cantidad: it.cantidad,
     usd_unitario: it.usd || 0,
     usd_subtotal: (it.usd || 0) * it.cantidad,
+    ...(it.sugerido_de ? { sugerido_de: it.sugerido_de, upsell_descuento: Boolean(it.upsell_descuento) } : {}),
   }));
   const respuesta = await fetch("/api/pedidos", {
     method: "POST",
@@ -3053,6 +3060,10 @@ async function registrarPedidoEnClientes(carrito, fecha_entrega, direccion_entre
   if (respuesta.status === 409) {
     if (body.conflicto === "codigo_promo") borrarRegaloPromo();
     if (body.conflicto === "codigo_descuento") borrarDescuentoMailing();
+    if (body.conflicto === "upsell") {
+      await avisar({ titulo: "Revisá los complementos", texto: body.error });
+      return false;
+    }
     if (body.conflicto === "envio") {
       await avisar({ titulo: "El costo de envío cambió", texto: body.error || "Confirmá nuevamente." });
       return false;

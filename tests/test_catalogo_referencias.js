@@ -21,7 +21,12 @@ test('Solo los colores indicados admiten una referencia sin color', async () => 
   })) {
     for (const c of colores) {
       const v = variante(index[nombre], c);
-      assert.equal(v.color, null);
+      // La referencia sigue autorizada, pero una foto exacta del mismo color
+      // publicada después tiene prioridad (también cuando comparte el archivo).
+      const referencia = index[nombre].find(x => x.color === null && x.referenciaPara?.includes(c));
+      assert.ok(referencia, `Falta referencia autorizada de ${nombre} / ${c}`);
+      const exacta = index[nombre].find(x => x.color === c);
+      assert.equal(v, exacta || referencia);
       assert.match(v.src, /\.webp$/);
       assert.equal((await context.window.ttraImagenProducto({nombre,colores:[c]})).src,v.src);
     }

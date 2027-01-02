@@ -11,6 +11,7 @@ function fixture() {
       add: (name) => values.add(name),
       remove: (name) => values.delete(name),
       contains: (name) => values.has(name),
+      toggle: (name, force) => { const on = force === undefined ? !values.has(name) : Boolean(force); if (on) values.add(name); else values.delete(name); return on; },
     };
   };
   const style = () => {

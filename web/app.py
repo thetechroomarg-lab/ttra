@@ -41,7 +41,7 @@ from web.supabase_client import get_client
 from web import cotizacion as cotizacion_admin
 from web import precios_recibo
 from web import ganancia_servicio
-from web import remeras
+from web import remeras, upsell_logistica
 from web import stock_usados
 from web import zona_envio
 from web.ui_helpers import (
@@ -5273,6 +5273,8 @@ class DetallePedidoIn(BaseModel):
     cantidad: int = Field(ge=1, le=100)
     usd_unitario: Decimal = Field(ge=0)
     usd_subtotal: Decimal = Field(ge=0)
+    sugerido_de: str | None = Field(default=None, max_length=300)
+    upsell_descuento: bool = False
 
 
 class PedidoIn(BaseModel):
@@ -5537,6 +5539,24 @@ def _crear_pedido(entrada: PedidoIn, request: Request, background_tasks: Backgro
         if producto.get("nombre")
     }
     proveedores = _cargar_proveedores()
+    sugeridos = [it for it in entrada.detalle if it.sugerido_de or it.upsell_descuento]
+    upsell_error = JSONResponse({"error": "La promoción de complementos cambió. Retirá los sugeridos y volvé a elegirlos.", "conflicto": "upsell"}, status_code=409)
+    if sugeridos:
+        # La marca del cliente no autoriza un precio ni una visita a un proveedor.
+        if modo_precio != "minorista" or sum(it.upsell_descuento for it in sugeridos) > 1:
+            return upsell_error
+        if any(it.upsell_descuento for it in sugeridos) and (entrada.codigo_descuento or entrada.codigo_promo):
+            return JSONResponse({"error": "El descuento de sugeridos no se acumula con códigos. Podés quitar el complemento promocional o el código y volver a confirmar.", "conflicto": "upsell"}, status_code=409)
+        ruta = _proveedores_upsell_hoy(client)
+        costos_upsell = _cargar_costos()
+        bases = {it.nombre for it in entrada.detalle if not it.sugerido_de and not it.upsell_descuento}
+        nombres = [it.nombre for it in entrada.detalle]
+        for item in sugeridos:
+            if not item.sugerido_de or item.sugerido_de not in bases or item.cantidad != 1 or nombres.count(item.nombre) != 1:
+                return upsell_error
+            base, candidato = por_nombre.get(item.sugerido_de), por_nombre.get(item.nombre)
+            if not base or not candidato or not upsell_logistica.candidato_valido(base,candidato,proveedores,costos_upsell,ruta):
+                return upsell_error
     detalle = []
     productos_pedido = []
     total_bruto_usd = Decimal("0")
@@ -5579,6 +5599,8 @@ def _crear_pedido(entrada: PedidoIn, request: Request, background_tasks: Backgro
             precio_autorizado = pedidos.decimal_monetario(producto.get("usd"))
         except ValueError:
             return error_precios
+        if item.upsell_descuento:
+            precio_autorizado -= upsell_logistica.DESCUENTO
         if precio_autorizado < 0 or item.usd_unitario != precio_autorizado:
             return error_precios
 
@@ -5598,7 +5620,7 @@ def _crear_pedido(entrada: PedidoIn, request: Request, background_tasks: Backgro
         total_bruto_usd += subtotal_autorizado
         es_merch = bool(producto.get("merch"))
         # El merchandising no cuenta para el descuento por cantidad ni para ninguna promoción.
-        if not es_merch:
+        if not es_merch and not item.upsell_descuento:
             cantidad_total += item.cantidad
         if item.nombre == merchandising.NOMBRE_REMERA:
             remeras_pedidas[color] = remeras_pedidas.get(color, 0) + item.cantidad
@@ -5627,6 +5649,7 @@ def _crear_pedido(entrada: PedidoIn, request: Request, background_tasks: Backgro
             "usd_unitario": pedidos.numero_monetario_db(precio_autorizado),
             "usd_subtotal": pedidos.numero_monetario_db(subtotal_autorizado),
             "proveedor": merchandising.PROVEEDOR if es_merch else resolver_proveedor(proveedores, item.nombre),
+            **({"sugerido_de": item.sugerido_de, "upsell_descuento": item.upsell_descuento} if item.sugerido_de else {}),
         })
         etiqueta = f"{item.nombre} ({color})" if color else item.nombre
         if etiqueta not in productos_pedido:
@@ -5671,6 +5694,18 @@ def _crear_pedido(entrada: PedidoIn, request: Request, background_tasks: Backgro
             descuento["descuento"]["usd"]
         )
 
+    if sugeridos:
+        for item in sugeridos:
+            margen = upsell_logistica.margen(por_nombre[item.nombre], costos_upsell)
+            if item.upsell_descuento:
+                atribuible = upsell_logistica.DESCUENTO
+            else:
+                atribuible = descuento_cantidad_usd / cantidad_total if cantidad_total else Decimal("0")
+                if fila_descuento and (fila_descuento.get("tope_total_usd") is not None or item.nombre in (fila_descuento.get("productos") or [])):
+                    importe = pedidos.decimal_monetario(fila_descuento.get("descuento_usd") or _DESCUENTO_MAILING_USD)
+                    atribuible += min(importe, descuento_mailing_usd, item.usd_unitario)
+            if margen is None or margen - atribuible <= upsell_logistica.MARGEN_MINIMO:
+                return upsell_error
     descuento_usd = min(
         descuento_cantidad_usd + descuento_mailing_usd,
         total_bruto_usd,
@@ -7206,6 +7241,39 @@ def api_productos():
     el catálogo, expuestos como feed para consumidores externos (ej. la rutina
     de mailing corriendo en un checkout que no tiene productos.json local)."""
     return _cargar_productos()
+
+
+def _proveedores_upsell_hoy(client):
+    """Consulta privada: nunca devuelve filas ni proveedores al navegador."""
+    try:
+        filas = []
+        for inicio in range(0, 10000, 500):
+            lote = client.table("pedidos").select("fecha,detalle,borrado_en,recibo_enviado_en").is_("borrado_en", "null").is_("recibo_enviado_en", "null").range(inicio, inicio + 499).execute().data or []
+            filas.extend(lote)
+            if len(lote) < 500:
+                return upsell_logistica.proveedores_del_dia(filas, entregas.ahora_argentina())
+        return set()
+    except Exception:
+        logger.exception("No se pudo determinar la ruta de sugeridos")
+        return set()
+
+
+@app.get("/api/sugeridos")
+def api_sugeridos(producto: str, request: Request):
+    catalogo_autorizado, modo = _catalogo_autorizado(request)
+    if modo != "minorista" or not producto or len(producto) > 300:
+        return {"productos": []}
+    base = next((p for p in catalogo_autorizado if p.get("nombre") == producto), None)
+    if not base or catalogo.seccion_de(base) not in ("Celulares", "Tablets", "Notebooks y Macbooks"):
+        return {"productos": []}
+    try:
+        ruta = _proveedores_upsell_hoy(get_client())
+    except Exception:
+        ruta = set()
+    productos = upsell_logistica.sugerencias(base, catalogo_autorizado, _cargar_proveedores(), _cargar_costos(), ruta, modo)
+    clave_cargador = promo_cargador.promo_para_producto(base)
+    oferta_cargador = promo_cargador.item_promo(clave_cargador, _cargar_cotizacion_catalogo()) if clave_cargador else None
+    return JSONResponse({"productos": productos, "oferta_cargador": oferta_cargador}, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/api/recomendados")

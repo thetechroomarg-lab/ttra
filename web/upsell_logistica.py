@@ -26,7 +26,10 @@ def proveedores_del_dia(filas, ahora):
         if fila.get('borrado_en') or fila.get('recibo_enviado_en'):
             continue
         try:
-            fecha = datetime.fromisoformat(str(fila['fecha']).replace('Z','+00:00')).astimezone(ZONA)
+            fecha = datetime.fromisoformat(str(fila['fecha']).replace('Z','+00:00'))
+            if fecha.tzinfo is None:
+                continue
+            fecha = fecha.astimezone(ZONA)
         except (TypeError, ValueError, KeyError):
             continue
         if fecha.date() != ahora.date() or fecha > ahora:
