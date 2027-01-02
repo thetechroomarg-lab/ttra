@@ -2389,7 +2389,7 @@ _ALTA_CLIENTE_HTML = """<dialog class="alta-cliente" id="alta-cliente" aria-labe
       <div class="alta-campo"><label for="alta-nombre">Nombre</label><input id="alta-nombre" name="nombre" autocomplete="off" maxlength="80" required></div>
       <div class="alta-campo"><label for="alta-apellido">Apellido</label><input id="alta-apellido" name="apellido" autocomplete="off" maxlength="80" required></div>
       <div class="alta-campo alta-campo-ancho"><label for="alta-email">Email</label><input id="alta-email" name="email" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" required></div>
-      <div class="alta-campo"><label for="alta-celular">Celular</label><input id="alta-celular" name="celular" type="tel" inputmode="tel" autocomplete="off" placeholder="351 123 4567" maxlength="30" required></div>
+      <div class="alta-campo"><label for="alta-celular">Celular</label><input id="alta-celular" name="celular" type="tel" inputmode="numeric" autocomplete="off" placeholder="351 123 4567" maxlength="30" required></div>
       <div class="alta-campo"><label for="alta-provincia">Provincia</label><select id="alta-provincia" name="provincia" required>OPCIONES</select></div>
       <p class="alta-cliente-separador">Domicilio <small>(opcional)</small></p>
       <div class="alta-campo alta-campo-ancho"><label for="alta-direccion">Dirección</label><div class="tarea-direccion-wrap"><input id="alta-direccion" name="direccion" autocomplete="off" placeholder="Ej.: Av. Colón 123, Córdoba" maxlength="500"><ul id="alta-direccion-sugerencias" class="tarea-direccion-sugerencias" role="listbox" aria-label="Sugerencias de dirección" hidden></ul></div></div>
@@ -4316,6 +4316,7 @@ function renderItemsReciboManual() {{
     span.textContent = item.nombre;
     const input = document.createElement("input");
     input.type = "number";
+    input.inputMode = "decimal";
     input.min = "0";
     input.step = "0.01";
     input.value = item.precio_usd;
@@ -4628,7 +4629,7 @@ def admin_clientes_historial(cliente_id: str, request: Request):
     <p>Si el cliente pagó de más, anotalo acá: queda a su favor hasta su próxima compra y se descuenta solo cuando le enviás el recibo.</p>
     <p><strong id="saldo-favor-actual">{saldo_favor.formatear(saldo_actual)}</strong></p>
     <form id="form-saldo-favor" class="form-saldo-favor">
-      <label>Monto en USD <input type="number" id="saldo-favor-monto" step="0.01" required></label>
+      <label>Monto en USD <input type="number" id="saldo-favor-monto" inputmode="decimal" step="0.01" required></label>
       <label>Motivo <input type="text" id="saldo-favor-motivo" maxlength="200" required placeholder="Ej: pagó de más en la compra del 12/12"></label>
       <button type="submit">Anotar saldo</button>
       <p id="saldo-favor-estado" role="status"></p>
@@ -7814,7 +7815,7 @@ def admin_cadete_saldo(request: Request):
     if es_admin:
         admin_html = (
             '<div class="saldo-admin"><form id="form-mov"><input id="mov-desc" required maxlength="300" placeholder="Movimiento manual">'
-            f'<input id="mov-monto" type="number" min="0" required value="{saldo_cadete.MONTO_POR_MOVIMIENTO}"><button type="submit">Sumar</button></form>'
+            f'<input id="mov-monto" type="number" inputmode="numeric" min="0" required value="{saldo_cadete.MONTO_POR_MOVIMIENTO}"><button type="submit">Sumar</button></form>'
             # El monto no viene precargado: Vlad lo ingresa al tocar el botón, así
             # también puede pagar de más (o adelantar) cuando quiera.
             f'<form id="form-pago" data-saldo="{saldo}">'
@@ -7920,7 +7921,7 @@ document.querySelectorAll("input[type=file][data-pago]").forEach((input) => inpu
   location.reload();
 }}));
 document.querySelectorAll(".btn-monto").forEach((b) => b.addEventListener("click", async () => {{
-  const v = await TTRAdminPedir("Nuevo monto en pesos", b.dataset.monto, "Enviar", "numeric");
+  const v = await TTRAdminPedir("Nuevo monto en pesos", b.dataset.monto, "Enviar", "decimal");
   if (v !== null && v.trim() !== "" && !isNaN(Number(v))) enviar("/admin/cadete/movimientos/" + b.dataset.id, "PUT", {{monto_ars: Math.round(Number(v))}});
 }}));
 document.querySelectorAll(".btn-borrar-mov").forEach((b) => b.addEventListener("click", async () => {{
