@@ -277,7 +277,7 @@ document.getElementById("form-nota-cadete").addEventListener("submit", async (e)
       desde_panel_cadete:true,
     }}),
   }});
-  if (!r.ok) {{ alert("No se pudo crear la nota."); return; }}
+  if (!r.ok) {{ await TTRAdminAviso("No se pudo crear la nota."); return; }}
   location.href = `/admin/cadete?fecha=${{document.getElementById("nota-fecha").value}}`;
 }});
 document.querySelectorAll(".btn-direcciones").forEach((btn) => {{
@@ -287,24 +287,24 @@ document.querySelectorAll(".btn-completar-tarea").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
     btn.disabled = true;
     const r = await fetch(`/admin/tareas-entrega/${{btn.dataset.id}}/completar`, {{ method:"POST" }});
-    if (!r.ok) {{ alert("No se pudo completar la tarea."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso("No se pudo completar la tarea."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
 document.querySelectorAll(".btn-derivar-vlad").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    if (!confirm("¿Devolverle esta nota a Vlad?")) return;
+    if (!await TTRAdminConfirmar("¿Devolverle esta nota a Vlad?")) return;
     btn.disabled = true;
     const r = await fetch(`/admin/tareas-entrega/${{btn.dataset.id}}/derivar`, {{
       method:"PUT", headers:{{"Content-Type":"application/json"}}, body:JSON.stringify({{derivado:false}}),
     }});
-    if (!r.ok) {{ alert("No se pudo derivar la nota."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso("No se pudo derivar la nota."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
 document.querySelectorAll(".btn-editar-entrega").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    const fecha = prompt("Nueva fecha de entrega (AAAA-MM-DD)", btn.dataset.fecha);
+    const fecha = await TTRAdminPedir("Nueva fecha de entrega (AAAA-MM-DD)", btn.dataset.fecha);
     if (!fecha || fecha === btn.dataset.fecha) return;
     btn.disabled = true;
     const ruta = btn.dataset.tipo === "pedido"
@@ -314,7 +314,7 @@ document.querySelectorAll(".btn-editar-entrega").forEach((btn) => {{
       method: "PUT", headers: {{"Content-Type": "application/json"}}, body: JSON.stringify({{fecha_entrega: fecha}}),
     }});
     const datos = await r.json().catch(() => ({{}}));
-    if (!r.ok) {{ alert(datos.error || "No se pudo editar la fecha de entrega."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso(datos.error || "No se pudo editar la fecha de entrega."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
@@ -353,7 +353,7 @@ document.getElementById("series-enviar").addEventListener("click", async () => {
   const adjuntos = new FormData(); fotosSerie.forEach((foto) => adjuntos.append("fotos", foto));
   const r = await fetch(`/admin/pedidos/${{pedidoReciboActivo.dataset.id}}/recibo`, {{ method:"POST", body:adjuntos }});
   const respuesta = await r.json().catch(() => ({{}}));
-  if (!r.ok) {{ alert(respuesta.error || "No se pudo enviar el recibo."); boton.disabled = false; boton.textContent = "Enviar recibo"; modalSeries.hidden = true; return; }}
+  if (!r.ok) {{ await TTRAdminAviso(respuesta.error || "No se pudo enviar el recibo."); boton.disabled = false; boton.textContent = "Enviar recibo"; modalSeries.hidden = true; return; }}
   location.reload();
 }});
 let apiPlacesCadete;
@@ -446,7 +446,7 @@ async function initNotificacionesCadete() {{
       const permiso = await Notification.requestPermission();
       if (permiso !== "granted") {{ btn.disabled = false; return; }}
       const r = await fetch("/admin/cadete/push/vapid-public-key");
-      if (!r.ok) {{ alert("Notificaciones no configuradas todavía."); btn.disabled = false; return; }}
+      if (!r.ok) {{ await TTRAdminAviso("Notificaciones no configuradas todavía."); btn.disabled = false; return; }}
       const {{ publicKey }} = await r.json();
       const sub = await reg.pushManager.subscribe({{
         userVisibleOnly: true,

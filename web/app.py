@@ -799,12 +799,12 @@ def _punto_encuentro_js(funcion_autocomplete):
       method: "PUT", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({fecha: form.dataset.fecha, direccion}),
     });
-    if (!r.ok) { alert("No se pudo guardar el punto de encuentro."); return; }
+    if (!r.ok) { await TTRAdminAviso("No se pudo guardar el punto de encuentro."); return; }
     location.reload();
   }
   form.addEventListener("submit", (e) => { e.preventDefault(); guardar(input.value.trim()); });
-  document.getElementById("punto-encuentro-borrar")?.addEventListener("click", () => {
-    if (confirm("¿Quitar el punto de encuentro?")) guardar("");
+  document.getElementById("punto-encuentro-borrar")?.addEventListener("click", async () => {
+    if (await TTRAdminConfirmar("¿Quitar el punto de encuentro?")) guardar("");
   });
   %s(input, document.getElementById("punto-encuentro-sugerencias"));
 })();
@@ -2348,6 +2348,8 @@ _CADETE_ESTILO = """
 
 _ADMIN_CLIENTES_PWA_HEAD = """
 <script src="/fechas.js" defer></script>
+<link rel="stylesheet" href="/admin-dialogos.css?v=2">
+<script src="/admin-dialogos.js?v=2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="/admin-clientes.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -2356,6 +2358,8 @@ _ADMIN_CLIENTES_PWA_HEAD = """
 
 _CADETE_PWA_HEAD = """
 <script src="/fechas.js" defer></script>
+<link rel="stylesheet" href="/admin-dialogos.css?v=2">
+<script src="/admin-dialogos.js?v=2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="/admin-cadete.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -2385,7 +2389,7 @@ _ALTA_CLIENTE_HTML = """<dialog class="alta-cliente" id="alta-cliente" aria-labe
       <div class="alta-campo"><label for="alta-nombre">Nombre</label><input id="alta-nombre" name="nombre" autocomplete="off" maxlength="80" required></div>
       <div class="alta-campo"><label for="alta-apellido">Apellido</label><input id="alta-apellido" name="apellido" autocomplete="off" maxlength="80" required></div>
       <div class="alta-campo alta-campo-ancho"><label for="alta-email">Email</label><input id="alta-email" name="email" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" required></div>
-      <div class="alta-campo"><label for="alta-celular">Celular</label><input id="alta-celular" name="celular" type="tel" inputmode="tel" autocomplete="off" placeholder="351 123 4567" maxlength="30" required></div>
+      <div class="alta-campo"><label for="alta-celular">Celular</label><input id="alta-celular" name="celular" type="tel" inputmode="numeric" autocomplete="off" placeholder="351 123 4567" maxlength="30" required></div>
       <div class="alta-campo"><label for="alta-provincia">Provincia</label><select id="alta-provincia" name="provincia" required>OPCIONES</select></div>
       <p class="alta-cliente-separador">Domicilio <small>(opcional)</small></p>
       <div class="alta-campo alta-campo-ancho"><label for="alta-direccion">Dirección</label><div class="tarea-direccion-wrap"><input id="alta-direccion" name="direccion" autocomplete="off" placeholder="Ej.: Av. Colón 123, Córdoba" maxlength="500"><ul id="alta-direccion-sugerencias" class="tarea-direccion-sugerencias" role="listbox" aria-label="Sugerencias de dirección" hidden></ul></div></div>
@@ -2946,11 +2950,11 @@ document.getElementById("salir").addEventListener("click", async () => {{
 }});
 document.querySelectorAll(".btn-reenviar-recibo").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    if (!confirm("¿Reenviar el recibo original por email?")) return;
+    if (!await TTRAdminConfirmar("¿Reenviar el recibo original por email?")) return;
     btn.disabled = true;
     const r = await fetch(`/admin/pedidos/${{btn.dataset.id}}/recibo`, {{ method: "POST" }});
     const datos = await r.json().catch(() => ({{}}));
-    if (!r.ok) {{ alert(datos.error || "No se pudo reenviar el recibo."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso(datos.error || "No se pudo reenviar el recibo."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
@@ -3005,10 +3009,10 @@ document.querySelectorAll(".btn-editar-direccion").forEach((btn) => {{
 }});
 document.querySelectorAll(".btn-editar-texto-tarea").forEach((btn) => {{
   btn.addEventListener("click", async (event) => {{
-    const titulo = prompt("Tarea:", btn.dataset.titulo || "");
+    const titulo = await TTRAdminPedir("Tarea:", btn.dataset.titulo || "");
     if (titulo === null) return;
-    if (!titulo.trim()) {{ alert("La tarea no puede quedar vacía."); return; }}
-    const nota = prompt("Descripción (opcional):", btn.dataset.nota || "");
+    if (!titulo.trim()) {{ await TTRAdminAviso("La tarea no puede quedar vacía."); return; }}
+    const nota = await TTRAdminPedir("Descripción (opcional):", btn.dataset.nota || "");
     if (nota === null) return;
     btn.disabled = true;
     const r = await fetch(`/admin/tareas-entrega/${{btn.dataset.id}}/texto`, {{
@@ -3016,7 +3020,7 @@ document.querySelectorAll(".btn-editar-texto-tarea").forEach((btn) => {{
       body: JSON.stringify({{titulo: titulo.trim(), nota: nota.trim()}}),
     }});
     if (r.ok) location.reload();
-    else {{ const d = await r.json().catch(() => ({{}})); alert(d.error || d.detail || "No se pudo editar la tarea."); btn.disabled = false; }}
+    else {{ const d = await r.json().catch(() => ({{}})); await TTRAdminAviso(d.error || d.detail || "No se pudo editar la tarea."); btn.disabled = false; }}
   }});
 }});
 document.querySelectorAll(".btn-editar-direccion-tarea").forEach((btn) => {{
@@ -3050,7 +3054,7 @@ document.getElementById("direccion-guardar").addEventListener("click", async () 
       : {{direccion_entrega: direccion, piso_entrega: campoPiso.value.trim(), depto_entrega: campoDepto.value.trim()}}),
   }});
   const datos = await r.json().catch(() => ({{}}));
-  if (!r.ok) {{ alert(datos.error || "No se pudo guardar la dirección."); boton.disabled = false; return; }}
+  if (!r.ok) {{ await TTRAdminAviso(datos.error || "No se pudo guardar la dirección."); boton.disabled = false; return; }}
   location.reload();
 }});
 let fechaEntregaActiva = null;
@@ -3080,7 +3084,7 @@ document.getElementById("fecha-entrega-guardar").addEventListener("click", async
   }});
   const datos = await r.json().catch(() => ({{}}));
   if (!r.ok) {{
-    alert(datos.error || "No se pudo editar la fecha de entrega.");
+    await TTRAdminAviso(datos.error || "No se pudo editar la fecha de entrega.");
     boton.disabled = false;
     return;
   }}
@@ -3088,41 +3092,41 @@ document.getElementById("fecha-entrega-guardar").addEventListener("click", async
 }});
 document.querySelectorAll(".btn-eliminar-entrega").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    if (!confirm("¿Eliminar esta entrega? Esta acción no se puede deshacer.")) return;
+    if (!await TTRAdminConfirmar("¿Eliminar esta entrega? Esta acción no se puede deshacer.")) return;
     btn.disabled = true;
     const r = await fetch(`/admin/pedidos/${{btn.dataset.id}}`, {{ method: "DELETE" }});
     const datos = await r.json().catch(() => ({{}}));
-    if (!r.ok) {{ alert(datos.error || "No se pudo eliminar la entrega."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso(datos.error || "No se pudo eliminar la entrega."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
 document.querySelectorAll(".btn-eliminar-tarea").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    if (!confirm("¿Eliminar esta tarea? Esta acción no se puede deshacer.")) return;
+    if (!await TTRAdminConfirmar("¿Eliminar esta tarea? Esta acción no se puede deshacer.")) return;
     btn.disabled = true;
     const r = await fetch(`/admin/tareas-entrega/${{btn.dataset.id}}`, {{ method: "DELETE" }});
     const datos = await r.json().catch(() => ({{}}));
-    if (!r.ok) {{ alert(datos.error || "No se pudo eliminar la tarea."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso(datos.error || "No se pudo eliminar la tarea."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
 document.querySelectorAll(".btn-eliminar-historial").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    if (!confirm("Este pedido ya tiene un recibo emitido y enviado al cliente. ¿Eliminarlo del historial de todas formas? Esta acción no se puede deshacer.")) return;
+    if (!await TTRAdminConfirmar("Este pedido ya tiene un recibo emitido y enviado al cliente. ¿Eliminarlo del historial de todas formas? Esta acción no se puede deshacer.")) return;
     btn.disabled = true;
     const r = await fetch(`/admin/pedidos/${{btn.dataset.id}}`, {{ method: "DELETE" }});
     const datos = await r.json().catch(() => ({{}}));
-    if (!r.ok) {{ alert(datos.error || "No se pudo eliminar el pedido."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso(datos.error || "No se pudo eliminar el pedido."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
 document.querySelectorAll(".btn-eliminar-historial-tarea").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    if (!confirm("¿Eliminar esta tarea del historial? Esta acción no se puede deshacer.")) return;
+    if (!await TTRAdminConfirmar("¿Eliminar esta tarea del historial? Esta acción no se puede deshacer.")) return;
     btn.disabled = true;
     const r = await fetch(`/admin/tareas-entrega/${{btn.dataset.id}}`, {{ method: "DELETE" }});
     const datos = await r.json().catch(() => ({{}}));
-    if (!r.ok) {{ alert(datos.error || "No se pudo eliminar la tarea."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso(datos.error || "No se pudo eliminar la tarea."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
@@ -3249,7 +3253,7 @@ async function guardarOrdenEntregas() {{
   const respuesta = await fetch("/admin/entregas/orden", {{
     method: "PUT", headers: {{ "Content-Type": "application/json" }}, body: JSON.stringify({{ items }}),
   }});
-  if (!respuesta.ok) {{ alert("No se pudo guardar el orden. Recargá la página e intentá nuevamente."); }}
+  if (!respuesta.ok) {{ await TTRAdminAviso("No se pudo guardar el orden. Recargá la página e intentá nuevamente."); }}
 }}
 document.querySelectorAll(".arrastrar-entrega").forEach((tirador) => {{
   tirador.addEventListener("pointerdown", (evento) => {{
@@ -3321,7 +3325,7 @@ document.getElementById("tarea-cerrar")?.addEventListener("click", () => {{
 document.getElementById("form-tarea-entrega")?.addEventListener("submit", async (e) => {{
   e.preventDefault();
   const r = await fetch("/admin/tareas-entrega", {{ method:"POST", headers:{{"Content-Type":"application/json"}}, body:JSON.stringify({{fecha_entrega:document.getElementById("tarea-fecha").value, titulo:document.getElementById("tarea-titulo").value, cliente_id:document.getElementById("tarea-cliente").value || null, cliente_nombre:document.getElementById("tarea-cliente-busqueda").value, nota:document.getElementById("tarea-nota").value, direccion:document.getElementById("tarea-direccion").value, enviar_a_alejo:Boolean(document.getElementById("tarea-enviar-alejo")?.checked), cadete:document.getElementById("tarea-cadete")?.value || null}}) }});
-  if (!r.ok) {{ alert("No se pudo crear la tarea."); return; }}
+  if (!r.ok) {{ await TTRAdminAviso("No se pudo crear la tarea."); return; }}
   borrarBorrador_tarea();
   location.href = `/admin/clientes?fecha_pedidos=${{document.getElementById("tarea-fecha").value}}`;
 }});
@@ -3349,13 +3353,13 @@ function _rutaDerivar(tipo, id) {{
   return tipo === "pedido" ? `/admin/pedidos/${{id}}/derivar` : `/admin/tareas-entrega/${{id}}/derivar`;
 }}
 async function _derivarA(el, cadete, nombre) {{
-  const observaciones = prompt("Dejale una observación a " + nombre + " (opcional)", "");
+  const observaciones = await TTRAdminPedir("Dejale una observación a " + nombre + " (opcional)", "");
   if (observaciones === null) {{ if (el.tagName === "SELECT") el.selectedIndex = 0; return; }}
   el.disabled = true;
   const r = await fetch(_rutaDerivar(el.dataset.tipo, el.dataset.id), {{
     method: "PUT", headers: {{"Content-Type": "application/json"}}, body: JSON.stringify({{derivado: true, observaciones, cadete}}),
   }});
-  if (!r.ok) {{ alert("No se pudo derivar la entrega."); el.disabled = false; return; }}
+  if (!r.ok) {{ await TTRAdminAviso("No se pudo derivar la entrega."); el.disabled = false; return; }}
   location.reload();
 }}
 document.querySelectorAll(".btn-derivar-entrega").forEach((btn) => {{
@@ -3367,12 +3371,12 @@ document.querySelectorAll(".sel-derivar-entrega").forEach((sel) => {{
 document.querySelectorAll(".btn-quitar-derivacion").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
     const nombre = btn.dataset.cadeteNombre || "el cadete";
-    if (!confirm(btn.dataset.tipo === "pedido" ? "¿Quitar pedido a " + nombre + "?" : "¿Quitar tarea a " + nombre + "?")) return;
+    if (!await TTRAdminConfirmar(btn.dataset.tipo === "pedido" ? "¿Quitar pedido a " + nombre + "?" : "¿Quitar tarea a " + nombre + "?")) return;
     btn.disabled = true;
     const r = await fetch(_rutaDerivar(btn.dataset.tipo, btn.dataset.id), {{
       method: "PUT", headers: {{"Content-Type": "application/json"}}, body: JSON.stringify({{derivado: false}}),
     }});
-    if (!r.ok) {{ alert("No se pudo quitar la derivación."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso("No se pudo quitar la derivación."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
@@ -3465,16 +3469,16 @@ document.querySelectorAll(".btn-quitar-derivacion").forEach((btn) => {{
 {_ALTA_CLIENTE_JS}
 document.querySelectorAll(".btn-reset").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    if (!confirm("¿Generar una contraseña nueva para este cliente y mandársela por mail?")) return;
+    if (!await TTRAdminConfirmar("¿Generar una contraseña nueva para este cliente y mandársela por mail?")) return;
     btn.disabled = true;
     btn.textContent = "Enviando...";
     const r = await fetch(`/admin/clientes/${{btn.dataset.id}}/resetear-password`, {{ method: "POST" }});
     const datos = await r.json();
     if (r.ok) {{
-      alert("Listo, le llegó un mail con la contraseña nueva.");
+      await TTRAdminAviso("Listo, le llegó un mail con la contraseña nueva.");
       btn.textContent = "Resetear contraseña";
     }} else {{
-      alert(datos.error || "No se pudo resetear la contraseña");
+      await TTRAdminAviso(datos.error || "No se pudo resetear la contraseña");
       btn.textContent = "Resetear contraseña";
     }}
     btn.disabled = false;
@@ -3482,12 +3486,12 @@ document.querySelectorAll(".btn-reset").forEach((btn) => {{
 }});
 document.querySelectorAll(".btn-eliminar").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    if (!confirm("¿Eliminar esta cuenta definitivamente? También se borrarán sus pedidos e historial. Esta acción no se puede deshacer.")) return;
+    if (!await TTRAdminConfirmar("¿Eliminar esta cuenta definitivamente? También se borrarán sus pedidos e historial. Esta acción no se puede deshacer.")) return;
     btn.disabled = true;
     const r = await fetch(`/admin/clientes/${{btn.dataset.id}}/eliminar`, {{ method: "POST" }});
     const datos = await r.json();
     if (r.ok) {{ location.reload(); return; }}
-    alert(datos.error || "No se pudo eliminar la cuenta");
+    await TTRAdminAviso(datos.error || "No se pudo eliminar la cuenta");
     btn.disabled = false;
   }});
 }});
@@ -3495,14 +3499,14 @@ document.querySelectorAll(".btn-mayorista").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
     const habilitado = btn.dataset.habilitado === "true";
     const accion = habilitado ? "habilitar" : "quitar";
-    if (!confirm(`¿${{accion.charAt(0).toUpperCase() + accion.slice(1)}} acceso mayorista a este cliente?`)) return;
+    if (!await TTRAdminConfirmar(`¿${{accion.charAt(0).toUpperCase() + accion.slice(1)}} acceso mayorista a este cliente?`)) return;
     btn.disabled = true;
     const r = await fetch(`/admin/clientes/${{btn.dataset.id}}/mayorista`, {{
       method: "POST", headers: {{"Content-Type": "application/json"}},
       body: JSON.stringify({{habilitado}}),
     }});
     const datos = await r.json().catch(() => ({{}}));
-    if (!r.ok) {{ alert(datos.error || datos.detail || "No se pudo actualizar el acceso mayorista."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso(datos.error || datos.detail || "No se pudo actualizar el acceso mayorista."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
@@ -3623,16 +3627,19 @@ document.querySelectorAll("[data-mail-formato]").forEach((boton) => {{
     document.execCommand(boton.dataset.mailFormato, false);
   }});
 }});
-document.getElementById("mail-agregar-link").addEventListener("click", () => {{
-  const url = prompt("Pegá el enlace (https://...)");
+document.getElementById("mail-agregar-link").addEventListener("click", async () => {{
+  const seleccion = window.getSelection();
+  const rango = seleccion?.rangeCount && mailMensaje.contains(seleccion.getRangeAt(0).commonAncestorContainer) ? seleccion.getRangeAt(0).cloneRange() : null;
+  const url = await TTRAdminPedir("Pegá el enlace (https://...)");
   if (!url) return;
   mailMensaje.focus();
+  if (rango) {{ seleccion.removeAllRanges(); seleccion.addRange(rango); }}
   document.execCommand("createLink", false, url);
 }});
 document.getElementById("mail-cancelar").addEventListener("click", () => {{ modalMail.hidden = true; }});
 document.getElementById("mail-enviar").addEventListener("click", async () => {{
   const mensaje = mailMensaje.innerHTML.trim();
-  if (!mailMensaje.textContent.trim()) {{ alert("Escribí un mensaje antes de enviar."); return; }}
+  if (!mailMensaje.textContent.trim()) {{ await TTRAdminAviso("Escribí un mensaje antes de enviar."); return; }}
   const boton = document.getElementById("mail-enviar");
   boton.disabled = true;
   const r = await fetch("/admin/clientes/acciones/enviar-mail", {{
@@ -3641,18 +3648,18 @@ document.getElementById("mail-enviar").addEventListener("click", async () => {{
   }});
   const datos = await r.json();
   boton.disabled = false;
-  if (!r.ok) {{ alert(datos.error || "No se pudo enviar el mail."); return; }}
+  if (!r.ok) {{ await TTRAdminAviso(datos.error || "No se pudo enviar el mail."); return; }}
   modalMail.hidden = true;
-  alert(`Mail enviado a ${{datos.enviados}} cliente(s). Fallidos: ${{datos.fallidos}}.`);
+  await TTRAdminAviso(`Mail enviado a ${{datos.enviados}} cliente(s). Fallidos: ${{datos.fallidos}}.`);
 }});
 document.getElementById("btn-eliminar-masivo").addEventListener("click", async () => {{
   const ids = idsSeleccionados();
-  if (!confirm(`¿Eliminar definitivamente ${{ids.length}} cuenta(s)? También se borrarán sus pedidos e historial. Esta acción no se puede deshacer.`)) return;
+  if (!await TTRAdminConfirmar(`¿Eliminar definitivamente ${{ids.length}} cuenta(s)? También se borrarán sus pedidos e historial. Esta acción no se puede deshacer.`)) return;
   const r = await fetch("/admin/clientes/acciones/eliminar", {{
     method: "POST", headers: {{"Content-Type": "application/json"}}, body: JSON.stringify({{cliente_ids: ids}}),
   }});
   const datos = await r.json();
-  if (!r.ok) {{ alert(datos.error || "No se pudieron eliminar las cuentas."); return; }}
+  if (!r.ok) {{ await TTRAdminAviso(datos.error || "No se pudieron eliminar las cuentas."); return; }}
   location.reload();
 }});
 }})();</script>
@@ -3686,11 +3693,11 @@ _NOTIFICACIONES_ADMIN_JS = """
       try {
         if (await Notification.requestPermission() !== "granted") { btn.disabled = false; return; }
         const r = await fetch("/admin/clientes/push/vapid-public-key");
-        if (!r.ok) { alert("Notificaciones no configuradas todavía."); btn.disabled = false; return; }
+        if (!r.ok) { await TTRAdminAviso("Notificaciones no configuradas todavía."); btn.disabled = false; return; }
         const { publicKey } = await r.json();
         const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: aBytes(publicKey) });
         const g = await guardar(sub);
-        if (!g.ok) { alert("No se pudieron activar las notificaciones."); btn.disabled = false; return; }
+        if (!g.ok) { await TTRAdminAviso("No se pudieron activar las notificaciones."); btn.disabled = false; return; }
         btn.hidden = true;
       } catch (e) {
         console.error("No se pudo activar notificaciones", e);
@@ -3753,7 +3760,7 @@ document.getElementById("confirmar-completado-aceptar").addEventListener("click"
   e.currentTarget.disabled = true;
   btn.disabled = true;
   const r = await fetch(`/admin/tareas-entrega/${btn.dataset.id}/completar`, { method:"POST" });
-  if (!r.ok) { cerrarConfirmarCompletado(); alert("No se pudo completar la tarea."); btn.disabled = false; return; }
+  if (!r.ok) { cerrarConfirmarCompletado(); await TTRAdminAviso("No se pudo completar la tarea."); btn.disabled = false; return; }
   location.reload();
 });"""
 
@@ -4125,7 +4132,7 @@ document.getElementById("form-nota-cadete").addEventListener("submit", async (e)
       desde_panel_cadete:true,
     }}),
   }});
-  if (!r.ok) {{ alert("No se pudo crear la nota."); return; }}
+  if (!r.ok) {{ await TTRAdminAviso("No se pudo crear la nota."); return; }}
   borrarBorrador_nota();
   location.href = `/admin/cadete?fecha=${{document.getElementById("nota-fecha").value}}`;
 }});
@@ -4191,7 +4198,7 @@ document.getElementById("direccion-cadete-guardar").addEventListener("click", as
       : {{direccion_entrega: direccion, piso_entrega: document.getElementById("piso-cadete-input").value.trim(), depto_entrega: document.getElementById("depto-cadete-input").value.trim()}}),
   }});
   const datos = await r.json().catch(() => ({{}}));
-  if (!r.ok) {{ alert(datos.error || "No se pudo guardar la dirección."); boton.disabled = false; return; }}
+  if (!r.ok) {{ await TTRAdminAviso(datos.error || "No se pudo guardar la dirección."); boton.disabled = false; return; }}
   location.reload();
 }});
 {_CONFIRMAR_COMPLETADO_JS}
@@ -4199,7 +4206,7 @@ document.querySelectorAll(".btn-restaurar-tarea").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
     btn.disabled = true;
     const r = await fetch(`/admin/tareas-entrega/${{btn.dataset.id}}/restaurar`, {{ method:"POST" }});
-    if (!r.ok) {{ alert("No se pudo restaurar la tarea."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso("No se pudo restaurar la tarea."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
@@ -4212,7 +4219,7 @@ document.querySelectorAll(".btn-visto:not(.visto)").forEach((btn) => {{
     const r = await fetch(ruta, {{ method:"POST" }});
     if (!r.ok) {{
       const err = await r.json().catch(() => ({{}}));
-      alert(`No se pudo marcar como visto${{err.detail ? ": " + err.detail : "."}}`);
+      await TTRAdminAviso(`No se pudo marcar como visto${{err.detail ? ": " + err.detail : "."}}`);
       btn.disabled = false;
       return;
     }}
@@ -4223,7 +4230,7 @@ document.querySelectorAll(".btn-visto:not(.visto)").forEach((btn) => {{
 document.querySelectorAll(".btn-derivar-vlad").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
     const esPedido = btn.dataset.tipo === "pedido";
-    if (!confirm(`¿Devolverle ${{esPedido ? "este pedido" : "esta nota"}} a Vlad?`)) return;
+    if (!await TTRAdminConfirmar(`¿Devolverle ${{esPedido ? "este pedido" : "esta nota"}} a Vlad?`)) return;
     btn.disabled = true;
     const ruta = esPedido
       ? `/admin/pedidos/${{btn.dataset.id}}/derivar`
@@ -4231,13 +4238,13 @@ document.querySelectorAll(".btn-derivar-vlad").forEach((btn) => {{
     const r = await fetch(ruta, {{
       method:"PUT", headers:{{"Content-Type":"application/json"}}, body:JSON.stringify({{derivado:false}}),
     }});
-    if (!r.ok) {{ alert(`No se pudo derivar ${{esPedido ? "el pedido" : "la nota"}}.`); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso(`No se pudo derivar ${{esPedido ? "el pedido" : "la nota"}}.`); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
 document.querySelectorAll(".btn-editar-entrega").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    const fecha = prompt("Nueva fecha de entrega (AAAA-MM-DD)", btn.dataset.fecha);
+    const fecha = await TTRAdminPedir("Nueva fecha de entrega (AAAA-MM-DD)", btn.dataset.fecha);
     if (!fecha || fecha === btn.dataset.fecha) return;
     btn.disabled = true;
     const ruta = btn.dataset.tipo === "pedido"
@@ -4247,7 +4254,7 @@ document.querySelectorAll(".btn-editar-entrega").forEach((btn) => {{
       method: "PUT", headers: {{"Content-Type": "application/json"}}, body: JSON.stringify({{fecha_entrega: fecha}}),
     }});
     const datos = await r.json().catch(() => ({{}}));
-    if (!r.ok) {{ alert(datos.error || "No se pudo editar la fecha de entrega."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso(datos.error || "No se pudo editar la fecha de entrega."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
@@ -4286,7 +4293,7 @@ document.getElementById("series-enviar").addEventListener("click", async () => {
   const adjuntos = new FormData(); fotosSerie.forEach((foto) => adjuntos.append("fotos", foto));
   const r = await fetch(`/admin/pedidos/${{pedidoReciboActivo.dataset.id}}/recibo`, {{ method:"POST", body:adjuntos }});
   const respuesta = await r.json().catch(() => ({{}}));
-  if (!r.ok) {{ alert(respuesta.error || "No se pudo enviar el recibo."); boton.disabled = false; boton.textContent = "Enviar recibo"; modalSeries.hidden = true; return; }}
+  if (!r.ok) {{ await TTRAdminAviso(respuesta.error || "No se pudo enviar el recibo."); boton.disabled = false; boton.textContent = "Enviar recibo"; modalSeries.hidden = true; return; }}
   location.reload();
 }});
 let catalogoRecibo = null;
@@ -4309,6 +4316,7 @@ function renderItemsReciboManual() {{
     span.textContent = item.nombre;
     const input = document.createElement("input");
     input.type = "number";
+    input.inputMode = "decimal";
     input.min = "0";
     input.step = "0.01";
     input.value = item.precio_usd;
@@ -4384,8 +4392,8 @@ document.getElementById("recibo-manual-enviar").addEventListener("click", async 
   const boton = document.getElementById("recibo-manual-enviar");
   const nombre = document.getElementById("recibo-manual-nombre").value.trim();
   const email = document.getElementById("recibo-manual-email").value.trim();
-  if (!nombre || !email) {{ alert("Completá nombre y email."); return; }}
-  if (itemsReciboManual.length === 0) {{ alert("Agregá al menos un ítem."); return; }}
+  if (!nombre || !email) {{ await TTRAdminAviso("Completá nombre y email."); return; }}
+  if (itemsReciboManual.length === 0) {{ await TTRAdminAviso("Agregá al menos un ítem."); return; }}
   boton.disabled = true; boton.textContent = "Enviando...";
   const cuerpo = new FormData();
   cuerpo.append("nombre", nombre);
@@ -4395,9 +4403,9 @@ document.getElementById("recibo-manual-enviar").addEventListener("click", async 
   const r = await fetch(`/admin/tareas-entrega/${{tareaReciboManualActiva}}/recibo-manual`, {{ method:"POST", body:cuerpo }});
   const respuesta = await r.json().catch(() => ({{}}));
   boton.disabled = false; boton.textContent = "Enviar";
-  if (!r.ok) {{ alert(respuesta.error || "No se pudo enviar el recibo."); return; }}
+  if (!r.ok) {{ await TTRAdminAviso(respuesta.error || "No se pudo enviar el recibo."); return; }}
   modalReciboManual.hidden = true;
-  alert(`Recibo ${{respuesta.recibo_id}} enviado.`);
+  await TTRAdminAviso(`Recibo ${{respuesta.recibo_id}} enviado.`);
 }});
 let apiPlacesCadete;
 async function cargarApiPlacesCadete() {{
@@ -4491,7 +4499,7 @@ async function initNotificacionesCadete() {{
       const permiso = await Notification.requestPermission();
       if (permiso !== "granted") {{ btn.disabled = false; return; }}
       const r = await fetch("/admin/cadete/push/vapid-public-key");
-      if (!r.ok) {{ alert("Notificaciones no configuradas todavía."); btn.disabled = false; return; }}
+      if (!r.ok) {{ await TTRAdminAviso("Notificaciones no configuradas todavía."); btn.disabled = false; return; }}
       const {{ publicKey }} = await r.json();
       const sub = await reg.pushManager.subscribe({{
         userVisibleOnly: true,
@@ -4621,7 +4629,7 @@ def admin_clientes_historial(cliente_id: str, request: Request):
     <p>Si el cliente pagó de más, anotalo acá: queda a su favor hasta su próxima compra y se descuenta solo cuando le enviás el recibo.</p>
     <p><strong id="saldo-favor-actual">{saldo_favor.formatear(saldo_actual)}</strong></p>
     <form id="form-saldo-favor" class="form-saldo-favor">
-      <label>Monto en USD <input type="number" id="saldo-favor-monto" step="0.01" required></label>
+      <label>Monto en USD <input type="number" id="saldo-favor-monto" inputmode="decimal" step="0.01" required></label>
       <label>Motivo <input type="text" id="saldo-favor-motivo" maxlength="200" required placeholder="Ej: pagó de más en la compra del 12/12"></label>
       <button type="submit">Anotar saldo</button>
       <p id="saldo-favor-estado" role="status"></p>
@@ -6140,7 +6148,7 @@ document.querySelectorAll(".btn-restaurar-papelera").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
     btn.disabled = true;
     const r = await fetch(`/admin/papelera/${{btn.dataset.tipo}}/${{btn.dataset.id}}/restaurar`, {{ method: "POST" }});
-    if (!r.ok) {{ alert("No se pudo restaurar."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso("No se pudo restaurar."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
@@ -7721,7 +7729,10 @@ _SALDO_CADETE_ESTILO = """
   .saldo-admin #pagar:disabled { opacity:.5; cursor:not-allowed; }
   #form-pago { display:grid; grid-template-columns:1fr; gap:8px; }
   .comprobante-label { display:grid; gap:4px; color:var(--op-text-dim); font-size:var(--op-fs-small); }
-  .comprobante-label input { padding:8px 10px; }
+  .comprobante-label input[hidden], input[data-pago][hidden] { display:none !important; }
+  .comprobante-label #pago-elegir-comprobante { min-height:44px; cursor:pointer; font-weight:700; }
+  .comprobante-label #pago-nombre-comprobante { overflow-wrap:anywhere; }
+  .comprobante-label #pago-elegir-comprobante:hover { background:var(--op-surface-3); }
   .movimiento.pago { border-color:var(--op-success); }
   .movimiento.a-favor { border-style:dashed; border-color:var(--op-success); }
   .movimiento.a-favor small { color:var(--op-success); }
@@ -7777,8 +7788,8 @@ def admin_cadete_saldo(request: Request):
         )
         # El monto de un pago ya hecho no se edita, y el comprobante se sube una sola vez.
         subir = (
-            f'<label class="btn-subir-comprobante">Subir comprobante'
-            f'<input type="file" accept="image/*,application/pdf" data-pago="{pid}" hidden></label>'
+            f'<button type="button" class="btn-subir-comprobante">Subir comprobante</button>'
+            f'<input type="file" accept="image/*,application/pdf" data-pago="{pid}" hidden>'
             if es_admin and not p.get("comprobante") else ""
         )
         cantidad = int(p.get("movimientos") or 0)
@@ -7804,12 +7815,14 @@ def admin_cadete_saldo(request: Request):
     if es_admin:
         admin_html = (
             '<div class="saldo-admin"><form id="form-mov"><input id="mov-desc" required maxlength="300" placeholder="Movimiento manual">'
-            f'<input id="mov-monto" type="number" min="0" required value="{saldo_cadete.MONTO_POR_MOVIMIENTO}"><button type="submit">Sumar</button></form>'
+            f'<input id="mov-monto" type="number" inputmode="numeric" min="0" required value="{saldo_cadete.MONTO_POR_MOVIMIENTO}"><button type="submit">Sumar</button></form>'
             # El monto no viene precargado: Vlad lo ingresa al tocar el botón, así
             # también puede pagar de más (o adelantar) cuando quiera.
             f'<form id="form-pago" data-saldo="{saldo}">'
-            '<label class="comprobante-label">Comprobante de transferencia (opcional)'
-            '<input id="pago-comprobante" type="file" accept="image/*,application/pdf"></label>'
+            '<div class="comprobante-label"><span>Comprobante de transferencia (opcional)</span>'
+            '<button id="pago-elegir-comprobante" type="button" aria-describedby="pago-nombre-comprobante">Elegir comprobante</button>'
+            '<input id="pago-comprobante" type="file" accept="image/*,application/pdf" hidden>'
+            '<span id="pago-nombre-comprobante" role="status">Ningún archivo seleccionado</span></div>'
             '<button id="pagar" type="submit">Registrar pago</button>'
             '<p class="pago-ayuda">Podés pagar menos de lo pendiente (lo que falta sigue como deuda) o más (lo de más queda a favor y se descuenta de lo próximo).</p>'
             '</form></div>'
@@ -7847,7 +7860,7 @@ const CADETE = {_json_para_script(slug_vista)};
 const _conCadete = (url) => url + (url.includes("?") ? "&" : "?") + "cadete=" + encodeURIComponent(CADETE);
 async function enviar(url, method, body) {{
   const r = await fetch(url, {{method, headers: {{"Content-Type": "application/json"}}, body: body ? JSON.stringify(body) : undefined}});
-  if (!r.ok) {{ alert("No se pudo guardar"); return; }}
+  if (!r.ok) {{ await TTRAdminAviso("No se pudo guardar"); return; }}
   location.reload();
 }}
 document.getElementById("form-mov")?.addEventListener("submit", (e) => {{
@@ -7855,15 +7868,20 @@ document.getElementById("form-mov")?.addEventListener("submit", (e) => {{
   enviar(_conCadete("/admin/cadete/movimientos"), "POST", {{descripcion: document.getElementById("mov-desc").value, monto_ars: Number(document.getElementById("mov-monto").value)}});
 }});
 const formPago = document.getElementById("form-pago");
+const comprobantePago = document.getElementById("pago-comprobante");
+document.getElementById("pago-elegir-comprobante")?.addEventListener("click", () => comprobantePago.click());
+comprobantePago?.addEventListener("change", () => {{
+  document.getElementById("pago-nombre-comprobante").textContent = comprobantePago.files[0]?.name || "Ningún archivo seleccionado";
+}});
 const pesos = (n) => "$ " + Math.round(n).toLocaleString("es-AR");
 formPago?.addEventListener("submit", async (e) => {{
   e.preventDefault();
   const saldo = Number(formPago.dataset.saldo) || 0;
   const situacion = saldo > 0 ? `Le debés ${{pesos(saldo)}}.` : saldo < 0 ? `Tenés ${{pesos(-saldo)}} a favor.` : "No le debés nada.";
-  const valor = prompt(`¿Cuánto le transferiste? ${{situacion}}`, "");
+  const valor = await TTRAdminPedir(`¿Cuánto le transferiste? ${{situacion}}`, "", "Enviar", "numeric");
   if (valor === null) return;
   const monto = Math.round(Number(valor.replace(/[^0-9]/g, "")) || 0);
-  if (monto <= 0) {{ alert("Ingresá un monto mayor a cero"); return; }}
+  if (monto <= 0) {{ await TTRAdminAviso("Ingresá un monto mayor a cero"); return; }}
   const aFavor = monto - saldo;
   let pregunta = `¿Registrar un pago de ${{pesos(monto)}}?`;
   if (aFavor < 0) pregunta += ` Es menos de los ${{pesos(saldo)}} pendientes: le seguís debiendo ${{pesos(-aFavor)}}`;
@@ -7871,7 +7889,7 @@ formPago?.addEventListener("submit", async (e) => {{
     if (saldo > 0) pregunta += ` Cubre los ${{pesos(saldo)}} pendientes`;
     if (aFavor > 0) pregunta += `${{saldo > 0 ? " y" : ""}} tu saldo a favor queda en ${{pesos(aFavor)}}`;
   }}
-  if (!confirm(pregunta + ".")) return;
+  if (!await TTRAdminConfirmar(pregunta + ".")) return;
   const boton = document.getElementById("pagar");
   boton.disabled = true;
   const datos = new FormData();
@@ -7881,13 +7899,14 @@ formPago?.addEventListener("submit", async (e) => {{
   const r = await fetch(_conCadete("/admin/cadete/movimientos/pagar"), {{method: "POST", body: datos}});
   if (!r.ok) {{
     const err = await r.json().catch(() => ({{}}));
-    alert(err.error || "No se pudo registrar el pago");
+    await TTRAdminAviso(err.error || "No se pudo registrar el pago");
     boton.disabled = false;
     return;
   }}
   location.reload();
 }});
-document.querySelectorAll(".btn-subir-comprobante input").forEach((input) => input.addEventListener("change", async () => {{
+document.querySelectorAll(".btn-subir-comprobante").forEach((boton) => boton.addEventListener("click", () => boton.nextElementSibling.click()));
+document.querySelectorAll("input[type=file][data-pago]").forEach((input) => input.addEventListener("change", async () => {{
   const archivo = input.files[0];
   if (!archivo) return;
   const datos = new FormData();
@@ -7895,18 +7914,18 @@ document.querySelectorAll(".btn-subir-comprobante input").forEach((input) => inp
   const r = await fetch(`/admin/cadete/pagos/${{input.dataset.pago}}/comprobante`, {{method: "POST", body: datos}});
   if (!r.ok) {{
     const err = await r.json().catch(() => ({{}}));
-    alert(err.error || "No se pudo subir el comprobante");
+    await TTRAdminAviso(err.error || "No se pudo subir el comprobante");
     input.value = "";
     return;
   }}
   location.reload();
 }}));
-document.querySelectorAll(".btn-monto").forEach((b) => b.addEventListener("click", () => {{
-  const v = prompt("Nuevo monto en pesos", b.dataset.monto);
+document.querySelectorAll(".btn-monto").forEach((b) => b.addEventListener("click", async () => {{
+  const v = await TTRAdminPedir("Nuevo monto en pesos", b.dataset.monto, "Enviar", "decimal");
   if (v !== null && v.trim() !== "" && !isNaN(Number(v))) enviar("/admin/cadete/movimientos/" + b.dataset.id, "PUT", {{monto_ars: Math.round(Number(v))}});
 }}));
-document.querySelectorAll(".btn-borrar-mov").forEach((b) => b.addEventListener("click", () => {{
-  if (confirm("¿Borrar este movimiento?")) enviar("/admin/cadete/movimientos/" + b.dataset.id, "DELETE");
+document.querySelectorAll(".btn-borrar-mov").forEach((b) => b.addEventListener("click", async () => {{
+  if (await TTRAdminConfirmar("¿Borrar este movimiento?")) enviar("/admin/cadete/movimientos/" + b.dataset.id, "DELETE");
 }}));
 </script>
 </body></html>"""
