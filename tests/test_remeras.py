@@ -33,10 +33,10 @@ def test_sin_costo_no_hay_remera():
     assert not remeras.merece_remera(detalle, {}, 0)
 
 
-def test_umbral_60_limpios():
-    detalle = [{"nombre": "A", "cantidad": 1, "usd_subtotal": 175, "proveedor": "x"}]
+def test_umbral_70_limpios():
+    detalle = [{"nombre": "A", "cantidad": 1, "usd_subtotal": 185, "proveedor": "x"}]
     assert remeras.merece_remera(detalle, {"A": 100}, 0)
-    detalle[0]["usd_subtotal"] = 174
+    detalle[0]["usd_subtotal"] = "184.99"
     assert not remeras.merece_remera(detalle, {"A": 100}, 0)
 
 
@@ -72,7 +72,7 @@ def test_oferta_none_sin_stock():
     assert remeras.oferta(FakeSupabaseClient()) is None
 
 
-def _pedido(c, precio=180, cantidad=1):
+def _pedido(c, precio=185, cantidad=1):
     total = precio * cantidad
     return c.post("/api/pedidos", json={
         "productos": ["Elegible"], "fecha_entrega": "2026-08-24",
@@ -83,13 +83,13 @@ def _pedido(c, precio=180, cantidad=1):
     })
 
 
-def _cliente(monkeypatch, precio=180, costo=100):
+def _cliente(monkeypatch, precio=185, costo=100):
     c, fake = _cliente_con_catalogo(monkeypatch, precio_publico=precio, costo=costo)
     monkeypatch.setattr(appmod, "_cargar_costos", lambda: {"Elegible": costo})
     return c, fake
 
 
-def test_pedido_que_deja_60_limpios_ofrece_la_remera(monkeypatch):
+def test_pedido_que_deja_70_limpios_ofrece_la_remera(monkeypatch):
     c, fake = _cliente(monkeypatch)
     r = _pedido(c)
     assert r.status_code == 200
@@ -112,7 +112,7 @@ def test_elegir_talle_suma_la_remera_al_detalle_sin_cambiar_el_total(monkeypatch
     assert r.status_code == 200
     pedido = fake.table("pedidos").select("*").execute().data[0]
     assert remeras.talles_del_detalle(pedido["detalle"]) == ["XL"]
-    assert pedido["total_usd"] == 180
+    assert pedido["total_usd"] == 185
     assert c.post(f"/api/pedidos/{pedido_id}/remera", json={"talle": "L"}).status_code == 409
 
 
