@@ -416,16 +416,16 @@ document.getElementById("series-enviar").addEventListener("click", async () => {
   const adjuntos = new FormData(); fotosSerie.forEach((foto) => adjuntos.append("fotos", foto));
   const r = await fetch(`/admin/pedidos/${{pedidoReciboActivo.dataset.id}}/recibo`, {{ method:"POST", body:adjuntos }});
   const respuesta = await r.json().catch(() => ({{}}));
-  if (!r.ok) {{ alert(respuesta.error || "No se pudo enviar el recibo."); boton.disabled = false; boton.textContent = "Enviar recibo"; return; }}
+  if (!r.ok) {{ await TTRAdminAviso(respuesta.error || "No se pudo enviar el recibo."); boton.disabled = false; boton.textContent = "Enviar recibo"; return; }}
   location.reload();
 }});
 document.querySelectorAll(".btn-reenviar-recibo").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    if (!confirm("¿Reenviar el recibo original por email?")) return;
+    if (!await TTRAdminConfirmar("¿Reenviar el recibo original por email?")) return;
     btn.disabled = true;
     const r = await fetch(`/admin/pedidos/${{btn.dataset.id}}/recibo`, {{ method: "POST" }});
     const datos = await r.json().catch(() => ({{}}));
-    if (!r.ok) {{ alert(datos.error || "No se pudo reenviar el recibo."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso(datos.error || "No se pudo reenviar el recibo."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
@@ -494,7 +494,7 @@ document.getElementById("direccion-guardar").addEventListener("click", async () 
     body: JSON.stringify({{direccion_entrega: direccion}}),
   }});
   const datos = await r.json().catch(() => ({{}}));
-  if (!r.ok) {{ alert(datos.error || "No se pudo guardar la dirección."); boton.disabled = false; return; }}
+  if (!r.ok) {{ await TTRAdminAviso(datos.error || "No se pudo guardar la dirección."); boton.disabled = false; return; }}
   location.reload();
 }});
 let fechaEntregaActiva = null;
@@ -524,7 +524,7 @@ document.getElementById("fecha-entrega-guardar").addEventListener("click", async
   }});
   const datos = await r.json().catch(() => ({{}}));
   if (!r.ok) {{
-    alert(datos.error || "No se pudo editar la fecha de entrega.");
+    await TTRAdminAviso(datos.error || "No se pudo editar la fecha de entrega.");
     boton.disabled = false;
     return;
   }}
@@ -532,41 +532,41 @@ document.getElementById("fecha-entrega-guardar").addEventListener("click", async
 }});
 document.querySelectorAll(".btn-eliminar-entrega").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    if (!confirm("¿Eliminar esta entrega? Esta acción no se puede deshacer.")) return;
+    if (!await TTRAdminConfirmar("¿Eliminar esta entrega? Esta acción no se puede deshacer.")) return;
     btn.disabled = true;
     const r = await fetch(`/admin/pedidos/${{btn.dataset.id}}`, {{ method: "DELETE" }});
     const datos = await r.json().catch(() => ({{}}));
-    if (!r.ok) {{ alert(datos.error || "No se pudo eliminar la entrega."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso(datos.error || "No se pudo eliminar la entrega."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
 document.querySelectorAll(".btn-eliminar-tarea").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    if (!confirm("¿Eliminar esta tarea? Esta acción no se puede deshacer.")) return;
+    if (!await TTRAdminConfirmar("¿Eliminar esta tarea? Esta acción no se puede deshacer.")) return;
     btn.disabled = true;
     const r = await fetch(`/admin/tareas-entrega/${{btn.dataset.id}}`, {{ method: "DELETE" }});
     const datos = await r.json().catch(() => ({{}}));
-    if (!r.ok) {{ alert(datos.error || "No se pudo eliminar la tarea."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso(datos.error || "No se pudo eliminar la tarea."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
 document.querySelectorAll(".btn-eliminar-historial").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    if (!confirm("Este pedido ya tiene un recibo emitido y enviado al cliente. ¿Eliminarlo del historial de todas formas? Esta acción no se puede deshacer.")) return;
+    if (!await TTRAdminConfirmar("Este pedido ya tiene un recibo emitido y enviado al cliente. ¿Eliminarlo del historial de todas formas? Esta acción no se puede deshacer.")) return;
     btn.disabled = true;
     const r = await fetch(`/admin/pedidos/${{btn.dataset.id}}`, {{ method: "DELETE" }});
     const datos = await r.json().catch(() => ({{}}));
-    if (!r.ok) {{ alert(datos.error || "No se pudo eliminar el pedido."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso(datos.error || "No se pudo eliminar el pedido."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
 document.querySelectorAll(".btn-eliminar-historial-tarea").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    if (!confirm("¿Eliminar esta tarea del historial? Esta acción no se puede deshacer.")) return;
+    if (!await TTRAdminConfirmar("¿Eliminar esta tarea del historial? Esta acción no se puede deshacer.")) return;
     btn.disabled = true;
     const r = await fetch(`/admin/tareas-entrega/${{btn.dataset.id}}`, {{ method: "DELETE" }});
     const datos = await r.json().catch(() => ({{}}));
-    if (!r.ok) {{ alert(datos.error || "No se pudo eliminar la tarea."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso(datos.error || "No se pudo eliminar la tarea."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
@@ -690,7 +690,7 @@ async function guardarOrdenEntregas() {{
   const respuesta = await fetch("/admin/entregas/orden", {{
     method: "PUT", headers: {{ "Content-Type": "application/json" }}, body: JSON.stringify({{ items }}),
   }});
-  if (!respuesta.ok) {{ alert("No se pudo guardar el orden. Recargá la página e intentá nuevamente."); }}
+  if (!respuesta.ok) {{ await TTRAdminAviso("No se pudo guardar el orden. Recargá la página e intentá nuevamente."); }}
 }}
 document.querySelectorAll(".arrastrar-entrega").forEach((tirador) => {{
   tirador.addEventListener("pointerdown", (evento) => {{
@@ -762,14 +762,14 @@ document.getElementById("tarea-cerrar")?.addEventListener("click", () => {{
 document.getElementById("form-tarea-entrega")?.addEventListener("submit", async (e) => {{
   e.preventDefault();
   const r = await fetch("/admin/tareas-entrega", {{ method:"POST", headers:{{"Content-Type":"application/json"}}, body:JSON.stringify({{fecha_entrega:document.getElementById("tarea-fecha").value, titulo:document.getElementById("tarea-titulo").value, cliente_id:document.getElementById("tarea-cliente").value || null, cliente_nombre:document.getElementById("tarea-cliente-busqueda").value, nota:document.getElementById("tarea-nota").value, direccion:document.getElementById("tarea-direccion").value, enviar_a_alejo:document.getElementById("tarea-enviar-alejo").checked}}) }});
-  if (!r.ok) {{ alert("No se pudo crear la tarea."); return; }}
+  if (!r.ok) {{ await TTRAdminAviso("No se pudo crear la tarea."); return; }}
   location.href = `/admin/clientes?fecha_pedidos=${{document.getElementById("tarea-fecha").value}}`;
 }});
 document.querySelectorAll(".btn-completar-tarea").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
     btn.disabled = true;
     const r = await fetch(`/admin/tareas-entrega/${{btn.dataset.id}}/completar`, {{ method:"POST" }});
-    if (!r.ok) {{ alert("No se pudo completar la tarea."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso("No se pudo completar la tarea."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
@@ -778,24 +778,24 @@ function _rutaDerivar(tipo, id) {{
 }}
 document.querySelectorAll(".btn-derivar-entrega").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    const observaciones = prompt("Dejale una observación a Alejo (opcional)", "");
+    const observaciones = await TTRAdminPedir("Dejale una observación a Alejo (opcional)", "");
     if (observaciones === null) return;
     btn.disabled = true;
     const r = await fetch(_rutaDerivar(btn.dataset.tipo, btn.dataset.id), {{
       method: "PUT", headers: {{"Content-Type": "application/json"}}, body: JSON.stringify({{derivado: true, observaciones}}),
     }});
-    if (!r.ok) {{ alert("No se pudo derivar la entrega."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso("No se pudo derivar la entrega."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
 document.querySelectorAll(".btn-quitar-derivacion").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    if (!confirm(btn.dataset.tipo === "pedido" ? "¿Quitar pedido a Alejo?" : "¿Quitar tarea a Alejo?")) return;
+    if (!await TTRAdminConfirmar(btn.dataset.tipo === "pedido" ? "¿Quitar pedido a Alejo?" : "¿Quitar tarea a Alejo?")) return;
     btn.disabled = true;
     const r = await fetch(_rutaDerivar(btn.dataset.tipo, btn.dataset.id), {{
       method: "PUT", headers: {{"Content-Type": "application/json"}}, body: JSON.stringify({{derivado: false}}),
     }});
-    if (!r.ok) {{ alert("No se pudo quitar la derivación."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso("No se pudo quitar la derivación."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
@@ -893,16 +893,16 @@ document.getElementById("salir").addEventListener("click", async () => {{
 }});
 document.querySelectorAll(".btn-reset").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    if (!confirm("¿Generar una contraseña nueva para este cliente y mandársela por mail?")) return;
+    if (!await TTRAdminConfirmar("¿Generar una contraseña nueva para este cliente y mandársela por mail?")) return;
     btn.disabled = true;
     btn.textContent = "Enviando...";
     const r = await fetch(`/admin/clientes/${{btn.dataset.id}}/resetear-password`, {{ method: "POST" }});
     const datos = await r.json();
     if (r.ok) {{
-      alert("Listo, le llegó un mail con la contraseña nueva.");
+      await TTRAdminAviso("Listo, le llegó un mail con la contraseña nueva.");
       btn.textContent = "Resetear contraseña";
     }} else {{
-      alert(datos.error || "No se pudo resetear la contraseña");
+      await TTRAdminAviso(datos.error || "No se pudo resetear la contraseña");
       btn.textContent = "Resetear contraseña";
     }}
     btn.disabled = false;
@@ -910,12 +910,12 @@ document.querySelectorAll(".btn-reset").forEach((btn) => {{
 }});
 document.querySelectorAll(".btn-eliminar").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    if (!confirm("¿Eliminar esta cuenta definitivamente? También se borrarán sus pedidos e historial. Esta acción no se puede deshacer.")) return;
+    if (!await TTRAdminConfirmar("¿Eliminar esta cuenta definitivamente? También se borrarán sus pedidos e historial. Esta acción no se puede deshacer.")) return;
     btn.disabled = true;
     const r = await fetch(`/admin/clientes/${{btn.dataset.id}}/eliminar`, {{ method: "POST" }});
     const datos = await r.json();
     if (r.ok) {{ location.reload(); return; }}
-    alert(datos.error || "No se pudo eliminar la cuenta");
+    await TTRAdminAviso(datos.error || "No se pudo eliminar la cuenta");
     btn.disabled = false;
   }});
 }});
@@ -923,58 +923,58 @@ document.querySelectorAll(".btn-mayorista").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
     const habilitado = btn.dataset.habilitado === "true";
     const accion = habilitado ? "habilitar" : "quitar";
-    if (!confirm(`¿${{accion.charAt(0).toUpperCase() + accion.slice(1)}} acceso mayorista a este cliente?`)) return;
+    if (!await TTRAdminConfirmar(`¿${{accion.charAt(0).toUpperCase() + accion.slice(1)}} acceso mayorista a este cliente?`)) return;
     btn.disabled = true;
     const r = await fetch(`/admin/clientes/${{btn.dataset.id}}/mayorista`, {{
       method: "POST", headers: {{"Content-Type": "application/json"}},
       body: JSON.stringify({{habilitado}}),
     }});
     const datos = await r.json().catch(() => ({{}}));
-    if (!r.ok) {{ alert(datos.error || datos.detail || "No se pudo actualizar el acceso mayorista."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso(datos.error || datos.detail || "No se pudo actualizar el acceso mayorista."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
 document.querySelectorAll(".btn-enviar-recibo").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    if (!confirm("¿Enviar el recibo por email a este cliente?")) return;
+    if (!await TTRAdminConfirmar("¿Enviar el recibo por email a este cliente?")) return;
     btn.disabled = true;
     btn.textContent = "Enviando...";
     const r = await fetch(`/admin/pedidos/${{btn.dataset.id}}/recibo`, {{ method: "POST" }});
     const datos = await r.json().catch(() => ({{}}));
-    if (!r.ok) {{ alert(datos.error || "No se pudo enviar el recibo."); btn.disabled = false; btn.textContent = "Enviar recibo"; return; }}
+    if (!r.ok) {{ await TTRAdminAviso(datos.error || "No se pudo enviar el recibo."); btn.disabled = false; btn.textContent = "Enviar recibo"; return; }}
     location.reload();
   }});
 }});
 document.querySelectorAll(".btn-reenviar-recibo").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    if (!confirm("¿Reenviar el recibo original por email?")) return;
+    if (!await TTRAdminConfirmar("¿Reenviar el recibo original por email?")) return;
     btn.disabled = true;
     const r = await fetch(`/admin/pedidos/${{btn.dataset.id}}/recibo`, {{ method: "POST" }});
     const datos = await r.json().catch(() => ({{}}));
-    if (!r.ok) {{ alert(datos.error || "No se pudo reenviar el recibo."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso(datos.error || "No se pudo reenviar el recibo."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
 document.querySelectorAll(".btn-editar-entrega").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    const fecha = prompt("Nueva fecha de entrega (AAAA-MM-DD)", btn.dataset.fecha);
+    const fecha = await TTRAdminPedir("Nueva fecha de entrega (AAAA-MM-DD)", btn.dataset.fecha);
     if (!fecha || fecha === btn.dataset.fecha) return;
     btn.disabled = true;
     const r = await fetch(`/admin/pedidos/${{btn.dataset.id}}/fecha-entrega`, {{
       method: "PUT", headers: {{"Content-Type": "application/json"}}, body: JSON.stringify({{fecha_entrega: fecha}}),
     }});
     const datos = await r.json().catch(() => ({{}}));
-    if (!r.ok) {{ alert(datos.error || "No se pudo editar la fecha de entrega."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso(datos.error || "No se pudo editar la fecha de entrega."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
 document.querySelectorAll(".btn-eliminar-entrega").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    if (!confirm("¿Eliminar esta entrega? Esta acción no se puede deshacer.")) return;
+    if (!await TTRAdminConfirmar("¿Eliminar esta entrega? Esta acción no se puede deshacer.")) return;
     btn.disabled = true;
     const r = await fetch(`/admin/pedidos/${{btn.dataset.id}}`, {{ method: "DELETE" }});
     const datos = await r.json().catch(() => ({{}}));
-    if (!r.ok) {{ alert(datos.error || "No se pudo eliminar la entrega."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso(datos.error || "No se pudo eliminar la entrega."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
@@ -983,24 +983,24 @@ function _rutaDerivar(tipo, id) {{
 }}
 document.querySelectorAll(".btn-derivar-entrega").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    const observaciones = prompt("Dejale una observación a Alejo (opcional)", "");
+    const observaciones = await TTRAdminPedir("Dejale una observación a Alejo (opcional)", "");
     if (observaciones === null) return;
     btn.disabled = true;
     const r = await fetch(_rutaDerivar(btn.dataset.tipo, btn.dataset.id), {{
       method: "PUT", headers: {{"Content-Type": "application/json"}}, body: JSON.stringify({{derivado: true, observaciones}}),
     }});
-    if (!r.ok) {{ alert("No se pudo derivar la entrega."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso("No se pudo derivar la entrega."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
 document.querySelectorAll(".btn-quitar-derivacion").forEach((btn) => {{
   btn.addEventListener("click", async () => {{
-    if (!confirm(btn.dataset.tipo === "pedido" ? "¿Quitar pedido a Alejo?" : "¿Quitar tarea a Alejo?")) return;
+    if (!await TTRAdminConfirmar(btn.dataset.tipo === "pedido" ? "¿Quitar pedido a Alejo?" : "¿Quitar tarea a Alejo?")) return;
     btn.disabled = true;
     const r = await fetch(_rutaDerivar(btn.dataset.tipo, btn.dataset.id), {{
       method: "PUT", headers: {{"Content-Type": "application/json"}}, body: JSON.stringify({{derivado: false}}),
     }});
-    if (!r.ok) {{ alert("No se pudo quitar la derivación."); btn.disabled = false; return; }}
+    if (!r.ok) {{ await TTRAdminAviso("No se pudo quitar la derivación."); btn.disabled = false; return; }}
     location.reload();
   }});
 }});
@@ -1121,16 +1121,19 @@ document.querySelectorAll("[data-mail-formato]").forEach((boton) => {{
     document.execCommand(boton.dataset.mailFormato, false);
   }});
 }});
-document.getElementById("mail-agregar-link").addEventListener("click", () => {{
-  const url = prompt("Pegá el enlace (https://...)");
+document.getElementById("mail-agregar-link").addEventListener("click", async () => {{
+  const seleccion = window.getSelection();
+  const rango = seleccion?.rangeCount && mailMensaje.contains(seleccion.getRangeAt(0).commonAncestorContainer) ? seleccion.getRangeAt(0).cloneRange() : null;
+  const url = await TTRAdminPedir("Pegá el enlace (https://...)");
   if (!url) return;
   mailMensaje.focus();
+  if (rango) {{ seleccion.removeAllRanges(); seleccion.addRange(rango); }}
   document.execCommand("createLink", false, url);
 }});
 document.getElementById("mail-cancelar").addEventListener("click", () => {{ modalMail.hidden = true; }});
 document.getElementById("mail-enviar").addEventListener("click", async () => {{
   const mensaje = mailMensaje.innerHTML.trim();
-  if (!mailMensaje.textContent.trim()) {{ alert("Escribí un mensaje antes de enviar."); return; }}
+  if (!mailMensaje.textContent.trim()) {{ await TTRAdminAviso("Escribí un mensaje antes de enviar."); return; }}
   const boton = document.getElementById("mail-enviar");
   boton.disabled = true;
   const r = await fetch("/admin/clientes/acciones/enviar-mail", {{
@@ -1139,18 +1142,18 @@ document.getElementById("mail-enviar").addEventListener("click", async () => {{
   }});
   const datos = await r.json();
   boton.disabled = false;
-  if (!r.ok) {{ alert(datos.error || "No se pudo enviar el mail."); return; }}
+  if (!r.ok) {{ await TTRAdminAviso(datos.error || "No se pudo enviar el mail."); return; }}
   modalMail.hidden = true;
-  alert(`Mail enviado a ${{datos.enviados}} cliente(s). Fallidos: ${{datos.fallidos}}.`);
+  await TTRAdminAviso(`Mail enviado a ${{datos.enviados}} cliente(s). Fallidos: ${{datos.fallidos}}.`);
 }});
 document.getElementById("btn-eliminar-masivo").addEventListener("click", async () => {{
   const ids = idsSeleccionados();
-  if (!confirm(`¿Eliminar definitivamente ${{ids.length}} cuenta(s)? También se borrarán sus pedidos e historial. Esta acción no se puede deshacer.`)) return;
+  if (!await TTRAdminConfirmar(`¿Eliminar definitivamente ${{ids.length}} cuenta(s)? También se borrarán sus pedidos e historial. Esta acción no se puede deshacer.`)) return;
   const r = await fetch("/admin/clientes/acciones/eliminar", {{
     method: "POST", headers: {{"Content-Type": "application/json"}}, body: JSON.stringify({{cliente_ids: ids}}),
   }});
   const datos = await r.json();
-  if (!r.ok) {{ alert(datos.error || "No se pudieron eliminar las cuentas."); return; }}
+  if (!r.ok) {{ await TTRAdminAviso(datos.error || "No se pudieron eliminar las cuentas."); return; }}
   location.reload();
 }});
 </script>
