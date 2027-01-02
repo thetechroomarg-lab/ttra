@@ -37,3 +37,13 @@ body dialog.admin-dialogo .admin-dialogo-acciones .admin-dialogo-primario {
 body dialog.admin-dialogo .admin-dialogo-acciones .admin-dialogo-primario:hover { background: var(--op-accent-hover); }
 @media(max-width: 350px) { body dialog.admin-dialogo { padding: 16px; } }
 @media(prefers-reduced-motion: reduce) { body dialog.admin-dialogo[open] { animation: none; } }
+
+/* Un solo tratamiento de fondo para todos los overlays operativos. */
+html.admin-modal-abierto, html.admin-modal-abierto body, html:has(dialog:modal) { overflow: hidden; }
+html body :is(.modal-series, .modal-direccion, .modal-fecha-entrega, .modal-mail, .modal-confirmar-completado, .modal-direccion-cadete, .modal-recibo-manual, .canje-modal):not([hidden]) {
+  background: rgba(0,0,0,.62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  overscroll-behavior: contain;
+}
+html body :is(dialog.alta-cliente, dialog#modal-pago)::backdrop {
+  background: rgba(0,0,0,.62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}

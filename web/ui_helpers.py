@@ -212,8 +212,8 @@ _CADETE_ESTILO = _leer_ui("cadete.css.html") + _OPERACIONES_ESTILO
 
 _ADMIN_CLIENTES_PWA_HEAD = """
 <script src="/fechas.js" defer></script>
-<link rel="stylesheet" href="/admin-dialogos.css?v=1">
-<script src="/admin-dialogos.js?v=1"></script>
+<link rel="stylesheet" href="/admin-dialogos.css?v=2">
+<script src="/admin-dialogos.js?v=2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="/admin-clientes.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -222,8 +222,8 @@ _ADMIN_CLIENTES_PWA_HEAD = """
 
 _CADETE_PWA_HEAD = """
 <script src="/fechas.js" defer></script>
-<link rel="stylesheet" href="/admin-dialogos.css?v=1">
-<script src="/admin-dialogos.js?v=1"></script>
+<link rel="stylesheet" href="/admin-dialogos.css?v=2">
+<script src="/admin-dialogos.js?v=2"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="manifest" href="/admin-cadete.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">

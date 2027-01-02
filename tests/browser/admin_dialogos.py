@@ -70,10 +70,30 @@ def main():
             page.locator('a[href="#clientes"]').click()
             page.locator('.cliente-check').first.check()
             page.locator('#btn-mail-masivo').click()
+            expect(page.locator('#modal-mail')).to_be_visible()
+            assert page.locator('#salir').evaluate('(e)=>!!e.closest("[inert]")'), 'El fondo debe quedar inerte'
+            assert page.locator('#modal-mail').evaluate('(e)=>getComputedStyle(e).backdropFilter.includes("blur")')
+            # Intentar enfocar una acción de fondo no puede sacar el foco del panel.
+            page.locator('#salir').evaluate('(e)=>e.focus()')
+            assert page.evaluate('!!document.activeElement.closest("#modal-mail")')
+            for _ in range(9):
+                page.keyboard.press('Tab')
+                assert page.evaluate('!!document.activeElement.closest("#modal-mail")')
             editor=page.locator('#mail-mensaje');editor.fill('Texto de prueba')
             editor.evaluate('(e)=>{const r=document.createRange();r.selectNodeContents(e);const s=getSelection();s.removeAllRanges();s.addRange(r)}')
             page.locator('#mail-agregar-link').click();expect(dlg).to_contain_text('Pegá el enlace');dlg.locator('input').fill('https://example.invalid/demo');dlg.get_by_role('button',name='Aceptar').click();expect(editor.locator('a')).to_have_text('Texto de prueba');expect(editor.locator('a')).to_have_attribute('href','https://example.invalid/demo')
             page.locator('#mail-cancelar').click();assert len(mutations)==1
+            expect(page.locator('#modal-mail')).to_be_hidden()
+            assert not page.locator('#salir').evaluate('(e)=>!!e.closest("[inert]")')
+            # Panel de Plan Canje situado dentro de una sección, no en la raíz.
+            page.locator('a[href="#canjes"]').click()
+            page.locator('#canje-modal-publicar').evaluate('(e)=>e.hidden=false')
+            expect(page.locator('#canje-modal-publicar')).to_be_visible()
+            assert page.locator('#salir').evaluate('(e)=>!!e.closest("[inert]")')
+            assert not page.locator('#canje-publicar-usd').evaluate('(e)=>!!e.closest("[inert]")')
+            page.locator('#canje-modal-publicar .canje-modal-cancelar').click()
+            expect(page.locator('#canje-modal-publicar')).to_be_hidden()
+            assert not page.locator('#salir').evaluate('(e)=>!!e.closest("[inert]")')
             # Un upload de comprobante antiguo conserva exactamente la ruta y FormData.
             page.goto(BASE+'/admin/cadete/saldo',wait_until='domcontentloaded')
             with page.expect_file_chooser() as chooser:

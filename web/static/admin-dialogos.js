@@ -66,3 +66,71 @@
   window.TTRAdminConfirmar = (mensaje, aceptar = 'Aceptar') => mostrar({ mensaje, aceptar });
   window.TTRAdminPedir = (mensaje, inicial = '', aceptar = 'Aceptar', modo = 'text') => mostrar({ mensaje, inicial, aceptar, modo, pedir: true });
 })();
+
+// Los overlays anteriores al componente también deben impedir clicks, foco y
+// scroll en todo lo que queda detrás. Conservamos sus IDs y sus handlers.
+(() => {
+  const selectores = '.modal-series, .modal-direccion, .modal-fecha-entrega, .modal-mail, .modal-confirmar-completado, .modal-direccion-cadete, .modal-recibo-manual, .canje-modal';
+  const controles = 'button, input:not([type="hidden"]), select, textarea, a[href], [contenteditable="true"], [tabindex]';
+  const bloqueados = new Set();
+  let activo = null;
+  let focoAnterior = null;
+  const visible = (el) => !el.closest('[hidden]') && el.getClientRects().length > 0;
+  const nativo = () => document.querySelector('dialog:modal');
+  const disponibles = (panel) => [...panel.querySelectorAll(controles)].filter(el =>
+    !el.disabled && el.tabIndex >= 0 && !el.closest('[inert]') && visible(el));
+  function enfocar(panel) {
+    if (nativo() || panel.contains(document.activeElement)) return;
+    const control = disponibles(panel)[0];
+    if (control) control.focus({ preventScroll: true });
+  }
+  function actualizar() {
+    const abiertos = [...document.querySelectorAll(selectores)].filter(visible);
+    const siguiente = abiertos.at(-1) || null;
+    const bloquear = new Set();
+    if (siguiente) {
+      // Inertizar hermanos en cada nivel permite mantener activo un panel
+      // anidado (p. ej. Canjes o Mailing) sin mover su estructura ni sus datos.
+      for (let nodo = siguiente; nodo && nodo !== document.body; nodo = nodo.parentElement) {
+        for (const hermano of nodo.parentElement.children) {
+          // Los dialog nativos ya gestionan su propia modalidad, incluso
+          // si se abren por encima de un overlay existente.
+          if (hermano !== nodo && !hermano.matches('dialog, script, style, link, template')) bloquear.add(hermano);
+        }
+      }
+    }
+    for (const el of bloqueados) {
+      if (!bloquear.has(el)) { el.inert = false; bloqueados.delete(el); }
+    }
+    for (const el of bloquear) {
+      if (!el.inert) { el.inert = true; bloqueados.add(el); }
+    }
+    document.documentElement.classList.toggle('admin-modal-abierto', Boolean(siguiente));
+    const anterior = activo;
+    activo = siguiente;
+    if (activo) enfocar(activo);
+    else if (anterior && !nativo() && (document.activeElement === document.body || anterior.contains(document.activeElement))) {
+      if (focoAnterior?.isConnected && visible(focoAnterior) && !focoAnterior.closest('[inert]')) focoAnterior.focus({ preventScroll: true });
+    }
+  }
+  function iniciar() {
+    document.addEventListener('focusin', (e) => {
+      if (nativo()) return;
+      if (activo && !activo.contains(e.target)) enfocar(activo);
+      else if (!activo && !e.target.closest(selectores)) focoAnterior = e.target;
+    });
+    document.addEventListener('keydown', (e) => {
+      if (!activo || nativo() || e.key !== 'Tab') return;
+      const lista = disponibles(activo);
+      if (!lista.length) { e.preventDefault(); return; }
+      const indice = lista.indexOf(document.activeElement);
+      if (indice === -1 || (!e.shiftKey && indice === lista.length - 1) || (e.shiftKey && indice === 0)) {
+        e.preventDefault(); (e.shiftKey ? lista.at(-1) : lista[0]).focus();
+      }
+    });
+    new MutationObserver(actualizar).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'open'] });
+    actualizar();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar, { once: true });
+  else iniciar();
+})();
