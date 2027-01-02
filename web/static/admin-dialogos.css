@@ -47,3 +47,32 @@ html body :is(.modal-series, .modal-direccion, .modal-fecha-entrega, .modal-mail
 html body :is(dialog.alta-cliente, dialog#modal-pago)::backdrop {
   background: rgba(0,0,0,.62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
 }
+
+/* Volver: mismo tamaño, SVG, borde y hover que site-pages.css de la tienda. */
+html body a.admin-volver.ttra-volver-flecha {
+  display: inline-flex; align-items: center; justify-content: center;
+  flex: none; width: 48px; min-width: 48px; min-height: 48px; height: 48px;
+  box-sizing: border-box; padding: 0; border: 2px solid #ecebe4;
+  border-radius: 50%; background: transparent; color: #ecebe4;
+  text-decoration: none; transition: background-color .2s, border-color .2s, color .2s;
+}
+html body a.admin-volver svg {
+  width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4;
+  stroke-linecap: round; stroke-linejoin: round; transition: transform .3s cubic-bezier(.23,1,.32,1);
+}
+html body a.admin-volver:hover { background: #ffb21a; border-color: #ffb21a; color: #121211; }
+html body a.admin-volver:hover svg { transform: translateX(-4px); }
+html body a.admin-volver:active { transform: translateY(1px); }
+@media(prefers-reduced-motion:reduce) { html body a.admin-volver svg, html body a.admin-volver:active { transition:none; transform:none; } }
+
+/* Acciones de gestión de cuentas: mantener intactos los handlers y doble click de baja. */
+html body .panel .btn-accion {
+  appearance: none; -webkit-appearance: none; min-height: 44px;
+  max-width: 100%; padding: 10px 14px; white-space: normal;
+  background: var(--op-accent); color: #fff; border: 1px solid var(--op-accent);
+  border-radius: var(--op-r-sm); font: inherit; font-weight: 700; cursor: pointer;
+}
+html body .panel .btn-accion:hover:not(:disabled) { background: var(--op-accent-hover); border-color: var(--op-accent-hover); }
+html body .panel .btn-accion.btn-baja { background: transparent; color: var(--op-danger-text); border-color: var(--op-accent-border); }
+html body .panel .btn-accion.btn-baja:hover:not(:disabled) { background: var(--op-accent-bg); }
+html body .panel .btn-accion.btn-baja[data-confirmar] { background: var(--op-accent); border-color: var(--op-accent); color: #fff; }
